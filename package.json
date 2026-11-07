@@ -20,6 +20,7 @@
     "convert": "bun run scripts/convert-course-data.ts",
     "generate-icons": "bun run scripts/generate-icon-paths.ts",
     "fetch-data": "bun run scripts/fetch-course-data.ts",
+    "fetch-tracking-sheets": "bun run scripts/tracking-sheets/fetchTrackingSheets.ts",
     "fetch-rmp-data": "bun run scripts/rateMyProfessor/fetchRateMyProfessor.ts",
     "merge-to-master": "bash scripts/merge-to-master.sh",
     "serve:api": "bun server.ts"
@@ -35,6 +36,7 @@
     "globals": "^17.11.0",
     "jsdom": "^29.1.1",
     "knip": "^6.32.2",
+    "pdfjs-dist": "^6.5.438",
     "postcss": "^8.5.6",
     "prettier": "^3.9.6",
     "prettier-plugin-svelte": "^4.1.1",

@@ -2,8 +2,8 @@
 //
 // Pipeline (offline, one-time):
 //   1. Download the ~144 WPI program tracking-sheet PDFs listed in
-//      scripts/degree-bucket-data/sheet-urls.tsv (wpi.edu 403s without a Referer
-//      header; send Referer: the tracking-sheets index page).
+//      scripts/degree-bucket-data/sheet-urls.tsv (plain requests work; no
+//      special headers are needed).
 //   2. Extract page-1 text from each PDF (pdfjs-dist, group items into lines by y).
 //   3. Per-sheet LLM extraction into scripts/degree-bucket-data/extractions.json -
 //      the two-column text is too interleaved for regex, so each sheet is parsed by
