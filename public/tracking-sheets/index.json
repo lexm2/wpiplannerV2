@@ -1,0 +1,2203 @@
+{
+  "parserVersion": 1,
+  "sheets": [
+    {
+      "id": "actuarial-mathematics-2026",
+      "program": "Actuarial Mathematics",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MAC%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "actuarial-mathematics-2027",
+      "program": "Actuarial Mathematics",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MAC%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "actuarial-mathematics-2028",
+      "program": "Actuarial Mathematics",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MAC-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "actuarial-mathematics-2029",
+      "program": "Actuarial Mathematics",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MAC-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "actuarial-mathematics-2030",
+      "program": "Actuarial Mathematics",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/MAC-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "aerospace-engineering-aeronautical-2026",
+      "program": "Aerospace Engineering-Aeronautical",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-08/AE-%20AERO%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "aerospace-engineering-aeronautical-2027",
+      "program": "Aerospace Engineering-Aeronautical",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-08/AE-%20AERO%202027_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "aerospace-engineering-aeronautical-2028",
+      "program": "Aerospace Engineering-Aeronautical",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-07/AE---AERO-2028_new.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "aerospace-engineering-aeronautical-2029",
+      "program": "Aerospace Engineering-Aeronautical",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/AE---AERO-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "aerospace-engineering-aeronautical-2030",
+      "program": "Aerospace Engineering-Aeronautical",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-04/AE---AERO-2030_fillable.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "slot numbers are not 1..N: 1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45"
+    },
+    {
+      "id": "aerospace-engineering-astronautical-2026",
+      "program": "Aerospace Engineering-Astronautical",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-08/AE%20-%20ASTRO%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "aerospace-engineering-astronautical-2027",
+      "program": "Aerospace Engineering-Astronautical",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-08/AE%20-%20ASTRO%202027_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "aerospace-engineering-astronautical-2028",
+      "program": "Aerospace Engineering-Astronautical",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-07/AE---ASTRO-2028_new.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "aerospace-engineering-astronautical-2029",
+      "program": "Aerospace Engineering-Astronautical",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/AE---ASTRO-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "aerospace-engineering-astronautical-2030",
+      "program": "Aerospace Engineering-Astronautical",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-04/AE---ASTRO-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "applied-physics-2027",
+      "program": "Applied Physics",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/PH%202027%20-%20Applied%20Physics_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "applied-physics-2028",
+      "program": "Applied Physics",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/PH-2028---Applied-Physics_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "applied-physics-2029",
+      "program": "Applied Physics",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-08/PH-2029---Applied-Physics_newedits_.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "applied-physics-2030",
+      "program": "Applied Physics",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/Applied-Physics_2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "architectural-engineering-2026",
+      "program": "Architectural Engineering",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2026-03/AREN-2026_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "architectural-engineering-2027",
+      "program": "Architectural Engineering",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/AREN%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "architectural-engineering-2028",
+      "program": "Architectural Engineering",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2026-03/AREN-2028_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "architectural-engineering-2029",
+      "program": "Architectural Engineering",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2026-03/AREN-2029_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "architectural-engineering-2030",
+      "program": "Architectural Engineering",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/AREN-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "artificial-intelligence-2030",
+      "program": "Artificial Intelligence",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-07/AI-2030_fillable_update.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "biochemistry-2026",
+      "program": "Biochemistry",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/BC%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "biochemistry-2027",
+      "program": "Biochemistry",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/BC%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "biochemistry-2028",
+      "program": "Biochemistry",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-10/BC-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "biochemistry-2029",
+      "program": "Biochemistry",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/BC-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "biochemistry-2030",
+      "program": "Biochemistry",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/BC-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "bioinformatics-and-computational-biology-2026",
+      "program": "Bioinformatics and Computational Biology",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/BCB%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "bioinformatics-and-computational-biology-2027",
+      "program": "Bioinformatics and Computational Biology",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/BCB%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "bioinformatics-and-computational-biology-2028",
+      "program": "Bioinformatics and Computational Biology",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/BCB-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "bioinformatics-and-computational-biology-2029",
+      "program": "Bioinformatics and Computational Biology",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/BCB-2029_newfillable.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "slots without units: 29.5"
+    },
+    {
+      "id": "bioinformatics-and-computational-biology-2030",
+      "program": "Bioinformatics and Computational Biology",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-04/BCB-2030.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "slots without units: 29.5"
+    },
+    {
+      "id": "biology-and-biotechnology-2026",
+      "program": "Biology and Biotechnology",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/BBT%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "biology-and-biotechnology-2027",
+      "program": "Biology and Biotechnology",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/BBT%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "biology-and-biotechnology-2028",
+      "program": "Biology and Biotechnology",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2026-01/BBT-2028-fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "LABORATORY EXPERIENCE: header says 1.3333333333333333 units, slots add up to 0.8333333333333334"
+      ]
+    },
+    {
+      "id": "biology-and-biotechnology-2029",
+      "program": "Biology and Biotechnology",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-08/BBT-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "LABORATORY EXPERIENCE: header says 1.3333333333333333 units, slots add up to 0.8333333333333334"
+      ]
+    },
+    {
+      "id": "biology-and-biotechnology-2030",
+      "program": "Biology and Biotechnology",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-04/BBT-2030.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "LABORATORY EXPERIENCE: header says 1.3333333333333333 units, slots add up to 0.8333333333333334"
+      ]
+    },
+    {
+      "id": "biomedical-engineering-2026",
+      "program": "Biomedical Engineering",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/BME%202026_fillable.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "no \"Program Tracking Sheet\" page in the PDF"
+    },
+    {
+      "id": "biomedical-engineering-2027",
+      "program": "Biomedical Engineering",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/BME%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "no \"Program Tracking Sheet\" page in the PDF"
+    },
+    {
+      "id": "biomedical-engineering-2028",
+      "program": "Biomedical Engineering",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/BME-2028_fillable_0.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "no \"Program Tracking Sheet\" page in the PDF"
+    },
+    {
+      "id": "biomedical-engineering-2029",
+      "program": "Biomedical Engineering",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/BME-2029_newfillable.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "no \"Program Tracking Sheet\" page in the PDF"
+    },
+    {
+      "id": "biomedical-engineering-2030",
+      "program": "Biomedical Engineering",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/BME-2030_fillable.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "no \"Program Tracking Sheet\" page in the PDF"
+    },
+    {
+      "id": "business-business-analytics-2026",
+      "program": "Business",
+      "concentration": "Business Analytics",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/BU%202026%20all%20concentrations_fillable.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "business-custom-2026",
+      "program": "Business",
+      "concentration": "Custom",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/BU%202026%20all%20concentrations_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "business-financial-technology-2026",
+      "program": "Business",
+      "concentration": "Financial Technology",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/BU%202026%20all%20concentrations_fillable.pdf",
+      "page": 3,
+      "status": "ok"
+    },
+    {
+      "id": "business-general-business-2026",
+      "program": "Business",
+      "concentration": "General Business",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/BU%202026%20all%20concentrations_fillable.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "business-innovation-for-social-change-2026",
+      "program": "Business",
+      "concentration": "Innovation for Social Change",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/BU%202026%20all%20concentrations_fillable.pdf",
+      "page": 5,
+      "status": "ok"
+    },
+    {
+      "id": "business-business-analytics-2027",
+      "program": "Business",
+      "concentration": "Business Analytics",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/BU%202027%20All_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "business-financial-technology-2027",
+      "program": "Business",
+      "concentration": "Financial Technology",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/BU%202027%20All_fillable_0.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "business-general-business-2027",
+      "program": "Business",
+      "concentration": "General Business",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/BU%202027%20All_fillable_0.pdf",
+      "page": 3,
+      "status": "ok"
+    },
+    {
+      "id": "business-innovation-for-social-change-2027",
+      "program": "Business",
+      "concentration": "Innovation for Social Change",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/BU%202027%20All_fillable_0.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "business-business-analytics-2028",
+      "program": "Business",
+      "concentration": "Business Analytics",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/BU-2028-All_fillable.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "business-custom-2028",
+      "program": "Business",
+      "concentration": "Custom",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/BU-2028-All_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "business-financial-technology-2028",
+      "program": "Business",
+      "concentration": "Financial Technology",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/BU-2028-All_fillable.pdf",
+      "page": 3,
+      "status": "ok"
+    },
+    {
+      "id": "business-general-business-2028",
+      "program": "Business",
+      "concentration": "General Business",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/BU-2028-All_fillable.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "business-innovation-for-social-change-2028",
+      "program": "Business",
+      "concentration": "Innovation for Social Change",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/BU-2028-All_fillable.pdf",
+      "page": 5,
+      "status": "ok"
+    },
+    {
+      "id": "business-business-analytics-2029",
+      "program": "Business",
+      "concentration": "Business Analytics",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/BUS-2029_allfillable.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "business-custom-2029",
+      "program": "Business",
+      "concentration": "Custom",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/BUS-2029_allfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "business-financial-technology-2029",
+      "program": "Business",
+      "concentration": "Financial Technology",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/BUS-2029_allfillable.pdf",
+      "page": 3,
+      "status": "ok"
+    },
+    {
+      "id": "business-general-business-2029",
+      "program": "Business",
+      "concentration": "General Business",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/BUS-2029_allfillable.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "business-innovation-for-social-change-2029",
+      "program": "Business",
+      "concentration": "Innovation for Social Change",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/BUS-2029_allfillable.pdf",
+      "page": 5,
+      "status": "ok"
+    },
+    {
+      "id": "business-business-analytics-2030",
+      "program": "Business",
+      "concentration": "Business Analytics",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/BU---All---Class-of-2030.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "business-custom-2030",
+      "program": "Business",
+      "concentration": "Custom",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/BU---All---Class-of-2030.pdf",
+      "page": 5,
+      "status": "ok"
+    },
+    {
+      "id": "business-financial-technology-2030",
+      "program": "Business",
+      "concentration": "Financial Technology",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/BU---All---Class-of-2030.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "business-general-business-2030",
+      "program": "Business",
+      "concentration": "General Business",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/BU---All---Class-of-2030.pdf",
+      "page": 3,
+      "status": "ok"
+    },
+    {
+      "id": "business-innovation-for-social-change-2030",
+      "program": "Business",
+      "concentration": "Innovation for Social Change",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/BU---All---Class-of-2030.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "business-analytics-and-applied-ai-2030",
+      "program": "Business Analytics and Applied AI",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-05/BS-BA-AAI-Class-of-2030.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "chemical-engineering-2026",
+      "program": "Chemical Engineering",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/CHE%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "chemical-engineering-2027",
+      "program": "Chemical Engineering",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/CHE%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "chemical-engineering-2028",
+      "program": "Chemical Engineering",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/CHE-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "chemical-engineering-2029",
+      "program": "Chemical Engineering",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/CHE-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "chemical-engineering-2030",
+      "program": "Chemical Engineering",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/CHE-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "chemistry-2026",
+      "program": "Chemistry",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/CH%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ADDITIONAL SCIENCE/ENGINEERING: header says 3.6666666666666665 units, slots add up to 2.6666666666666665"
+      ]
+    },
+    {
+      "id": "chemistry-2027",
+      "program": "Chemistry",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/CH%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ADDITIONAL SCIENCE/ENGINEERING: header says 3.6666666666666665 units, slots add up to 2.6666666666666665"
+      ]
+    },
+    {
+      "id": "chemistry-2028",
+      "program": "Chemistry",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-10/CH-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ADDITIONAL SCIENCE/ENGINEERING: header says 3.6666666666666665 units, slots add up to 2.6666666666666665"
+      ]
+    },
+    {
+      "id": "chemistry-2029",
+      "program": "Chemistry",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/CH-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ADDITIONAL SCIENCE/ENGINEERING: header says 3.6666666666666665 units, slots add up to 2.6666666666666665"
+      ]
+    },
+    {
+      "id": "chemistry-2030",
+      "program": "Chemistry",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/CH-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ADDITIONAL SCIENCE/ENGINEERING: header says 3.6666666666666665 units, slots add up to 2.6666666666666665"
+      ]
+    },
+    {
+      "id": "civil-engineering-2026",
+      "program": "Civil Engineering",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/CE-2026_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "civil-engineering-2027",
+      "program": "Civil Engineering",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/CE-2027_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "civil-engineering-2028",
+      "program": "Civil Engineering",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/CE-2028_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "civil-engineering-2029",
+      "program": "Civil Engineering",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/CE-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "civil-engineering-2030",
+      "program": "Civil Engineering",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/CE-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "computer-science-2026",
+      "program": "Computer Science",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2025-12/CS-2026_fillable_new.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "computer-science-2027",
+      "program": "Computer Science",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2025-12/CS-2027_fillable_new.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "computer-science-2028",
+      "program": "Computer Science",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2025-12/CS-2028_fillable_new.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "computer-science-2029",
+      "program": "Computer Science",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-12/CS-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "computer-science-2030",
+      "program": "Computer Science",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/CS-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "cybersecurity-2030",
+      "program": "Cybersecurity",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-02/SEC-2030_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "data-science-2026",
+      "program": "Data Science",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/DS-2026_fillable-new.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "data-science-2027",
+      "program": "Data Science",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/DS-2027_fillable-new.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "data-science-2028",
+      "program": "Data Science",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/DS-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "data-science-2029",
+      "program": "Data Science",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/DS-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "data-science-2030",
+      "program": "Data Science",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/DS-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "economic-science-2026",
+      "program": "Economic Science",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/ECON%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ELECTIVES: header says 0.6666666666666666 units, slots add up to 1"
+      ]
+    },
+    {
+      "id": "economic-science-2027",
+      "program": "Economic Science",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/ECON%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ELECTIVES: header says 0.6666666666666666 units, slots add up to 1"
+      ]
+    },
+    {
+      "id": "economic-science-2028",
+      "program": "Economic Science",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/ECON-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ELECTIVES: header says 0.6666666666666666 units, slots add up to 1"
+      ]
+    },
+    {
+      "id": "economic-science-2029",
+      "program": "Economic Science",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-08/ECON-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ELECTIVES: header says 0.6666666666666666 units, slots add up to 1"
+      ]
+    },
+    {
+      "id": "economic-science-2030",
+      "program": "Economic Science",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/ECON-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "ELECTIVES: header says 0.6666666666666666 units, slots add up to 1"
+      ]
+    },
+    {
+      "id": "electrical-and-computer-engineering-2026",
+      "program": "Electrical and Computer Engineering",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2024-08/ECE-2026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "electrical-and-computer-engineering-2027",
+      "program": "Electrical and Computer Engineering",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2024-08/ECE-2027_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "electrical-and-computer-engineering-2028",
+      "program": "Electrical and Computer Engineering",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/ECE-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "electrical-and-computer-engineering-2029",
+      "program": "Electrical and Computer Engineering",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/ECE-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "electrical-and-computer-engineering-2030",
+      "program": "Electrical and Computer Engineering",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-07/ECE-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "environmental-and-sustainability-studies-2026",
+      "program": "Environmental and Sustainability Studies",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/ESS%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "environmental-and-sustainability-studies-2027",
+      "program": "Environmental and Sustainability Studies",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/ESS%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "environmental-and-sustainability-studies-2028",
+      "program": "Environmental and Sustainability Studies",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/ESS-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "environmental-and-sustainability-studies-2029",
+      "program": "Environmental and Sustainability Studies",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/ESS-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "environmental-and-sustainability-studies-2030",
+      "program": "Environmental and Sustainability Studies",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/ESS-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "environmental-engineering-2026",
+      "program": "Environmental Engineering",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2024-02/EVE-2026_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "Mechanics and Materials: header says 0.6666666666666666 units, slots add up to 1.3333333333333333"
+      ]
+    },
+    {
+      "id": "environmental-engineering-2027",
+      "program": "Environmental Engineering",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2024-02/EVE-2027_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "Mechanics and Materials: header says 0.6666666666666666 units, slots add up to 1.3333333333333333"
+      ]
+    },
+    {
+      "id": "environmental-engineering-2028",
+      "program": "Environmental Engineering",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/EVE-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "Mechanics and Materials: header says 0.6666666666666666 units, slots add up to 1.3333333333333333"
+      ]
+    },
+    {
+      "id": "environmental-engineering-2029",
+      "program": "Environmental Engineering",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/EVE-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "Mechanics and Materials: header says 0.6666666666666666 units, slots add up to 1.3333333333333333"
+      ]
+    },
+    {
+      "id": "environmental-engineering-2030",
+      "program": "Environmental Engineering",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/EVE-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "Mechanics and Materials: header says 0.6666666666666666 units, slots add up to 1.3333333333333333"
+      ]
+    },
+    {
+      "id": "financial-technology-financial-analytics-2027",
+      "program": "Financial Technology",
+      "concentration": "Financial Analytics",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2024-01/FT-2027-All_fillable.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-mathematics-2027",
+      "program": "Financial Technology",
+      "concentration": "Financial Mathematics",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2024-01/FT-2027-All_fillable.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-technologies-2027",
+      "program": "Financial Technology",
+      "concentration": "Financial Technologies",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2024-01/FT-2027-All_fillable.pdf",
+      "page": 3,
+      "status": "ok",
+      "warnings": [
+        "FREE ELECTIVES: header says 1.3333333333333333 units, slots add up to 1"
+      ]
+    },
+    {
+      "id": "financial-technology-general-2027",
+      "program": "Financial Technology",
+      "concentration": "General",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2024-01/FT-2027-All_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-analytics-2028",
+      "program": "Financial Technology",
+      "concentration": "Financial Analytics",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/FT-2028-All_Fillable.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-mathematics-2028",
+      "program": "Financial Technology",
+      "concentration": "Financial Mathematics",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/FT-2028-All_Fillable.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-technologies-2028",
+      "program": "Financial Technology",
+      "concentration": "Financial Technologies",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/FT-2028-All_Fillable.pdf",
+      "page": 3,
+      "status": "ok",
+      "warnings": [
+        "FREE ELECTIVES: header says 1.3333333333333333 units, slots add up to 1"
+      ]
+    },
+    {
+      "id": "financial-technology-general-2028",
+      "program": "Financial Technology",
+      "concentration": "General",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/FT-2028-All_Fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-analytics-2029",
+      "program": "Financial Technology",
+      "concentration": "Financial Analytics",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/FT-2029_newfillable.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-mathematics-2029",
+      "program": "Financial Technology",
+      "concentration": "Financial Mathematics",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/FT-2029_newfillable.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-technologies-2029",
+      "program": "Financial Technology",
+      "concentration": "Financial Technologies",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/FT-2029_newfillable.pdf",
+      "page": 3,
+      "status": "ok",
+      "warnings": [
+        "FREE ELECTIVES: header says 1.3333333333333333 units, slots add up to 1"
+      ]
+    },
+    {
+      "id": "financial-technology-general-2029",
+      "program": "Financial Technology",
+      "concentration": "General",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/FT-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-analytics-2030",
+      "program": "Financial Technology",
+      "concentration": "Financial Analytics",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/FT-2030_All.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-mathematics-2030",
+      "program": "Financial Technology",
+      "concentration": "Financial Mathematics",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/FT-2030_All.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "financial-technology-financial-technologies-2030",
+      "program": "Financial Technology",
+      "concentration": "Financial Technologies",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/FT-2030_All.pdf",
+      "page": 3,
+      "status": "ok",
+      "warnings": [
+        "FREE ELECTIVES: header says 1.3333333333333333 units, slots add up to 1"
+      ]
+    },
+    {
+      "id": "financial-technology-general-2030",
+      "program": "Financial Technology",
+      "concentration": "General",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/FT-2030_All.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "humanities-and-arts-2026",
+      "program": "Humanities and Arts",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-10/HUA-2026_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "HUMANITIES AND ARTS: header says 6 units, slots add up to 5"
+      ]
+    },
+    {
+      "id": "humanities-and-arts-2027",
+      "program": "Humanities and Arts",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-10/HUA-2027_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "HUMANITIES AND ARTS: header says 6 units, slots add up to 5"
+      ]
+    },
+    {
+      "id": "humanities-and-arts-2028",
+      "program": "Humanities and Arts",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/HUA-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "HUMANITIES AND ARTS: header says 6 units, slots add up to 5"
+      ]
+    },
+    {
+      "id": "humanities-and-arts-2029",
+      "program": "Humanities and Arts",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/HUA-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "humanities-and-arts-2030",
+      "program": "Humanities and Arts",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/HUA-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "industrial-engineering-2026",
+      "program": "Industrial Engineering",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/IE%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "industrial-engineering-2027",
+      "program": "Industrial Engineering",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/IE%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "industrial-engineering-2028",
+      "program": "Industrial Engineering",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-12/IE-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "industrial-engineering-2029",
+      "program": "Industrial Engineering",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/IE-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "industrial-engineering-2030",
+      "program": "Industrial Engineering",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/IE---Class-of-2030.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "information-systems-and-technology-2028",
+      "program": "Information Systems and Technology",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/ISTech-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "information-systems-and-technology-2029",
+      "program": "Information Systems and Technology",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/ISTech-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "information-systems-and-technology-2030",
+      "program": "Information Systems and Technology",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/ISTech--Class-2030.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "international-and-global-studies-2026",
+      "program": "International and Global Studies",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/IGS%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "international-and-global-studies-2027",
+      "program": "International and Global Studies",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/IGS%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "international-and-global-studies-2028",
+      "program": "International and Global Studies",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/IGS-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "international-and-global-studies-2029",
+      "program": "International and Global Studies",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/IGS-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "international-and-global-studies-2030",
+      "program": "International and Global Studies",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/IGS-2030_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-biomedical-engineering-2026",
+      "program": "Management Engineering",
+      "concentration": "Biomedical Engineering",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MGE%202026%20All_fillable.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "slot numbers are not 1..N: 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,39,40,41,42,43,44,45"
+    },
+    {
+      "id": "management-engineering-civil-engineering-2026",
+      "program": "Management Engineering",
+      "concentration": "Civil Engineering",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MGE%202026%20All_fillable.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-custom-2026",
+      "program": "Management Engineering",
+      "concentration": "Custom",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MGE%202026%20All_fillable.pdf",
+      "page": 3,
+      "status": "unparsed",
+      "reason": "slot numbers are not 1..N: 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,39,40,41,42,43,44,45"
+    },
+    {
+      "id": "management-engineering-electrical-and-computer-engineering-2026",
+      "program": "Management Engineering",
+      "concentration": "Electrical and Computer Engineering",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MGE%202026%20All_fillable.pdf",
+      "page": 4,
+      "status": "unparsed",
+      "reason": "slot numbers are not 1..N: 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,39,40,41,42,43,44,45"
+    },
+    {
+      "id": "management-engineering-industrial-engineering-2026",
+      "program": "Management Engineering",
+      "concentration": "Industrial Engineering",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MGE%202026%20All_fillable.pdf",
+      "page": 5,
+      "status": "unparsed",
+      "reason": "slot numbers are not 1..N: 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,39,40,41,42,43,44,45"
+    },
+    {
+      "id": "management-engineering-information-technology-2026",
+      "program": "Management Engineering",
+      "concentration": "Information Technology",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MGE%202026%20All_fillable.pdf",
+      "page": 6,
+      "status": "unparsed",
+      "reason": "slot numbers are not 1..N: 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,39,40,41,42,43,44,45"
+    },
+    {
+      "id": "management-engineering-manufacturing-engineering-2026",
+      "program": "Management Engineering",
+      "concentration": "Manufacturing Engineering",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MGE%202026%20All_fillable.pdf",
+      "page": 8,
+      "status": "unparsed",
+      "reason": "slot numbers are not 1..N: 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,39,40,41,42,43,44,45"
+    },
+    {
+      "id": "management-engineering-mechanical-engineering-2026",
+      "program": "Management Engineering",
+      "concentration": "Mechanical Engineering",
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MGE%202026%20All_fillable.pdf",
+      "page": 7,
+      "status": "unparsed",
+      "reason": "slot numbers are not 1..N: 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,39,40,41,42,43,44,45"
+    },
+    {
+      "id": "management-engineering-biomedical-engineering-2027",
+      "program": "Management Engineering",
+      "concentration": "Biomedical Engineering",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MGE%202027%20All_fillable_1.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-civil-engineering-2027",
+      "program": "Management Engineering",
+      "concentration": "Civil Engineering",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MGE%202027%20All_fillable_1.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-electrical-and-computer-engineering-2027",
+      "program": "Management Engineering",
+      "concentration": "Electrical and Computer Engineering",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MGE%202027%20All_fillable_1.pdf",
+      "page": 3,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-industrial-engineering-2027",
+      "program": "Management Engineering",
+      "concentration": "Industrial Engineering",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MGE%202027%20All_fillable_1.pdf",
+      "page": 5,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-information-technology-2027",
+      "program": "Management Engineering",
+      "concentration": "Information Technology",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MGE%202027%20All_fillable_1.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-manufacturing-engineering-2027",
+      "program": "Management Engineering",
+      "concentration": "Manufacturing Engineering",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MGE%202027%20All_fillable_1.pdf",
+      "page": 6,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-mechanical-engineering-2027",
+      "program": "Management Engineering",
+      "concentration": "Mechanical Engineering",
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MGE%202027%20All_fillable_1.pdf",
+      "page": 7,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-biomedical-engineering-2028",
+      "program": "Management Engineering",
+      "concentration": "Biomedical Engineering",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MGE-2028-All_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-civil-engineering-2028",
+      "program": "Management Engineering",
+      "concentration": "Civil Engineering",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MGE-2028-All_fillable.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-custom-2028",
+      "program": "Management Engineering",
+      "concentration": "Custom",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MGE-2028-All_fillable.pdf",
+      "page": 3,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-electrical-and-computer-engineering-2028",
+      "program": "Management Engineering",
+      "concentration": "Electrical and Computer Engineering",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MGE-2028-All_fillable.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-industrial-engineering-2028",
+      "program": "Management Engineering",
+      "concentration": "Industrial Engineering",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MGE-2028-All_fillable.pdf",
+      "page": 5,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-information-technology-2028",
+      "program": "Management Engineering",
+      "concentration": "Information Technology",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MGE-2028-All_fillable.pdf",
+      "page": 6,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-manufacturing-engineering-2028",
+      "program": "Management Engineering",
+      "concentration": "Manufacturing Engineering",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MGE-2028-All_fillable.pdf",
+      "page": 7,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-mechanical-engineering-2028",
+      "program": "Management Engineering",
+      "concentration": "Mechanical Engineering",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MGE-2028-All_fillable.pdf",
+      "page": 8,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-robotics-engineering-2028",
+      "program": "Management Engineering",
+      "concentration": "Robotics Engineering",
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MGE-2028-All_fillable.pdf",
+      "page": 9,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-biomedical-engineering-2029",
+      "program": "Management Engineering",
+      "concentration": "Biomedical Engineering",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-civil-engineering-2029",
+      "program": "Management Engineering",
+      "concentration": "Civil Engineering",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-custom-2029",
+      "program": "Management Engineering",
+      "concentration": "Custom",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+      "page": 3,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-electrical-and-computer-engineering-2029",
+      "program": "Management Engineering",
+      "concentration": "Electrical and Computer Engineering",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-industrial-engineering-2029",
+      "program": "Management Engineering",
+      "concentration": "Industrial Engineering",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+      "page": 5,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-information-technology-2029",
+      "program": "Management Engineering",
+      "concentration": "Information Technology",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+      "page": 6,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-manufacturing-engineering-2029",
+      "program": "Management Engineering",
+      "concentration": "Manufacturing Engineering",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+      "page": 7,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-mechanical-engineering-2029",
+      "program": "Management Engineering",
+      "concentration": "Mechanical Engineering",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+      "page": 8,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-robotics-engineering-2029",
+      "program": "Management Engineering",
+      "concentration": "Robotics Engineering",
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+      "page": 9,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-biomedical-engineering-2030",
+      "program": "Management Engineering",
+      "concentration": "Biomedical Engineering",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/MGE-All-2030_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-civil-engineering-2030",
+      "program": "Management Engineering",
+      "concentration": "Civil Engineering",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/MGE-All-2030_0.pdf",
+      "page": 2,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-custom-2030",
+      "program": "Management Engineering",
+      "concentration": "Custom",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/MGE-All-2030_0.pdf",
+      "page": 3,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-electrical-and-computer-engineering-2030",
+      "program": "Management Engineering",
+      "concentration": "Electrical and Computer Engineering",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/MGE-All-2030_0.pdf",
+      "page": 4,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-industrial-engineering-2030",
+      "program": "Management Engineering",
+      "concentration": "Industrial Engineering",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/MGE-All-2030_0.pdf",
+      "page": 5,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-information-technology-2030",
+      "program": "Management Engineering",
+      "concentration": "Information Technology",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/MGE-All-2030_0.pdf",
+      "page": 6,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-manufacturing-engineering-2030",
+      "program": "Management Engineering",
+      "concentration": "Manufacturing Engineering",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/MGE-All-2030_0.pdf",
+      "page": 7,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-mechanical-engineering-2030",
+      "program": "Management Engineering",
+      "concentration": "Mechanical Engineering",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/MGE-All-2030_0.pdf",
+      "page": 8,
+      "status": "ok"
+    },
+    {
+      "id": "management-engineering-robotics-engineering-2030",
+      "program": "Management Engineering",
+      "concentration": "Robotics Engineering",
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-10/MGE-All-2030_0.pdf",
+      "page": 9,
+      "status": "ok"
+    },
+    {
+      "id": "management-information-systems-2026",
+      "program": "Management Information Systems",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MIS%202026.docx",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "not a PDF"
+    },
+    {
+      "id": "management-information-systems-2027",
+      "program": "Management Information Systems",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MIS%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "marketing-analytics-2030",
+      "program": "Marketing Analytics",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-05/BS-MA---Class-of-2030.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "mathematical-sciences-2026",
+      "program": "Mathematical Sciences",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/MA%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "CORE COURSES: header says 1.3333333333333333 units, slots add up to 2.3333333333333335"
+      ]
+    },
+    {
+      "id": "mathematical-sciences-2027",
+      "program": "Mathematical Sciences",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/MA%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "CORE COURSES: header says 1.3333333333333333 units, slots add up to 2.3333333333333335"
+      ]
+    },
+    {
+      "id": "mathematical-sciences-2028",
+      "program": "Mathematical Sciences",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/MA-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "CORE COURSES: header says 1.3333333333333333 units, slots add up to 2.3333333333333335"
+      ]
+    },
+    {
+      "id": "mathematical-sciences-2029",
+      "program": "Mathematical Sciences",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/MA-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "CORE COURSES: header says 1.3333333333333333 units, slots add up to 2.3333333333333335"
+      ]
+    },
+    {
+      "id": "mathematical-sciences-2030",
+      "program": "Mathematical Sciences",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/MA-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "CORE COURSES: header says 1.3333333333333333 units, slots add up to 2.3333333333333335"
+      ]
+    },
+    {
+      "id": "mechanical-engineering-2026",
+      "program": "Mechanical Engineering",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/ME-2026_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "mechanical-engineering-2027",
+      "program": "Mechanical Engineering",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/ME-2027_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "mechanical-engineering-2028",
+      "program": "Mechanical Engineering",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/ME-2028_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "mechanical-engineering-2029",
+      "program": "Mechanical Engineering",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/ME-2029_updated.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "mechanical-engineering-2030",
+      "program": "Mechanical Engineering",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-06/ME-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "physics-2026",
+      "program": "Physics",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/PH%202026%20-%20Physics_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "physics-2027",
+      "program": "Physics",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/PH%202027%20-%20Physics_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "physics-2028",
+      "program": "Physics",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/PH-2028---Physics_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "physics-2029",
+      "program": "Physics",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-08/PH-2029---Physics_new_updated_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "physics-2030",
+      "program": "Physics",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/PH-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "policy-studies-2028",
+      "program": "Policy Studies",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/PS-2028_newfillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "CONCENTRATION COURSES: header says 2 units, slots add up to 2.3333333333333335"
+      ]
+    },
+    {
+      "id": "policy-studies-2029",
+      "program": "Policy Studies",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/PS-2029_revised.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "policy-studies-2030",
+      "program": "Policy Studies",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/PS-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "professional-writing-2026",
+      "program": "Professional Writing",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/PW%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "professional-writing-2027",
+      "program": "Professional Writing",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/PW%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "professional-writing-2028",
+      "program": "Professional Writing",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/PW-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "professional-writing-2029",
+      "program": "Professional Writing",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/PW-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "professional-writing-2030",
+      "program": "Professional Writing",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-04/PW-2030.pdf",
+      "page": 1,
+      "status": "unparsed",
+      "reason": "no \"Program Tracking Sheet\" page in the PDF"
+    },
+    {
+      "id": "psychological-science-2026",
+      "program": "Psychological Science",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/PSY%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "psychological-science-2027",
+      "program": "Psychological Science",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/PSY%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "psychological-science-2028",
+      "program": "Psychological Science",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-09/PSY-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "psychological-science-2029",
+      "program": "Psychological Science",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/PSY-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "psychological-science-2030",
+      "program": "Psychological Science",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/PSY-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "robotics-engineering-2026",
+      "program": "Robotics Engineering",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2024-09/RBE-2026-New_fillable_0.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "robotics-engineering-2027",
+      "program": "Robotics Engineering",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/RBE-2027-New_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "robotics-engineering-2028",
+      "program": "Robotics Engineering",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2024-05/RBE-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "robotics-engineering-2029",
+      "program": "Robotics Engineering",
+      "concentration": null,
+      "classYear": 2029,
+      "url": "https://www.wpi.edu/sites/default/files/2025-06/RBE-2029_newfillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "robotics-engineering-2030",
+      "program": "Robotics Engineering",
+      "concentration": null,
+      "classYear": 2030,
+      "url": "https://www.wpi.edu/sites/default/files/2026-05/RBE-2030_fillable.pdf",
+      "page": 1,
+      "status": "ok"
+    },
+    {
+      "id": "society-technology-policy-2026",
+      "program": "Society Technology Policy",
+      "concentration": null,
+      "classYear": 2026,
+      "url": "https://www.wpi.edu/sites/default/files/2023-05/STP%202026_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "MATHEMATICS: header says 1 units, slots add up to 1.6666666666666667"
+      ]
+    },
+    {
+      "id": "society-technology-policy-2027",
+      "program": "Society Technology Policy",
+      "concentration": null,
+      "classYear": 2027,
+      "url": "https://www.wpi.edu/sites/default/files/2023-06/STP%202027_fillable_0.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "MATHEMATICS: header says 1 units, slots add up to 1.6666666666666667"
+      ]
+    },
+    {
+      "id": "society-technology-policy-2028",
+      "program": "Society Technology Policy",
+      "concentration": null,
+      "classYear": 2028,
+      "url": "https://www.wpi.edu/sites/default/files/2026-08/STP-2028_fillable.pdf",
+      "page": 1,
+      "status": "ok",
+      "warnings": [
+        "MATHEMATICS: header says 1 units, slots add up to 1.6666666666666667"
+      ]
+    }
+  ]
+}

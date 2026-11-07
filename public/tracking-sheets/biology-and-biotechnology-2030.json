@@ -1,0 +1,646 @@
+{
+  "id": "biology-and-biotechnology-2030",
+  "program": "Biology and Biotechnology",
+  "concentration": null,
+  "classYear": 2030,
+  "title": "BIOLOGY AND BIOTECHNOLOGY MAJOR",
+  "effective": "Effective for students entering AY 2026-2027",
+  "source": {
+    "url": "https://www.wpi.edu/sites/default/files/2026-04/BBT-2030.pdf",
+    "page": 1
+  },
+  "notes": [
+    {
+      "n": null,
+      "text": "Minimum total academic credit = 15 units"
+    },
+    {
+      "n": null,
+      "text": "Residency Req.: Min. of 8 units must be completed at WPI"
+    }
+  ],
+  "warnings": [
+    "LABORATORY EXPERIENCE: header says 1.3333333333333333 units, slots add up to 0.8333333333333334"
+  ],
+  "sections": [
+    {
+      "id": "humanities-and-arts",
+      "title": "HUMANITIES AND ARTS",
+      "units": "6/3 unit",
+      "kind": "hua",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "All 5 HUA courses must be completed before beginning the Inquiry Seminar or Practicum. The Humanities and Arts Department will accept a maximum of 1/3 unit of AP credit towards the Humanities and Arts requirement."
+        },
+        {
+          "type": "heading",
+          "text": "Depth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must complete at least three thematically-related courses prior to the culminating Inquiry Seminar or Practicum in the same thematic area. At least one of the three courses should be at the 2000-level or above."
+        },
+        {
+          "type": "slot",
+          "n": "1",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "2",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "3",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "4",
+          "hint": "HU 3900 or HU 3910",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "HU 3900",
+              "HU 3910"
+            ]
+          }
+        },
+        {
+          "type": "heading",
+          "text": "Breadth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must take at least one course outside the grouping in which they complete their depth component. To identify breadth, courses are grouped in the following manner."
+        },
+        {
+          "type": "text",
+          "text": "i. art/art history, drama/theatre, and music (AR, TH, MU);"
+        },
+        {
+          "type": "text",
+          "text": "ii. modern languages (AB, CN, ISE, GN, SP);"
+        },
+        {
+          "type": "text",
+          "text": "iii. literature and writing rhetoric (EN, WR);"
+        },
+        {
+          "type": "text",
+          "text": "iv. history, humanities, and international and global studies (HI, HU, INTL);"
+        },
+        {
+          "type": "text",
+          "text": "v. philosophy and religion (PY, RE)."
+        },
+        {
+          "type": "text",
+          "text": "Exception: May take all six courses in a modern language."
+        },
+        {
+          "type": "slot",
+          "n": "5",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "heading",
+          "text": "Humanities Elective"
+        },
+        {
+          "type": "slot",
+          "n": "6",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "AB",
+          "AR",
+          "CN",
+          "EN",
+          "GN",
+          "HI",
+          "HU",
+          "INTL",
+          "ISE",
+          "MU",
+          "PY",
+          "RE",
+          "SP",
+          "TH",
+          "WR"
+        ]
+      }
+    },
+    {
+      "id": "wellness-and-physical-education",
+      "title": "WELLNESS AND PHYSICAL EDUCATION",
+      "units": "4 WPE classes = 1/3 unit",
+      "kind": "wpe",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "7.1",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.2",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.3",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.4",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        }
+      ]
+    },
+    {
+      "id": "social-science",
+      "title": "SOCIAL SCIENCE",
+      "units": "2/3 unit",
+      "kind": "social_science",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "ECON, ENV, GOV, PSY, SD, SOC, SS, STS, DEV and ID2050"
+        },
+        {
+          "type": "slot",
+          "n": "8",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "9",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "courses": [
+          "ID 2050"
+        ],
+        "departments": [
+          "DEV",
+          "ECON",
+          "ENV",
+          "GOV",
+          "PSY",
+          "SD",
+          "SOC",
+          "SS",
+          "STS"
+        ]
+      }
+    },
+    {
+      "id": "the-interactive-qualifying-project",
+      "title": "THE INTERACTIVE QUALIFYING PROJECT",
+      "units": "1 unit",
+      "kind": "iqp",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "10",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "11",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "12",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "free-electives",
+      "title": "FREE ELECTIVES",
+      "units": "1 unit",
+      "kind": "free_electives",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "13",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "14",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "15",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "quantitative-reasoning",
+      "title": "QUANTITATIVE REASONING",
+      "units": "5/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Courses with prefix: MA, PH, CS, DS, BCB, Engineering Courses, BB 3010, and BB 4001 may count toward this requirement. Must include unit of statistics, or a course with the prefix BCB, CS, or DS."
+        },
+        {
+          "type": "slot",
+          "n": "16",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "17",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "18",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "19",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "20",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "chemistry",
+      "title": "CHEMISTRY",
+      "units": "5/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Course with prefix: CH"
+        },
+        {
+          "type": "slot",
+          "n": "21",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "22",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "23",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "24",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "25",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "CH"
+        ]
+      }
+    },
+    {
+      "id": "biology-and-biotechnology",
+      "title": "BIOLOGY AND BIOTECHNOLOGY",
+      "units": "10/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "BB 1001, 1002, 1004, and BB/BCB 1003 may not count. Laboratory courses (BB x8xx) cannot be used in this category. Only one offering of BB 4900 may be used."
+        },
+        {
+          "type": "slot",
+          "n": "26",
+          "hint": "BB 11",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "27",
+          "hint": "BB 11",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "28",
+          "hint": "BB 2",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "29",
+          "hint": "BB 2",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "30",
+          "hint": "BB 2",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "31",
+          "hint": "BB 2",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "32",
+          "hint": "BB 3/4",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "33",
+          "hint": "BB 3/4",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "34",
+          "hint": "BB 3/4",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "35",
+          "hint": "BB 4900",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "BB 4900"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "laboratory-experience",
+      "title": "LABORATORY EXPERIENCE",
+      "units": "4/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Labs are worth either 1/6 or 1/3 unit. A 1/3 unit lab fulfills the requirement for two 1/6 unit labs."
+        },
+        {
+          "type": "slot",
+          "n": "36",
+          "hint": "BB 18",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "37",
+          "hint": "BB 28 BB 28",
+          "termHint": null,
+          "credits": 1.5,
+          "unitsLabel": "1/6"
+        },
+        {
+          "type": "slot",
+          "n": "38",
+          "hint": "BB 38 BB 38",
+          "termHint": null,
+          "credits": 1.5,
+          "unitsLabel": "1/6"
+        },
+        {
+          "type": "slot",
+          "n": "39",
+          "hint": "BB 28 /38 BB 28 /38",
+          "termHint": null,
+          "credits": 1.5,
+          "unitsLabel": "1/6"
+        }
+      ]
+    },
+    {
+      "id": "related-courses",
+      "title": "RELATED COURSES",
+      "units": "3/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Any BB 3000/4000 level (including labs and ISPs, but excluding BB 4900); BB/BCB 4001; BCB 4004/MA 4603; BME 3112;"
+        },
+        {
+          "type": "text",
+          "text": "BME 4701; BME/ME 4814; BME 4828; BME 4831; CH 4110; CH 4120; CH 4130;"
+        },
+        {
+          "type": "text",
+          "text": "CH 4140; CH 4160 At most, may select one graduate course from the following: BB 505; BB 508; BB 509; BB 553; BB 554; BB 560; BB 561; BB 562; BB 575; BB 576"
+        },
+        {
+          "type": "slot",
+          "n": "40",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "41",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "42",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "exclude": [
+          "BB 4900"
+        ]
+      }
+    },
+    {
+      "id": "major-qualifying-project",
+      "title": "MAJOR QUALIFYING PROJECT",
+      "units": "1 unit",
+      "kind": "mqp",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "43",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "44",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "45",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    }
+  ]
+}

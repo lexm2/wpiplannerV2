@@ -1,0 +1,760 @@
+{
+  "id": "civil-engineering-2029",
+  "program": "Civil Engineering",
+  "concentration": null,
+  "classYear": 2029,
+  "title": "CIVIL ENGINEERING MAJOR",
+  "effective": "Effective for students entering AY 2025-2026",
+  "source": {
+    "url": "https://www.wpi.edu/sites/default/files/2025-06/CE-2029_newfillable.pdf",
+    "page": 1
+  },
+  "notes": [
+    {
+      "n": null,
+      "text": "Minimum total academic credit = 15 units"
+    },
+    {
+      "n": null,
+      "text": "Residency Req.: Min. of 8 units must be completed at WPI"
+    }
+  ],
+  "sections": [
+    {
+      "id": "humanities-and-arts",
+      "title": "HUMANITIES AND ARTS",
+      "units": "6/3 unit",
+      "kind": "hua",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "All 5 HUA courses must be completed before beginning the Inquiry Seminar or Practicum. The Humanities and Arts Department will accept a maximum of 1/3 unit of AP credit towards the Humanities and Arts requirement."
+        },
+        {
+          "type": "heading",
+          "text": "Depth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must complete at least three thematically-related courses prior to the culminating Inquiry Seminar or Practicum in the same thematic area. At least one of the three courses should be at the 2000-level or above."
+        },
+        {
+          "type": "slot",
+          "n": "1",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "2",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "3",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "4",
+          "hint": "HU 3900 or HU 3910",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "HU 3900",
+              "HU 3910"
+            ]
+          }
+        },
+        {
+          "type": "heading",
+          "text": "Breadth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must take at least one course outside the grouping in which they complete their depth component. To identify breadth, courses are grouped in the following manner."
+        },
+        {
+          "type": "text",
+          "text": "i. art/art history, drama/theatre, and music (AR, TH, MU);"
+        },
+        {
+          "type": "text",
+          "text": "ii. modern languages (AB, CN, ISE, GN, SP);"
+        },
+        {
+          "type": "text",
+          "text": "iii. literature and writing rhetoric (EN, WR);"
+        },
+        {
+          "type": "text",
+          "text": "iv. history, humanities, and international and global studies (HI, HU, INTL);"
+        },
+        {
+          "type": "text",
+          "text": "v. philosophy and religion (PY, RE)."
+        },
+        {
+          "type": "text",
+          "text": "Exception: May take all six courses in a modern language."
+        },
+        {
+          "type": "slot",
+          "n": "5",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "heading",
+          "text": "Humanities Elective"
+        },
+        {
+          "type": "slot",
+          "n": "6",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "AB",
+          "AR",
+          "CN",
+          "EN",
+          "GN",
+          "HI",
+          "HU",
+          "INTL",
+          "ISE",
+          "MU",
+          "PY",
+          "RE",
+          "SP",
+          "TH",
+          "WR"
+        ]
+      }
+    },
+    {
+      "id": "wellness-and-physical-education",
+      "title": "WELLNESS AND PHYSICAL EDUCATION",
+      "units": "4 WPE classes = 1/3 unit",
+      "kind": "wpe",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "7.1",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.2",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.3",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.4",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        }
+      ]
+    },
+    {
+      "id": "social-science",
+      "title": "SOCIAL SCIENCE",
+      "units": "2/3 unit",
+      "kind": "social_science",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "ECON, ENV, GOV, PSY, SD, SOC, SS, STS, DEV and ID2050"
+        },
+        {
+          "type": "slot",
+          "n": "8",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "9",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "courses": [
+          "ID 2050"
+        ],
+        "departments": [
+          "DEV",
+          "ECON",
+          "ENV",
+          "GOV",
+          "PSY",
+          "SD",
+          "SOC",
+          "SS",
+          "STS"
+        ]
+      }
+    },
+    {
+      "id": "the-interactive-qualifying-project",
+      "title": "THE INTERACTIVE QUALIFYING PROJECT",
+      "units": "1 unit",
+      "kind": "iqp",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "10",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "11",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "12",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "free-electives",
+      "title": "FREE ELECTIVES",
+      "units": "1 unit",
+      "kind": "free_electives",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "13",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "14",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "15",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "mathematics-and-basic-science",
+      "title": "MATHEMATICS AND BASIC SCIENCE",
+      "units": "4 units",
+      "kind": "group",
+      "column": 0,
+      "content": []
+    },
+    {
+      "id": "mathematics",
+      "title": "MATHEMATICS",
+      "units": "7/3 units",
+      "kind": "major",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "Courses with prefix: MA Must include differential and integral calculus, differential equations, and probability and statistics."
+        },
+        {
+          "type": "slot",
+          "n": "16",
+          "hint": "MA 1020/1021 (Calculus 1)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 1020",
+              "MA 1021"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "17",
+          "hint": "MA 1120/1022 (Calculus 2)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 1022",
+              "MA 1120"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "18",
+          "hint": "MA 1023 (Calculus 3)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 1023"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "19",
+          "hint": "MA 1024 (Calculus 4)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 1024"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "20",
+          "hint": "MA 2051 (Differential Equations)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2051"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "21",
+          "hint": "MA 2611 (Statistics)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2611"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "22",
+          "hint": "MA 2621 (Probability)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2621"
+            ]
+          }
+        }
+      ],
+      "group": "mathematics-and-basic-science"
+    },
+    {
+      "id": "basic-science",
+      "title": "BASIC SCIENCE",
+      "units": "4/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Must include at least 1/3 unit in physics (PH), 2/3 unit in chemistry (CH), and 1/3 unit in an additional science area (BB or GE)."
+        },
+        {
+          "type": "slot",
+          "n": "23",
+          "hint": "PH",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "24",
+          "hint": "CH",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "25",
+          "hint": "CH",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "26",
+          "hint": "BB or GE",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "mathematics-and-basic-science",
+      "accepts": {
+        "departments": [
+          "CH",
+          "PH"
+        ]
+      }
+    },
+    {
+      "id": "additional-mathematics-and-basic-science",
+      "title": "ADDITIONAL MATHEMATICS AND BASIC SCIENCE",
+      "units": "1/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Must include 1/3 unit elective from BB, CH, GE, MA, PH, or FY courses that satisfy BB ,CH, GE, MA or PH"
+        },
+        {
+          "type": "slot",
+          "n": "27",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "mathematics-and-basic-science"
+    },
+    {
+      "id": "engineering-science-and-design",
+      "title": "ENGINEERING SCIENCE AND DESIGN",
+      "units": "6 units",
+      "kind": "group",
+      "column": 1,
+      "content": []
+    },
+    {
+      "id": "fundamental-engineering-science",
+      "title": "FUNDAMENTAL ENGINEERING SCIENCE",
+      "units": "6/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Must include 2/3 units in solid mechanics, 1/3 unit in soil mechanics, 1/3 unit in fluid mechanics, 1/3 unit in structural analysis, and 1/3 unit of additional engineering science courses from the following list: ES 2001, ES 2503, ES 2800, ES 3001, and ES 3002."
+        },
+        {
+          "type": "slot",
+          "n": "28",
+          "hint": "Solid mechanics (CE 2000/ES 2501)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CE 2000",
+              "ES 2501"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "29",
+          "hint": "Solid mechanics (CE 2001/ES 2502)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CE 2001",
+              "ES 2502"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "30",
+          "hint": "Soil mechanics (CE 3041)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CE 3041"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "31",
+          "hint": "Fluid mechanics (ES 3004)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "ES 3004"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "32",
+          "hint": "Structural Analysis (CE 2002)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CE 2002"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "33",
+          "hint": "Engineering science",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "engineering-science-and-design"
+    },
+    {
+      "id": "civil-engineering-core",
+      "title": "CIVIL ENGINEERING - CORE",
+      "units": "4/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Must include 4/3 units in Core Civil Engineering, including Structural Engineering, Project Management, Transportation Engineering, and Environmental Engineering (fulfilled by CE 3010, CE 3020, CE 3050, CE 3059)."
+        },
+        {
+          "type": "slot",
+          "n": "34",
+          "hint": "Structural engineering (CE 3010)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CE 3010"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "35",
+          "hint": "Project management (CE 3020)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CE 3020"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "36",
+          "hint": "Transportation engineering (CE 3050)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CE 3050"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "37",
+          "hint": "Environmental engineering (CE 3059)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CE 3059"
+            ]
+          }
+        }
+      ],
+      "group": "engineering-science-and-design"
+    },
+    {
+      "id": "civil-engineering-depth",
+      "title": "CIVIL ENGINEERING - DEPTH",
+      "units": "3/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Must include 3/3 units of civil engineering depth courses at the 3000-level or above, fulfilled by all CE courses not listed in other notes and with at least 2/3 unit from within one sub-discipline of CE (see catalog or page 2 for sub- discipline information)."
+        },
+        {
+          "type": "slot",
+          "n": "38",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "39",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "40",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "engineering-science-and-design"
+    },
+    {
+      "id": "civil-engineering-laboratory-experience",
+      "title": "CIVIL ENGINEERING LABORATORY EXPERIENCE",
+      "units": "2/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Must include 2/3 units of civil engineering laboratory experience; including at most one of CE 3063 or CE 4620 (fulfilled by CE 2020, CE 3026, CE 3063, CE 4620)"
+        },
+        {
+          "type": "slot",
+          "n": "41",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "42",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "engineering-science-and-design"
+    },
+    {
+      "id": "major-qualifying-project-and-capstone-design-experience",
+      "title": "MAJOR QUALIFYING PROJECT & CAPSTONE DESIGN EXPERIENCE",
+      "units": "3/3 units MQP; 1/3 unit capstone design experience",
+      "kind": "mqp",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "43",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "44",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "45",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "engineering-science-and-design"
+    }
+  ]
+}
