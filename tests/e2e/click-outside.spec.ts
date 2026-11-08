@@ -201,7 +201,7 @@ test.describe('assign menu', () => {
     await page.goto('/');
     await page.click('#degree-tab');
     await page.setInputFiles('#degree-import-file', fixture);
-    await page.locator('.degree-summary-title').waitFor();
+    await page.locator('.sheet-title').waitFor();
     const warning = page.locator('[data-modal-type="degree-import-warning"]');
     await warning.getByRole('button', { name: 'Got it' }).click();
     await warning.waitFor({ state: 'detached' });
@@ -224,54 +224,45 @@ test.describe('assign menu', () => {
   }
 
   const popup = (page: Page) => page.locator('.assign-menu-popup');
+  const trigger = (page: Page) =>
+    page
+      .locator('.degree-rail .course-tile', { hasText: 'CS 1004' })
+      .locator('.assign-menu-trigger');
 
   test('closes on a click on the page', async ({ page }) => {
     await setup(page);
-    await page.locator('.degree-rail-list .assign-menu-trigger').click();
+    await trigger(page).click();
     await expect(popup(page)).toBeVisible();
-    await page.locator('.degree-summary-title').click();
+    await page.locator('.sheet-title').click();
     await expect(popup(page)).toHaveCount(0);
   });
 
   test('its toggle button opens and closes it', async ({ page }) => {
     await setup(page);
-    const trigger = page.locator('.degree-rail-list .assign-menu-trigger');
-    await trigger.click();
+    await trigger(page).click();
     await expect(popup(page)).toBeVisible();
-    await trigger.click();
+    await trigger(page).click();
     await expect(popup(page)).toHaveCount(0);
   });
 
-  test('closes on a click elsewhere inside the course finder', async ({
-    page,
-  }) => {
+  test('closes on a click on a slot row', async ({ page }) => {
     await setup(page);
-    await page.locator('#degree-course-search').click();
-    await settleModal(page);
-    const row = page.locator('.course-finder-row', { hasText: 'CS 1004' });
-    await row.locator('.assign-menu-trigger').click();
+    await trigger(page).click();
     await expect(popup(page)).toBeVisible();
-
-    await page.locator('#course-finder-search').click();
+    await page.locator('.sheet-slot[data-slot-key="13"]').click();
     await expect(popup(page)).toHaveCount(0);
-    await expect(page.locator('.course-finder-modal')).toBeVisible();
   });
 
-  test('its items still run inside the course finder', async ({ page }) => {
+  test('its items still run, then it closes', async ({ page }) => {
     await setup(page);
-    await page.locator('#degree-course-search').click();
-    await settleModal(page);
-    const row = page.locator('.course-finder-row', { hasText: 'CS 1004' });
-    await row.locator('.assign-menu-trigger').click();
-    // Keyboard: the drop-up's top items can sit under the sticky header.
+    await trigger(page).click();
     await page
-      .locator(
-        '.assign-menu-item:has(.assign-menu-bucket-name:text-is("Core Requirement"))',
-      )
-      .press('Enter');
+      .locator('.assign-menu-section', { hasText: 'COMPUTER SCIENCE' })
+      .click();
     await expect(popup(page)).toHaveCount(0);
-    await expect(row.locator('.course-finder-bucket-name')).toHaveText(
-      'Core Requirement',
-    );
+    await expect(page.locator('.degree-rail-count')).toHaveText('0');
+    await expect(
+      page.locator('.sheet-slot .course-tile-code', { hasText: 'CS 1004' }),
+    ).toHaveCount(1);
   });
 });
