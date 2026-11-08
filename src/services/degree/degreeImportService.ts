@@ -1,7 +1,7 @@
 import type { TransactionalStorageManager } from '../../core/storage/TransactionalStorageManager';
 import type { StudentRecord } from '../../types/degree';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
-import { degreeBucketService } from './degreeBucketService';
+import { degreeSheetService } from './degreeSheetService';
 import { logger } from '../../utils/logger';
 
 /**
@@ -66,7 +66,7 @@ export class DegreeImportService {
   }
 
   clear(): void {
-    degreeBucketService.resetRecordEdits();
+    degreeSheetService.forgetRecord();
     degreeState.record = null;
     degreeState.status = 'empty';
     degreeState.errorMessage = null;

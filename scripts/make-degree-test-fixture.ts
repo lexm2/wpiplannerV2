@@ -106,7 +106,7 @@ const ROWS: string[][] = [
     '3',
     'A',
   ],
-  // The synthetic "Unused Courses" bucket the UI hides.
+  // The synthetic "Unused Courses" requirement, which counts toward nothing.
   [
     'Unused Courses - Successfully Completed - Undergraduate',
     'Not Satisfied',

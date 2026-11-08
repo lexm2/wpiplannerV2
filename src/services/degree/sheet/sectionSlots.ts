@@ -2,7 +2,7 @@
  * Slots grouped by section, and which empty slot of a section a course should
  * take when it is placed by section (the Assign menu and the Move sheet).
  */
-import type { SheetSection, TrackingSheet } from '../../../types/trackingSheet';
+import type { TrackingSheet } from '../../../types/trackingSheet';
 import {
   effectiveAccepts,
   fitTier,
@@ -20,11 +20,11 @@ const TIER_RANK: Record<FitTier, number> = {
   department: 2,
 };
 
+export type SheetSlotRefs = Map<string, SheetSlotRef[]>;
+
 /** The sheet's slots by section id, each list in reading order. */
-export function slotsBySection(
-  sheet: TrackingSheet,
-): Map<string, SheetSlotRef[]> {
-  const out = new Map<string, SheetSlotRef[]>();
+export function slotsBySection(sheet: TrackingSheet): SheetSlotRefs {
+  const out: SheetSlotRefs = new Map();
   for (const ref of sheetSlots(sheet)) {
     const list = out.get(ref.section.id);
     if (list) list.push(ref);
@@ -67,12 +67,4 @@ export function hasFittingEmptySlot(
       !placed[ref.key] &&
       fitTier(entry.codes, effectiveAccepts(ref.section, ref.slot)) !== null,
   );
-}
-
-/** Sections a course can be placed in: those with slots, in sheet order. */
-export function placeableSections(
-  sheet: TrackingSheet,
-  bySection: ReadonlyMap<string, SheetSlotRef[]>,
-): SheetSection[] {
-  return sheet.sections.filter(s => (bySection.get(s.id)?.length ?? 0) > 0);
 }

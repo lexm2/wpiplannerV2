@@ -152,7 +152,7 @@ export function acceptsToBrowseCriteria(
     allowedDepartments: (accepts.departments ?? []).map(d => d.toUpperCase()),
     excludedCourses: [...(accepts.exclude ?? []), ...coveredCodes],
     label,
-    bucketId: slotRef,
+    slotRef,
   };
   if (accepts.courses?.length) criteria.allowedCourses = [...accepts.courses];
   if (accepts.minLevel !== undefined) criteria.minLevel = accepts.minLevel;

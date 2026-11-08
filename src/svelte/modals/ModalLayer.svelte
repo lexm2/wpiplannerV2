@@ -10,8 +10,6 @@
   import AutoScheduleIntro from './AutoScheduleIntro.svelte';
   import SchedulePicker from './SchedulePicker.svelte';
   import FilterModal from './FilterModal.svelte';
-  import BucketConfig from './BucketConfig.svelte';
-  import CourseFinderModal from './CourseFinderModal.svelte';
   import MoveCourseSheet from './MoveCourseSheet.svelte';
   import DegreeImportWarning from './DegreeImportWarning.svelte';
   import TimeGridModal from './TimeGridModal.svelte';
@@ -78,14 +76,10 @@
       {scheduleManagementService}
       onRequestClose={() => closeModal('schedule-picker')}
     />
-  {:else if id === 'bucket-config'}
-    <BucketConfig onRequestClose={() => closeModal('bucket-config')} />
   {:else if id === 'degree-import-warning'}
     <DegreeImportWarning
       onRequestClose={() => closeModal('degree-import-warning')}
     />
-  {:else if id === 'course-finder'}
-    <CourseFinderModal onRequestClose={() => closeModal('course-finder')} />
   {:else if id === 'move-course'}
     <MoveCourseSheet onRequestClose={() => closeModal('move-course')} />
   {:else if id === 'filter-modal'}

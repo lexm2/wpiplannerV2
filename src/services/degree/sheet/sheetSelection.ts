@@ -90,3 +90,39 @@ export function matchSheets(
     availableYears,
   };
 }
+
+/**
+ * The unreadable sheet WPI publishes for this major and class year, for a link
+ * to its PDF when the automatic choice found nothing readable.
+ */
+export function unparsedEntryFor(
+  index: TrackingSheetIndex,
+  major: string,
+  classYear: number | null,
+): TrackingSheetIndexEntry | null {
+  if (classYear === null) return null;
+  const wanted = normalizeName(major);
+  return (
+    index.sheets.find(
+      s =>
+        s.status === 'unparsed' &&
+        s.classYear === classYear &&
+        programMatches(normalizeName(s.program), wanted),
+    ) ?? null
+  );
+}
+
+/** The index's program names that a Workday major refers to, for preselecting one in a picker. */
+export function programsForMajor(
+  index: TrackingSheetIndex,
+  major: string,
+): string[] {
+  const wanted = normalizeName(major);
+  return [
+    ...new Set(
+      index.sheets
+        .filter(s => programMatches(normalizeName(s.program), wanted))
+        .map(s => s.program),
+    ),
+  ];
+}

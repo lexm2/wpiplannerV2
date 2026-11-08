@@ -23,7 +23,7 @@ import { componentWizardService } from '../services/scheduling/componentWizardSe
 import { localEventService } from '../services/scheduling/localEventService';
 import { sectionInfoService } from '../services/scheduling/sectionInfoService';
 import { autoScheduleService } from '../services/scheduling/autoScheduleService';
-import { degreeBucketService } from '../services/degree/degreeBucketService';
+import { degreeSheetService } from '../services/degree/degreeSheetService';
 import { degreePlanService } from '../services/degree/degreePlanService';
 import type { ServiceContainer } from './ServiceContainer';
 import { logger } from '../utils/logger';
@@ -87,7 +87,7 @@ export class AppBootstrap {
     // independent of the schedule/IndexedDB collection).
     const degreeStorage = new TransactionalStorageManager();
     const degreeImportService = new DegreeImportService(degreeStorage);
-    degreeBucketService.init(degreeStorage, profileStateManager);
+    degreeSheetService.init(degreeStorage, profileStateManager);
 
     return {
       profileStateManager,
@@ -199,8 +199,8 @@ export class AppBootstrap {
   private static async loadDegree(services: ServiceContainer): Promise<void> {
     // Rehydrate a previously-imported degree record (no-op if none/invalid).
     await services.degreeImportService.load();
-    // ...and the manual bucket layout / course placements layered over it.
-    degreeBucketService.load();
+    // ...and the sheet choice / course placements layered over it.
+    degreeSheetService.load();
     // The undo baseline is taken before the placements load; take it again so
     // Undo never steps back to a state with none.
     services.profileStateManager.seedUndoBaseline();

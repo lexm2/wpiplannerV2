@@ -1,4 +1,4 @@
-import { degreeBucketService } from '../../services/degree/degreeBucketService';
+import { degreeSheetService } from '../../services/degree/degreeSheetService';
 import {
   startDragAutoScroll,
   stopDragAutoScroll,
@@ -10,8 +10,8 @@ import { dur } from '../transitions';
  * Pointer dragging for course tiles.
  *
  * The tile itself moves: on lift it goes `position: fixed` at its own viewport
- * rect, with a placeholder holding its slot. Fixed positioning is what lets it
- * travel between the bucket pane and the rail, separate scrollers that would
+ * rect, with a placeholder holding its place. Fixed positioning is what lets it
+ * travel between the sheet pane and the rail, separate scrollers that would
  * otherwise clip it.
  *
  * The placeholder only holds that slot while the pointer is still over the list
@@ -23,15 +23,15 @@ import { dur } from '../transitions';
  * Assign menu is the placement path there.
  */
 
-/** Drop target for the unassigned rail; anything else is a bucket id. */
+/** Drop target for the To place rail; anything else is a slot key. */
 export const RAIL_TARGET = 'rail';
 
 /** How long a slot takes to close behind the tile, or open ahead of it. */
 export const SLOT_MS = 160;
 
 class CourseDragState {
-  /** Course being dragged, or null when idle. */
-  courseId = $state.raw<string | null>(null);
+  /** Entry being dragged, or null when idle. */
+  entryKey = $state.raw<string | null>(null);
   /** Drop target under the pointer, for highlighting it. */
   target = $state.raw<string | null>(null);
   /** Height of the lifted tile, so a list can size the slot it opens for it. */
@@ -48,9 +48,9 @@ class CourseDragState {
 export const courseDrag = new CourseDragState();
 
 export interface CourseDragParams {
-  /** null for a fixed tile (Workday's own placements), which never drags. */
-  courseId: string | null;
-  /** Bucket it sits in now; null while it is in the rail. */
+  /** The entry the tile shows. */
+  entryKey: string;
+  /** Slot it sits in now; null while it is in the rail. */
   from: string | null;
 }
 
@@ -76,7 +76,6 @@ export function draggableCourse(node: HTMLElement, params: CourseDragParams) {
   let pointerY = 0;
 
   function onPointerDown(e: PointerEvent): void {
-    if (!current.courseId) return;
     // A tile still in flight - dragging, or easing home - would jump.
     if (dragging) return;
     if (e.button !== 0 || e.pointerType === 'touch') return;
@@ -141,7 +140,7 @@ export function draggableCourse(node: HTMLElement, params: CourseDragParams) {
 
     dragging = true;
     window.addEventListener('keydown', onKeydown);
-    courseDrag.courseId = current.courseId;
+    courseDrag.entryKey = current.entryKey;
     courseDrag.height = rect.height;
     courseDrag.settling = false;
 
@@ -240,7 +239,7 @@ export function draggableCourse(node: HTMLElement, params: CourseDragParams) {
     removeListeners();
     if (!dragging) return;
     stopDragAutoScroll();
-    courseDrag.courseId = null;
+    courseDrag.entryKey = null;
     courseDrag.target = null;
     returnHome();
   }
@@ -251,23 +250,18 @@ export function draggableCourse(node: HTMLElement, params: CourseDragParams) {
 
     stopDragAutoScroll();
     const target = targetAt(e.clientX, e.clientY);
-    courseDrag.courseId = null;
+    courseDrag.entryKey = null;
     courseDrag.target = null;
 
-    const courseId = current.courseId;
-    if (
-      courseId &&
-      target &&
-      target !== RAIL_TARGET &&
-      target !== current.from
-    ) {
-      degreeBucketService.assign(courseId, target);
-      finish(); // the tile re-renders into its new bucket
-    } else if (courseId && target === RAIL_TARGET && current.from) {
-      // The rail is already holding a slot open at this course's place in the
+    const { entryKey, from } = current;
+    if (target && target !== RAIL_TARGET && target !== from) {
+      degreeSheetService.move(entryKey, from, target);
+      finish(); // the tile re-renders into its new slot
+    } else if (target === RAIL_TARGET && from) {
+      // The rail is already holding a slot open at this entry's place in the
       // list; `settling` is what stops that slot from collapsing under it.
       courseDrag.settling = true;
-      degreeBucketService.unassign(courseId);
+      degreeSheetService.move(entryKey, from, RAIL_TARGET);
       finish();
     } else {
       returnHome();
@@ -347,11 +341,11 @@ export function draggableCourse(node: HTMLElement, params: CourseDragParams) {
   };
 }
 
-/** The bucket or rail under a point; the dragged tile is pointer-events:none. */
+/** The slot or rail under a point; the dragged tile is pointer-events:none. */
 function targetAt(x: number, y: number): string | null {
   const el = document.elementFromPoint(x, y);
   if (!(el instanceof Element)) return null;
-  const card = el.closest<HTMLElement>('[data-bucket-id]');
-  if (card) return card.dataset.bucketId ?? null;
+  const row = el.closest<HTMLElement>('[data-slot-key]');
+  if (row) return row.dataset.slotKey ?? null;
   return el.closest('.degree-rail') ? RAIL_TARGET : null;
 }

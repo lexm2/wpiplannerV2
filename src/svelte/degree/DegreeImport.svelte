@@ -23,7 +23,7 @@
     if (!file || parsing) return;
     try {
       await degreeImportService.importFromFile(file);
-      // Import succeeded: the bucketing is best-effort, so make the caveat
+      // Import succeeded: the placement is best-effort, so make the caveat
       // unmissable before the student reads anything into the result.
       openModal('degree-import-warning');
     } catch {

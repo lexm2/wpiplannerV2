@@ -2,7 +2,7 @@ import { tick } from 'svelte';
 
 /**
  * Hand keyboard focus on after an action unmounts the control that held it
- * (a placed course leaving the rail, a removed tile): without this focus falls
+ * (a placed course leaving the rail, a tile sent back to it): without this focus falls
  * to <body> and the next Tab starts from the top of the page. Waits for the DOM
  * to catch up with the state change, then focuses the first candidate that is
  * still on the page.
@@ -23,19 +23,19 @@ export async function refocusAfter(
 const esc = (value: string): string =>
   typeof CSS !== 'undefined' ? CSS.escape(value) : value;
 
-/** The element for a course's tile inside a bucket card, by a selector within it. */
-export function placedTile(
-  courseId: string,
+/** The control inside an entry's tile on the page, wherever the entry sits now (a slot or the rail). */
+export function entryControl(
+  entryKey: string,
   inner: string,
 ): HTMLElement | null {
   return document.querySelector<HTMLElement>(
-    `.degree-card-list [data-course-id="${esc(courseId)}"] ${inner}`,
+    `[data-entry-key="${esc(entryKey)}"] ${inner}`,
   );
 }
 
 /**
- * Where focus can go when a course's row is about to disappear: the same
- * control on the rows either side of it. Read before the state changes.
+ * Where focus can go when a course's tile is about to disappear: the same
+ * control on the tiles either side of it. Read before the state changes.
  */
 export function neighbourControls(
   row: Element | null,

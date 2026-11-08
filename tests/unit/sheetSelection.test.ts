@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   classYearFromRecord,
   matchSheets,
+  programsForMajor,
+  unparsedEntryFor,
 } from '../../src/services/degree/sheet/sheetSelection';
 import type {
   TrackingSheetIndex,
@@ -155,5 +157,51 @@ describe('matchSheets', () => {
       reason: 'no_class_year',
       availableYears: [2028, 2029],
     });
+  });
+});
+
+describe('programsForMajor and unparsedEntryFor', () => {
+  const entry = (
+    id: string,
+    program: string,
+    classYear: number,
+    status: 'ok' | 'unparsed',
+  ) => ({
+    id,
+    program,
+    concentration: null,
+    classYear,
+    url: `https://example.test/${id}.pdf`,
+    page: 1,
+    status,
+  });
+  const index = {
+    parserVersion: 3,
+    sheets: [
+      entry('cs-2029', 'Computer Science', 2029, 'ok'),
+      entry(
+        'ae-astro-2029',
+        'Aerospace Engineering-Astronautical',
+        2029,
+        'unparsed',
+      ),
+      entry('ae-aero-2029', 'Aerospace Engineering-Aeronautical', 2029, 'ok'),
+    ],
+  };
+
+  it('finds every program a major names, with its variants', () => {
+    expect(programsForMajor(index, 'Aerospace Engineering')).toEqual([
+      'Aerospace Engineering-Astronautical',
+      'Aerospace Engineering-Aeronautical',
+    ]);
+    expect(programsForMajor(index, 'Basket Weaving')).toEqual([]);
+  });
+
+  it('finds the sheet that could not be read for a major and year', () => {
+    expect(unparsedEntryFor(index, 'Aerospace Engineering', 2029)?.id).toBe(
+      'ae-astro-2029',
+    );
+    expect(unparsedEntryFor(index, 'Aerospace Engineering', 2030)).toBeNull();
+    expect(unparsedEntryFor(index, 'Computer Science', null)).toBeNull();
   });
 });

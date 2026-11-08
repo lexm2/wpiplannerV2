@@ -5,9 +5,9 @@
   /**
    * The Degree page's button in the phone bottom bar's left slot - where the
    * other pages keep their drawer button - so the tabs stay centred. It counts
-   * the courses still to place, and takes you to the To place list.
+   * the courses the student can still place, and takes you to the To place list.
    */
-  const count = $derived(degreeState.unassigned.length);
+  const count = $derived(degreeState.actionable.length);
 
   function show(): void {
     degreeState.toPlaceOpen = true;

@@ -7,16 +7,16 @@ import type { FilterableSection } from '../../../types/filterableUnit';
 import { candidateCodes } from '../../../services/degree/catalogLookup';
 
 /**
- * Backend-only filter that restricts the course list to the departments eligible
- * for a degree-requirement bucket, minus any specifically-excluded course codes
- * (both derived from WPI program tracking sheets via src/constants/degreeBucketRules.ts).
+ * Backend-only filter that restricts the course list to what a tracking-sheet
+ * slot takes: courses in its departments (at or above its level, if it names
+ * one) and courses it names, minus any specifically-excluded course codes.
  *
  * Registered like SearchTextFilter (no FilterPanel component), so it never appears
- * in the UI; it is applied programmatically from the Degree page when a requirement
- * bucket is focused. Empty criteria is a no-op pass-through.
+ * in the UI; it is applied programmatically from the Degree page when an empty
+ * slot's Browse button is used. Empty criteria is a no-op pass-through.
  *
- * A course is also dropped when any of its cross-listed codes is excluded: the
- * same class under another code (PY 1731 taken or scheduled hides RE 1731).
+ * A course is also matched, or dropped, through any of its cross-listed codes:
+ * the same class under another code (PY 1731 taken or scheduled hides RE 1731).
  *
  * Priority 24 places it just before DepartmentFilter (25): same allowlist family,
  * but the coarser, system-imposed restriction, so it pre-filters first.
@@ -28,9 +28,9 @@ export class DegreeBucketFilter implements SectionBasedFilter {
   static readonly internal = true;
   readonly id = DegreeBucketFilter.id;
   readonly criteria = DegreeBucketFilter.criteria;
-  readonly name = 'Degree Requirement';
+  readonly name = 'Degree Slot';
   readonly description =
-    'Restrict courses to those eligible for a degree requirement bucket';
+    'Restrict courses to those a tracking-sheet slot takes';
   readonly priority = 24;
 
   apply(
@@ -93,7 +93,7 @@ export class DegreeBucketFilter implements SectionBasedFilter {
   }
 
   getDisplayValue(criteria: DegreeBucketFilterCriteria): string {
-    const base = criteria.label ?? 'Degree Requirement';
+    const base = criteria.label ?? 'Degree slot';
     const named = criteria.allowedCourses?.length
       ? `, ${criteria.allowedCourses.length} course(s)`
       : '';

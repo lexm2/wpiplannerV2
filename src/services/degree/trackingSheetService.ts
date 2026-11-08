@@ -9,7 +9,7 @@ import type {
  * or a mirror works. Each file is fetched once; a failure is not cached, so a
  * retry asks again.
  */
-export class TrackingSheetService {
+class TrackingSheetService {
   private indexRequest: Promise<TrackingSheetIndex> | null = null;
   private readonly sheetRequests = new Map<string, Promise<TrackingSheet>>();
 

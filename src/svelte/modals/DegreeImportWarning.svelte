@@ -17,9 +17,9 @@
   {#snippet children(close)}
     <div class="modal-body">
       <p>
-        Degree planning is an <strong>experimental feature</strong>. The
-        importer reads your Workday academic progress export and creates buckets
-        automatically. Mistakes are possible.
+        Degree planning is an <strong>experimental feature</strong>. The page
+        reads your Workday academic progress export and fills WPI's tracking
+        sheet from it. Mistakes are possible.
       </p>
       <p>
         Always confirm what you see here against WPI's official

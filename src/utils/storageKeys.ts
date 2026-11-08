@@ -15,9 +15,13 @@ export const STORAGE_KEYS = {
   ACTIVE_SCHEDULE_ID: 'wpi-planner-active-schedule-id',
   /** Imported Workday academic-progress record for the Degree page. */
   DEGREE_RECORD: 'wpi-planner-degree-record',
-  /** Manual degree-bucket layout + course placements (survives a re-import). */
-  DEGREE_BUCKET_CONFIG: 'wpi-planner-degree-buckets',
-  /** Degree page view preferences: bucket layout, finder panel, course sort. */
+  /**
+   * Chosen tracking sheet + course placements (survives a re-import). The
+   * value is the key the page's first version stored its own layout under;
+   * that blob is found here and discarded on load.
+   */
+  DEGREE_CONFIG: 'wpi-planner-degree-buckets',
+  /** Legacy: the page's old layout preference; nothing writes it, but clearAllData still purges it. */
   DEGREE_VIEW: 'wpi-planner-degree-view',
   /** Which "More…" disclosures the user left open, as { [id]: boolean }. */
   DISCLOSURES: 'wpi-planner-disclosures',

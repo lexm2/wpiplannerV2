@@ -149,9 +149,9 @@ export const ConflictCriteriaSchema = z.object({
 export type ConflictCriteria = z.output<typeof ConflictCriteriaSchema>;
 
 /**
- * Backend-only filter criteria for restricting the course list to those eligible
- * for a degree-requirement bucket (derived from WPI program tracking sheets).
- * Not surfaced in the FilterPanel UI - applied programmatically from the Degree page.
+ * Backend-only filter criteria for restricting the course list to those a
+ * tracking-sheet slot takes. Not surfaced in the FilterPanel UI - applied
+ * programmatically from the Degree page.
  */
 export const DegreeBucketFilterCriteriaSchema = z.object({
   /** UPPERCASE valid department codes. Empty array => no department restriction. */
@@ -162,10 +162,10 @@ export const DegreeBucketFilterCriteriaSchema = z.object({
   allowedCourses: z.array(z.string()).optional(),
   /** With `allowedDepartments`: a course in those departments needs a number at least this. */
   minLevel: z.number().optional(),
-  /** Optional bucket label for getDisplayValue (e.g. "Social Science"). */
+  /** Optional label for getDisplayValue (e.g. "Slot 26: CS 4000 or higher"). */
   label: z.string().optional(),
-  /** The degree bucket this was built for, so it can be rebuilt when the record or schedule changes. */
-  bucketId: z.string().optional(),
+  /** The slot this was built for (`<sheet id>::<slot key>`), so it can be rebuilt when the record or schedule changes. */
+  slotRef: z.string().optional(),
 });
 export type DegreeBucketFilterCriteria = z.output<
   typeof DegreeBucketFilterCriteriaSchema

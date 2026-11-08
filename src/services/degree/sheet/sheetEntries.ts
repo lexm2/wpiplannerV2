@@ -36,11 +36,11 @@ export interface SheetEntry {
   categories: RequirementCategory[];
 }
 
-export const courseCode = (course: Course): string =>
+const courseCode = (course: Course): string =>
   `${course.departmentAbbr} ${course.number}`;
 
 /** True if an applied-course code (possibly cross-listed "CS 2022/ MA 2201") equals `code`. */
-export function appliedCodeMatches(appliedCode: string, code: string): boolean {
+function appliedCodeMatches(appliedCode: string, code: string): boolean {
   return appliedCode.split('/').some(part => part.trim() === code);
 }
 
@@ -147,7 +147,7 @@ function scheduleCodes(course: Course): string[] {
  * course's codes are its own plus its cross-listings; if any is already seen
  * the course is skipped, otherwise all of them are marked seen.
  */
-export function countedScheduleCourses(
+function countedScheduleCourses(
   record: StudentRecord | null,
   selectedCourses: SelectedCourse[],
 ): SelectedCourse[] {

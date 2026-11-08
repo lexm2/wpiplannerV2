@@ -182,7 +182,7 @@ describe('acceptsToBrowseCriteria', () => {
       minLevel: 2000,
       excludedCourses: ['CS 2102'],
       label: 'Slot 17',
-      bucketId: '17',
+      slotRef: '17',
     });
   });
 
@@ -200,7 +200,7 @@ describe('acceptsToBrowseCriteria', () => {
       allowedCourses: ['MA 2621', 'MA 2631'],
       excludedCourses: [],
       label: 'MA',
-      bucketId: '39',
+      slotRef: '39',
     });
   });
 

@@ -1,7 +1,7 @@
 /**
  * The single place that maps a degree course (a Workday code string + academic
- * period) onto a catalog {@link Course}. degreeBuckets and degreePlanService use
- * it to take a tile back to its catalog entry. Pure (no service/state deps) so
+ * period) onto a catalog {@link Course}. The sheet entries and degreePlanService
+ * use it to take a course back to its catalog entry. Pure (no service/state deps) so
  * it's unit-testable.
  */
 import type { AppliedCourse } from '../../types/degree';
