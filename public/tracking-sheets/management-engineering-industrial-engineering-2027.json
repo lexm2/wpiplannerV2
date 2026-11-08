@@ -280,6 +280,9 @@
         }
       ],
       "accepts": {
+        "departments": [
+          "CS"
+        ],
         "exclude": [
           "CS 2022",
           "CS 3043"

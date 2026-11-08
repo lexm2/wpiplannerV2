@@ -191,7 +191,12 @@
           "credits": 0.75,
           "unitsLabel": "1/12"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
     },
     {
       "id": "mathematics",
@@ -277,7 +282,12 @@
           "type": "text",
           "text": "Excluding: CS 2022 and CS 3043"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "CS"
+        ]
+      }
     },
     {
       "id": "basic-science",

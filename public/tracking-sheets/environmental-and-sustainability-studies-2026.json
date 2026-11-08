@@ -351,7 +351,12 @@
           "unitsLabel": "1/3"
         }
       ],
-      "group": "mathematics-and-basic-science"
+      "group": "mathematics-and-basic-science",
+      "accepts": {
+        "departments": [
+          "CH"
+        ]
+      }
     },
     {
       "id": "biology",
@@ -377,7 +382,12 @@
           "unitsLabel": "1/3"
         }
       ],
-      "group": "mathematics-and-basic-science"
+      "group": "mathematics-and-basic-science",
+      "accepts": {
+        "departments": [
+          "BB"
+        ]
+      }
     },
     {
       "id": "other",

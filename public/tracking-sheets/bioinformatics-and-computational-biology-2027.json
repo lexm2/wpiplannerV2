@@ -184,7 +184,12 @@
           "credits": 0.75,
           "unitsLabel": "1/12"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
     },
     {
       "id": "social-science",
@@ -390,7 +395,12 @@
           "credits": 3,
           "unitsLabel": "1/3"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "CS"
+        ]
+      }
     },
     {
       "id": "biology",
@@ -451,7 +461,12 @@
           "credits": 1.5,
           "unitsLabel": "1/6"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "BB"
+        ]
+      }
     },
     {
       "id": "chemistry",
@@ -496,7 +511,12 @@
           "credits": 3,
           "unitsLabel": "1/3"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "CH"
+        ]
+      }
     },
     {
       "id": "bioinformatics-and-computational-biology",
@@ -533,7 +553,12 @@
           "credits": 3,
           "unitsLabel": "1/3"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "BCB"
+        ]
+      }
     },
     {
       "id": "social-implications",

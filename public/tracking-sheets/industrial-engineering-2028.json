@@ -168,7 +168,12 @@
           "credits": 0.75,
           "unitsLabel": "1/12"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
     },
     {
       "id": "mathematics-and-basic-science",

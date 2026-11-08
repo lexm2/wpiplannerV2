@@ -184,7 +184,12 @@
           "credits": 0.75,
           "unitsLabel": "1/12"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
     },
     {
       "id": "social-science",
@@ -502,7 +507,12 @@
           "credits": 3,
           "unitsLabel": "1/3"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "ETR"
+        ]
+      }
     },
     {
       "id": "social-implications",
@@ -610,7 +620,12 @@
           }
         }
       ],
-      "group": "engineering-science-and-design"
+      "group": "engineering-science-and-design",
+      "accepts": {
+        "departments": [
+          "RBE"
+        ]
+      }
     },
     {
       "id": "computer-science",
@@ -653,7 +668,12 @@
           "unitsLabel": "1/3"
         }
       ],
-      "group": "engineering-science-and-design"
+      "group": "engineering-science-and-design",
+      "accepts": {
+        "departments": [
+          "CS"
+        ]
+      }
     },
     {
       "id": "electrical-and-computer-engineering",
@@ -688,7 +708,12 @@
           "unitsLabel": "1/3"
         }
       ],
-      "group": "engineering-science-and-design"
+      "group": "engineering-science-and-design",
+      "accepts": {
+        "departments": [
+          "ECE"
+        ]
+      }
     },
     {
       "id": "engineering-science",
@@ -718,7 +743,12 @@
           "unitsLabel": "1/3"
         }
       ],
-      "group": "engineering-science-and-design"
+      "group": "engineering-science-and-design",
+      "accepts": {
+        "departments": [
+          "ES"
+        ]
+      }
     },
     {
       "id": "engineering-science-and-design-electives",

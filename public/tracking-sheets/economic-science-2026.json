@@ -394,7 +394,12 @@
       ],
       "noteRefs": [
         1
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "ECON"
+        ]
+      }
     },
     {
       "id": "economics-and-or-business",

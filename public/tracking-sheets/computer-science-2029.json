@@ -217,7 +217,12 @@
           "credits": 0.75,
           "unitsLabel": "1/12"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
     },
     {
       "id": "social-science",
@@ -604,7 +609,19 @@
       "noteRefs": [
         1,
         2
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "CS"
+        ],
+        "exclude": [
+          "GOV 2314",
+          "GOV 2315",
+          "ID 2314",
+          "IMGD 2000",
+          "RBE 3100"
+        ]
+      }
     },
     {
       "id": "mathematics",
@@ -769,7 +786,27 @@
       "noteRefs": [
         2,
         4
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "AE",
+          "BB",
+          "BME",
+          "CE",
+          "CH",
+          "CHE",
+          "ECE",
+          "ES",
+          "GE",
+          "ME",
+          "PH",
+          "RBE"
+        ],
+        "exclude": [
+          "BME 1004",
+          "RBE 3100"
+        ]
+      }
     }
   ]
 }

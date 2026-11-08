@@ -3,7 +3,7 @@
   "program": "Policy Studies",
   "concentration": null,
   "classYear": 2028,
-  "title": "Name: Class Year:",
+  "title": "",
   "effective": null,
   "source": {
     "url": "https://www.wpi.edu/sites/default/files/2025-06/PS-2028_newfillable.pdf",
@@ -499,7 +499,12 @@
           }
         }
       ],
-      "group": "disciplinary-foundational-courses"
+      "group": "disciplinary-foundational-courses",
+      "accepts": {
+        "departments": [
+          "ECON"
+        ]
+      }
     },
     {
       "id": "concentration-courses",

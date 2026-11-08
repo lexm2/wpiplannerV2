@@ -408,7 +408,12 @@
       "noteRefs": [
         1
       ],
-      "group": "disciplinary-foundation-courses"
+      "group": "disciplinary-foundation-courses",
+      "accepts": {
+        "departments": [
+          "CS"
+        ]
+      }
     },
     {
       "id": "mathematical-sciences",
@@ -477,7 +482,12 @@
       "noteRefs": [
         2
       ],
-      "group": "disciplinary-foundation-courses"
+      "group": "disciplinary-foundation-courses",
+      "accepts": {
+        "departments": [
+          "MA"
+        ]
+      }
     },
     {
       "id": "business-courses",

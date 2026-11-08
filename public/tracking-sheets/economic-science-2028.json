@@ -199,7 +199,12 @@
           "credits": 0.75,
           "unitsLabel": "1/12"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
     },
     {
       "id": "social-science",
@@ -394,7 +399,12 @@
       ],
       "noteRefs": [
         1
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "ECON"
+        ]
+      }
     },
     {
       "id": "economics-and-or-business",

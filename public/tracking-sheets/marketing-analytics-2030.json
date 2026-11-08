@@ -203,7 +203,12 @@
           "credits": 0.75,
           "unitsLabel": "1/12"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
     },
     {
       "id": "mathematics",
@@ -306,6 +311,9 @@
         }
       ],
       "accepts": {
+        "departments": [
+          "CS"
+        ],
         "exclude": [
           "CS 2022",
           "CS 3043"

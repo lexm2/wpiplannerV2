@@ -209,7 +209,12 @@
           "credits": 0.75,
           "unitsLabel": "1/12"
         }
-      ]
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
     },
     {
       "id": "social-science",
@@ -381,7 +386,12 @@
           }
         }
       ],
-      "group": "foundation-courses"
+      "group": "foundation-courses",
+      "accepts": {
+        "departments": [
+          "CS"
+        ]
+      }
     },
     {
       "id": "mathematical-sciences",
@@ -459,7 +469,12 @@
           }
         }
       ],
-      "group": "foundation-courses"
+      "group": "foundation-courses",
+      "accepts": {
+        "departments": [
+          "MA"
+        ]
+      }
     },
     {
       "id": "ai-core-courses",
