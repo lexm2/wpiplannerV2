@@ -20,12 +20,14 @@ describe('layoutSheet', () => {
       expect(layoutSheet(sheet).blocks.flat()).toEqual(sheet.sections);
   });
 
-  it('keeps a group band with the first section under it', () => {
+  it('keeps a group band and every section under it together', () => {
     const { blocks } = layoutSheet(policySheet);
-    const band = blocks.find(b => b[0].kind === 'group')!;
-    expect(band.map(s => s.id)).toEqual([
+    const group = blocks.find(b => b[0].kind === 'group')!;
+    expect(group.map(s => s.id)).toEqual([
       'disciplinary-foundational-courses',
       'core-government-courses',
+      'government-elective-courses',
+      'economics',
     ]);
     expect(blocks.filter(b => b.length > 1)).toHaveLength(1);
   });

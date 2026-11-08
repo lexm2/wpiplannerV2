@@ -15,9 +15,11 @@ import type { SheetSection, TrackingSheet } from '../../../types/trackingSheet';
 
 export interface SheetLayout {
   /**
-   * Sections that must stay in one column together. Almost always one
-   * section; a group band ("DISCIPLINARY FOUNDATIONAL COURSES") travels with
-   * the first section under it, so a column never ends on a bare band.
+   * Sections that must stay in one column together: one section, or a group
+   * band ("DISCIPLINARY FOUNDATIONAL COURSES") with every section under it,
+   * since a member at the top of the next column would have nothing to say
+   * whose it is. On engineering sheets the group is the major itself, and at
+   * most about as long as Computer Science's single major section.
    */
   blocks: SheetSection[][];
   /** Numbered notes come last. */
@@ -26,19 +28,12 @@ export interface SheetLayout {
 
 export function layoutSheet(sheet: TrackingSheet): SheetLayout {
   const blocks: SheetSection[][] = [];
-  let band: SheetSection | null = null;
   for (const section of sheet.sections) {
-    if (section.kind === 'group') {
-      if (band) blocks.push([band]);
-      band = section;
-    } else if (band) {
-      blocks.push([band, section]);
-      band = null;
-    } else {
-      blocks.push([section]);
-    }
+    const group = blocks.at(-1)?.[0];
+    if (group?.kind === 'group' && section.group === group.id)
+      blocks.at(-1)!.push(section);
+    else blocks.push([section]);
   }
-  if (band) blocks.push([band]);
   const notes = sheet.notes.flatMap(note =>
     note.n === null ? [] : [{ n: note.n, text: note.text }],
   );
