@@ -82,22 +82,22 @@ describe('fillSheet: Workday evidence on the CS sheet', () => {
     const fill = fillSheet(
       csSheet,
       entriesOf(
-        cs('CS 2103'),
-        cs('CS 2223'),
-        cs('CS 4241'),
-        cs('CS 4341'),
-        cs('CS 4405'),
-        cs('CS 4801'),
+        cs('CS 2901'),
+        cs('CS 2902'),
+        cs('CS 4901'),
+        cs('CS 4902'),
+        cs('CS 4903'),
+        cs('CS 4904'),
       ),
       {},
     );
     expect(where(fill)).toMatchObject({
-      'CS 2103': '17',
-      'CS 2223': '18',
-      'CS 4241': '26',
-      'CS 4341': '27',
-      'CS 4405': '28',
-      'CS 4801': '29',
+      'CS 2901': '17',
+      'CS 2902': '18',
+      'CS 4901': '26',
+      'CS 4902': '27',
+      'CS 4903': '28',
+      'CS 4904': '29',
     });
   });
 
