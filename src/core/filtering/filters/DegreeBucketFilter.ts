@@ -38,26 +38,52 @@ export class DegreeBucketFilter implements SectionBasedFilter {
     criteria: DegreeBucketFilterCriteria,
   ): FilterableSection[] {
     const hasDeptRestriction = (criteria.allowedDepartments?.length ?? 0) > 0;
+    const hasCourseRestriction = (criteria.allowedCourses?.length ?? 0) > 0;
     const hasExclusions = (criteria.excludedCourses?.length ?? 0) > 0;
-    if (!hasDeptRestriction && !hasExclusions) return sections;
+    if (!hasDeptRestriction && !hasCourseRestriction && !hasExclusions)
+      return sections;
 
     const allowed = new Set(
       criteria.allowedDepartments.map(d => d.toUpperCase()),
     );
-
-    // Expand excluded codes via candidateCodes so cross-listed ("CS 2022/ MA 2201")
-    // and unspaced ("CS2119") forms all resolve to canonical "DEPT NUMBER" keys.
-    const excluded = new Set<string>();
-    for (const code of criteria.excludedCourses ?? []) {
-      for (const { dept, number } of candidateCodes(code)) {
-        excluded.add(`${dept} ${number}`);
+    const minLevel = criteria.minLevel;
+    const canonical = (codes: string[] | undefined) => {
+      const out = new Set<string>();
+      for (const code of codes ?? []) {
+        for (const { dept, number } of candidateCodes(code)) {
+          out.add(`${dept} ${number}`);
+        }
       }
-    }
+      return out;
+    };
+    // Expand via candidateCodes so cross-listed ("CS 2022/ MA 2201") and
+    // unspaced ("CS2119") forms all resolve to canonical "DEPT NUMBER" keys.
+    const excluded = canonical(criteria.excludedCourses);
+    const allowedCourses = canonical(criteria.allowedCourses);
+
+    const passesAllowlist = (fs: FilterableSection): boolean => {
+      if (!hasDeptRestriction && !hasCourseRestriction) return true;
+      const dept = fs.course.departmentAbbr.toUpperCase();
+      const number = fs.course.number;
+      // A named course counts under any of its cross-listed codes, but a
+      // department allowance has always looked at the course's own department.
+      const names = [
+        `${dept} ${number}`,
+        ...fs.course.crossListedWith.flatMap(listed =>
+          candidateCodes(listed).map(c => `${c.dept} ${c.number}`),
+        ),
+      ];
+      if (names.some(name => allowedCourses.has(name))) return true;
+      if (!allowed.has(dept)) return false;
+      if (minLevel === undefined) return true;
+      const level = /^\d+/.exec(number);
+      return level !== null && parseInt(level[0], 10) >= minLevel;
+    };
 
     return sections.filter(fs => {
-      const dept = fs.course.departmentAbbr.toUpperCase();
-      if (hasDeptRestriction && !allowed.has(dept)) return false;
+      if (!passesAllowlist(fs)) return false;
       if (!hasExclusions) return true;
+      const dept = fs.course.departmentAbbr.toUpperCase();
       if (excluded.has(`${dept} ${fs.course.number}`)) return false;
       return !fs.course.crossListedWith.some(listed =>
         candidateCodes(listed).some(c => excluded.has(`${c.dept} ${c.number}`)),
@@ -67,7 +93,10 @@ export class DegreeBucketFilter implements SectionBasedFilter {
 
   getDisplayValue(criteria: DegreeBucketFilterCriteria): string {
     const base = criteria.label ?? 'Degree Requirement';
-    const depts = `${criteria.allowedDepartments.length} dept(s)`;
+    const named = criteria.allowedCourses?.length
+      ? `, ${criteria.allowedCourses.length} course(s)`
+      : '';
+    const depts = `${criteria.allowedDepartments.length} dept(s)${named}`;
     const excl = criteria.excludedCourses.length
       ? `, ${criteria.excludedCourses.length} excluded`
       : '';

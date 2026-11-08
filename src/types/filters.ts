@@ -158,6 +158,10 @@ export const DegreeBucketFilterCriteriaSchema = z.object({
   allowedDepartments: z.array(z.string()),
   /** Course codes NOT allowed even though their department qualifies ("DEPT NUMBER"). */
   excludedCourses: z.array(z.string()),
+  /** Courses allowed by name ("DEPT NUMBER"), alongside any allowed department. */
+  allowedCourses: z.array(z.string()).optional(),
+  /** With `allowedDepartments`: a course in those departments needs a number at least this. */
+  minLevel: z.number().optional(),
   /** Optional bucket label for getDisplayValue (e.g. "Social Science"). */
   label: z.string().optional(),
   /** The degree bucket this was built for, so it can be rebuilt when the record or schedule changes. */

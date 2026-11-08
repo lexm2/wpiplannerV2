@@ -137,4 +137,110 @@ describe('DegreeBucketFilter', () => {
       }),
     ).toBe('CS: 2 dept(s), 1 excluded');
   });
+
+  describe('allowedCourses and minLevel', () => {
+    const pool = [
+      fs('CS', '1101'),
+      fs('CS', '2119'),
+      fs('CS', '4241'),
+      fs('MA', '2621'),
+      fs('MA', '1021'),
+      fs('BME', '1004'),
+    ];
+
+    it('lets a named course through with no department allowed', () => {
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: [],
+        allowedCourses: ['MA 2621', 'MA 2631'],
+        excludedCourses: [],
+      };
+      expect(codes(filter.apply(pool, c))).toEqual(['MA 2621']);
+    });
+
+    it('unions named courses with allowed departments', () => {
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: ['CS'],
+        allowedCourses: ['MA 2621'],
+        excludedCourses: [],
+      };
+      expect(codes(filter.apply(pool, c))).toEqual([
+        'CS 1101',
+        'CS 2119',
+        'CS 4241',
+        'MA 2621',
+      ]);
+    });
+
+    it('holds allowed departments to minLevel', () => {
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: ['CS'],
+        minLevel: 2000,
+        excludedCourses: [],
+      };
+      expect(codes(filter.apply(pool, c))).toEqual(['CS 2119', 'CS 4241']);
+    });
+
+    it('does not apply minLevel to a named course', () => {
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: ['CS'],
+        allowedCourses: ['CS 1101'],
+        minLevel: 4000,
+        excludedCourses: [],
+      };
+      expect(codes(filter.apply(pool, c))).toEqual(['CS 1101', 'CS 4241']);
+    });
+
+    it('still applies exclusions to named courses and levels', () => {
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: ['CS'],
+        allowedCourses: ['MA 2621'],
+        minLevel: 2000,
+        excludedCourses: ['CS 4241', 'MA 2621'],
+      };
+      expect(codes(filter.apply(pool, c))).toEqual(['CS 2119']);
+    });
+
+    it('matches a named course under its cross-listed code', () => {
+      const twin = fs('MA', '2201');
+      twin.course.crossListedWith = ['CS 2022'];
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: [],
+        allowedCourses: ['CS 2022'],
+        excludedCourses: [],
+      };
+      expect(codes(filter.apply([twin, ...pool], c))).toEqual(['MA 2201']);
+    });
+
+    it('excludes a named course through a cross-listed exclusion', () => {
+      const twin = fs('MA', '2201');
+      twin.course.crossListedWith = ['CS 2022'];
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: [],
+        allowedCourses: ['MA 2201'],
+        excludedCourses: ['CS 2022'],
+      };
+      expect(filter.apply([twin], c)).toEqual([]);
+    });
+
+    it('does not pass a cross-listed course through its twin department', () => {
+      const twin = fs('MA', '2201');
+      twin.course.crossListedWith = ['CS 2022'];
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: ['CS'],
+        excludedCourses: [],
+      };
+      expect(filter.apply([twin], c)).toEqual([]);
+    });
+
+    it('summarizes named courses in the display value', () => {
+      expect(
+        filter.getDisplayValue({
+          allowedDepartments: [],
+          allowedCourses: ['MA 2621', 'MA 2631'],
+          excludedCourses: [],
+          label: 'Stats',
+        }),
+      ).toBe('Stats: 0 dept(s), 2 course(s)');
+    });
+  });
 });
