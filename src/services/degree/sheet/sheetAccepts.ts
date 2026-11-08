@@ -48,13 +48,16 @@ export function sheetSlots(sheet: TrackingSheet): SheetSlotRef[] {
 }
 
 /**
- * "MQP" or "IQP" when the slot's whole hint says so. Such a slot holds a
- * project whatever its code, so it ignores the section it sits in: CS prints
- * its MQP slots inside the COMPUTER SCIENCE section.
+ * "MQP" or "IQP" when the slot's whole hint says so, optionally after a
+ * department ("AE MQP" on the Aerospace sheets). Such a slot holds a project
+ * whatever its code, so it ignores the section it sits in: CS prints its MQP
+ * slots inside the COMPUTER SCIENCE section.
  */
 export function projectSlotKind(slot: SheetSlot): 'mqp' | 'iqp' | null {
-  const hint = slot.hint?.trim().toUpperCase();
-  return hint === 'MQP' ? 'mqp' : hint === 'IQP' ? 'iqp' : null;
+  const m = /^(?:[A-Z]{2,4}\s+)?(MQP|IQP)$/.exec(
+    slot.hint?.trim().toUpperCase() ?? '',
+  );
+  return m ? (m[1].toLowerCase() as 'mqp' | 'iqp') : null;
 }
 
 /**

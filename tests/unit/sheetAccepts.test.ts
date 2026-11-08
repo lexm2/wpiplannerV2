@@ -84,6 +84,12 @@ describe('effectiveAccepts', () => {
     expect(effectiveAccepts(iqp.section, iqp.slot)).toBeUndefined();
     expect(projectSlotKind(slotAt(csSheet, '17').slot)).toBeNull();
   });
+
+  it('reads a department-prefixed project hint as the project', () => {
+    const slot = { ...slotAt(csSheet, '31').slot, hint: 'AE MQP' };
+    expect(projectSlotKind(slot)).toBe('mqp');
+    expect(projectSlotKind({ ...slot, hint: 'MA 2621 or MQP' })).toBeNull();
+  });
 });
 
 describe('entryFits', () => {
