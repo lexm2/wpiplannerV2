@@ -10,7 +10,7 @@ import { normalizeText, slugify } from './text';
 import type { PageText } from './types';
 
 /** Bump when parsing changes so every PDF is parsed again. */
-export const PARSER_VERSION = 1;
+export const PARSER_VERSION = 2;
 
 /** Sheets total 15 units; a sheet that prints a slot twice runs a third over. */
 const TOTAL_TWELFTHS = 15 * 12;
@@ -26,6 +26,43 @@ export interface ParsedEntry {
   sheet: TrackingSheet | null;
   reason?: string;
   warnings?: string[];
+}
+
+/**
+ * Sheet titles that name a program differently than WPI's index does. Anything
+ * else that disagrees is a wrong link on the index page, and is reported
+ * rather than shown to students of the wrong program.
+ */
+const TITLE_ALIASES: Record<string, string[]> = {
+  'Aerospace Engineering-Aeronautical': ['AEROSPACE ENGINEERING'],
+  'Aerospace Engineering-Astronautical': ['AEROSPACE ENGINEERING'],
+  'Financial Technology': ['FINTECH'],
+  'Information Systems and Technology': [
+    'INFORMATION SYSTEMS AND TECHNOLOGIES',
+  ],
+  'Management Engineering': ['MGE'],
+  'Management Information Systems': ['MIS'],
+  'Society Technology Policy': ['SOCIETY TECHNOLOGY AND POLICY STUDIES'],
+};
+
+const comparable = (text: string): string =>
+  text
+    .toUpperCase()
+    .replace(/&/g, ' AND ')
+    .replace(/\s+W\/.*$/, '')
+    .replace(/\s*-\s*FOCUS ON .*$/, '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .replace(/ MAJOR$/, '')
+    .trim();
+
+/** True when the sheet's title is the program the index filed it under. */
+export function titleMatchesProgram(program: string, title: string): boolean {
+  if (title === '') return true;
+  const got = comparable(title);
+  return [program, ...(TITLE_ALIASES[program] ?? [])].some(
+    name => comparable(name) === got,
+  );
 }
 
 const SMALL = new Set(['and', 'or', 'of', 'for', 'the', 'in', 'to']);
@@ -159,6 +196,11 @@ export function parseDocument(
     }
     const concentration = concentrationOf(parsed.title);
     const entry = make(i + 1, concentration);
+    if (!titleMatchesProgram(link.program, parsed.title)) {
+      entry.reason = `index links a sheet titled "${parsed.title}"`;
+      entries.push(entry);
+      return;
+    }
     const { errors, warnings } = validate(parsed.sections);
     const problems = [...parsed.problems, ...errors];
     if (problems.length > 0) {

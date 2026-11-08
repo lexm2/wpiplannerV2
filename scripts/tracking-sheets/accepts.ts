@@ -191,13 +191,65 @@ export function acceptsFromNamedArea(
   return codes.length > 0 ? { courses: codes } : undefined;
 }
 
+const comparable = (text: string): string =>
+  text
+    .toUpperCase()
+    .replace(/&/g, ' AND ')
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim();
+
+/**
+ * Allowed departments and exclusions that a numbered note states outright:
+ * "must come from the AE, BB, CE disciplines" or "RBE 3100 does not count".
+ * A note that merely mentions codes says nothing about eligibility.
+ */
+export function acceptsFromNote(
+  note: string,
+  departments: Departments,
+): SlotAccepts | undefined {
+  const parts: Array<SlotAccepts | undefined> = [];
+  for (const sentence of note.split(/(?<=\.)\s+|\n/)) {
+    const from =
+      /\bmust come from (?:the )?(.*?)\s*(?:disciplines|departments)\b/i.exec(
+        sentence,
+      ) ??
+      /\bfrom the following (?:disciplines|departments)\s*:\s*([^.]*)/i.exec(
+        sentence,
+      );
+    if (from) {
+      const list = parseDepartmentList(
+        from[1].replace(/^the\s+/i, ''),
+        departments,
+      );
+      if (list?.departments) parts.push({ departments: list.departments });
+    }
+    const out = /^(.*?)\bdo(?:es)? not count\b/i.exec(sentence);
+    if (out) {
+      const codes = scanCodes(out[1], departments);
+      if (codes.length > 0) parts.push({ exclude: codes });
+    }
+  }
+  return merge(parts);
+}
+
 const isSlot = (c: SheetText | SheetSlot): c is SheetSlot => c.type === 'slot';
 
-/** Fills in `accepts` on every section and slot the sheet's own text is explicit about. */
+/**
+ * Fills in `accepts` where the sheet is explicit: slot hints, then section
+ * text, then the notes a header refers to, then a title that is exactly a
+ * department's name ("COMPUTER SCIENCE").
+ */
 export function withAccepts(
   sheet: TrackingSheet,
-  departments: Departments,
+  departmentNames: ReadonlyMap<string, string>,
 ): TrackingSheet {
+  const departments = new Set(departmentNames.keys());
+  const byName = new Map<string, string>();
+  for (const [abbreviation, name] of departmentNames) {
+    // "OTHER" on a sheet means any other course, not the catalog's catch-all.
+    if (name === 'Other') continue;
+    byName.set(comparable(name), abbreviation);
+  }
   const notes = sheet.notes.map(n => n.text).join(' ');
   const sections = sheet.sections.map((section): SheetSection => {
     const texts = section.content
@@ -210,7 +262,25 @@ export function withAccepts(
         acceptsFromNamedArea(c.hint, notes, departments);
       return accepts ? { ...c, accepts } : c;
     });
-    const accepts = acceptsFromSectionText(texts, departments);
+    let accepts = acceptsFromSectionText(texts, departments);
+    // Exclusions alone ("Excluding CS 2022") don't say what is allowed.
+    const allows = (): boolean => !!(accepts?.departments || accepts?.courses);
+    if (!allows() && section.noteRefs) {
+      accepts = merge([
+        accepts,
+        ...sheet.notes
+          .filter(n => n.n !== null && section.noteRefs?.includes(n.n))
+          .map(n => acceptsFromNote(n.text, departments)),
+      ]);
+    }
+    if (
+      !allows() &&
+      section.kind !== 'group' &&
+      section.kind !== 'social_science'
+    ) {
+      const own = byName.get(comparable(section.title));
+      if (own) accepts = merge([accepts, { departments: [own] }]);
+    }
     const { accepts: _old, ...rest } = section;
     void _old;
     return accepts ? { ...rest, content, accepts } : { ...rest, content };

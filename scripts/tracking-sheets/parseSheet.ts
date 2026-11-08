@@ -579,10 +579,7 @@ export function parseSheetPage(page: PageText): ParsedPage {
   const trackingAt = headLines.findIndex(l =>
     /Program Tracking Sheet/i.test(l),
   );
-  const title =
-    trackingAt > 0
-      ? headLines.slice(0, trackingAt).join(' ')
-      : (headLines[0] ?? '');
+  const title = trackingAt > 0 ? headLines.slice(0, trackingAt).join(' ') : '';
   const effective = headLines.find(l => /^Effective\b/i.test(l)) ?? null;
 
   const body = page.words.filter(w => w.y0 > top - 2 && w.y1 > top);

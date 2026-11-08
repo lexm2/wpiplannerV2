@@ -55,11 +55,11 @@ async function fetchWithRetry(url: string): Promise<Response> {
   }
 }
 
-function loadDepartments(): Set<string> {
+function loadDepartments(): Map<string, string> {
   const data = JSON.parse(readFileSync(COURSE_DATA_PATH, 'utf-8')) as {
-    departments: Array<{ abbreviation: string }>;
+    departments: Array<{ abbreviation: string; name: string }>;
   };
-  return new Set(data.departments.map(d => d.abbreviation));
+  return new Map(data.departments.map(d => [d.abbreviation, d.name]));
 }
 
 function loadIndex(): TrackingSheetIndex | null {

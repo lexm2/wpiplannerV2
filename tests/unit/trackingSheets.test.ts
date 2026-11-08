@@ -8,11 +8,15 @@ import type {
 } from '../../src/types/trackingSheet';
 import {
   acceptsFromHint,
+  acceptsFromNote,
   acceptsFromSectionText,
   scanCodes,
   withAccepts,
 } from '../../scripts/tracking-sheets/accepts';
-import { parseDocument } from '../../scripts/tracking-sheets/sheets';
+import {
+  parseDocument,
+  titleMatchesProgram,
+} from '../../scripts/tracking-sheets/sheets';
 import type { PageText } from '../../scripts/tracking-sheets/types';
 
 const DEPARTMENTS = new Set(
@@ -20,6 +24,10 @@ const DEPARTMENTS = new Set(
     ' ',
   ),
 );
+
+const NAMES = new Map([...DEPARTMENTS].map(d => [d, d] as [string, string]));
+NAMES.set('CS', 'Computer Science');
+NAMES.set('PH', 'Physics');
 
 function load(name: string): PageText {
   const raw = JSON.parse(
@@ -61,7 +69,7 @@ function sheetOf(
 ): TrackingSheet {
   const entry = parse(name, program, classYear);
   if (!entry.sheet) throw new Error(entry.reason);
-  return withAccepts(entry.sheet, DEPARTMENTS);
+  return withAccepts(entry.sheet, NAMES);
 }
 
 const slotsOf = (s: SheetSection): SheetSlot[] =>
@@ -397,5 +405,75 @@ describe('accepts derivation', () => {
       'GOV 2314',
       'ID 2314',
     ]);
+  });
+});
+
+describe('accepts from notes and titles', () => {
+  it('reads an allowed list and exclusions from a note', () => {
+    const note =
+      'Courses satisfying the science requirement must come from the AE, BB, CE disciplines. At least three courses must come from BB, CH, where at least two are from one. RBE 3100 and BME 1004 do not count towards the 5/3 units.';
+    expect(acceptsFromNote(note, DEPARTMENTS)).toEqual({
+      departments: ['AE', 'BB', 'CE'],
+      exclude: ['BME 1004', 'RBE 3100'],
+    });
+  });
+
+  it('ignores a note that only mentions codes', () => {
+    expect(
+      acceptsFromNote(
+        'A cross-listed course may be counted toward only one of areas a, b, and c. See CS 3043 and GOV 2314.',
+        DEPARTMENTS,
+      ),
+    ).toBeUndefined();
+  });
+
+  it('gives CS 2030 science section the departments of Note 4', () => {
+    const sheet = sheetOf('cs-2030', 'Computer Science', 2030);
+    const science = section(sheet, 'basic-science-and-or-engineering-science');
+    expect(science.noteRefs).toEqual([2, 4]);
+    expect(science.accepts?.departments).toContain('RBE');
+    expect(science.accepts?.exclude).toEqual(['BME 1004', 'RBE 3100']);
+  });
+
+  it('takes a department from a title that is exactly its name', () => {
+    const sheet = sheetOf('bu-business-analytics-2030', 'Business', 2030);
+    expect(section(sheet, 'computer-science').accepts).toEqual({
+      departments: ['CS'],
+      exclude: ['CS 2022', 'CS 3043'],
+    });
+    expect(section(sheet, 'basic-science').accepts?.departments).toContain(
+      'PH',
+    );
+  });
+});
+
+describe('index mislinks', () => {
+  it('accepts wording differences and listed aliases only', () => {
+    expect(
+      titleMatchesProgram('Computer Science', 'COMPUTER SCIENCE MAJOR'),
+    ).toBe(true);
+    expect(
+      titleMatchesProgram(
+        'Aerospace Engineering-Aeronautical',
+        'AEROSPACE ENGINEERING MAJOR - Focus on Aeronautical Engineering',
+      ),
+    ).toBe(true);
+    expect(
+      titleMatchesProgram(
+        'Management Engineering',
+        'MGE MAJOR w/ ME CONCENTRATION',
+      ),
+    ).toBe(true);
+    expect(titleMatchesProgram('Chemical Engineering', 'CHEMISTRY MAJOR')).toBe(
+      false,
+    );
+  });
+
+  it('reports a mismatched sheet as unparsed', () => {
+    const entry = parse('cs-2030', 'Chemistry', 2030);
+    expect(entry.sheet).toBeNull();
+    expect(entry.reason).toBe(
+      'index links a sheet titled "COMPUTER SCIENCE MAJOR"',
+    );
   });
 });
