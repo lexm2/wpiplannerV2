@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { buildSheetEntries } from '../../src/services/degree/sheet/sheetEntries';
-import { projectPlan } from '../../src/services/degree/degreeBuckets';
 import { AcademicTerm } from '../../src/types/schedule';
 import { REQ, catalogCourse, record, scheduled, wd } from './sheetFixtures';
 
@@ -179,7 +178,7 @@ describe('buildSheetEntries: schedule', () => {
     expect(entries[0].codes).toEqual(['CS 2022', 'MA 2201']);
   });
 
-  it('agrees with projectPlan on which courses count', () => {
+  it('counts a scheduled course once however many codes it goes by', () => {
     const rec = record([wd('CS 1101', [REQ.cs])]);
     const picks = [
       scheduled(catalogCourse('CS', '1101')),
@@ -190,6 +189,6 @@ describe('buildSheetEntries: schedule', () => {
     const scheduleEntries = buildSheetEntries(rec, picks, 2026).filter(
       e => e.source === 'schedule',
     );
-    expect(scheduleEntries).toHaveLength(projectPlan(rec, picks).courses);
+    expect(scheduleEntries.map(e => e.code)).toEqual(['CS 2102', 'MA 2201']);
   });
 });
