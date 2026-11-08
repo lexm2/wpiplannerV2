@@ -222,12 +222,37 @@ describe('DegreeBucketFilter', () => {
       expect(filter.apply([twin], c)).toEqual([]);
     });
 
-    it('does not pass a cross-listed course through its twin department', () => {
+    it('passes a cross-listed course through its twin department', () => {
       const twin = fs('MA', '2201');
       twin.course.crossListedWith = ['CS 2022'];
       const c: DegreeBucketFilterCriteria = {
         allowedDepartments: ['CS'],
         excludedCourses: [],
+      };
+      expect(codes(filter.apply([twin], c))).toEqual(['MA 2201']);
+    });
+
+    it('applies minLevel to the code that is in the allowed department', () => {
+      const high = fs('IMGD', '4000');
+      high.course.crossListedWith = ['CS 4241'];
+      const low = fs('IMGD', '4000');
+      low.course.crossListedWith = ['CS 1101'];
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: ['CS'],
+        minLevel: 4000,
+        excludedCourses: [],
+      };
+      // IMGD 4000 is 4000-level but not in CS; only the CS code's level counts.
+      expect(filter.apply([high, low], c)).toEqual([high]);
+    });
+
+    it('still drops a cross-listed course that matches an exclusion', () => {
+      const twin = fs('IMGD', '4000');
+      twin.course.crossListedWith = ['CS 4241'];
+      const c: DegreeBucketFilterCriteria = {
+        allowedDepartments: ['CS'],
+        minLevel: 4000,
+        excludedCourses: ['IMGD 4000'],
       };
       expect(filter.apply([twin], c)).toEqual([]);
     });

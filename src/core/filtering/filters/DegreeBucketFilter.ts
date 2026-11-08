@@ -63,21 +63,22 @@ export class DegreeBucketFilter implements SectionBasedFilter {
 
     const passesAllowlist = (fs: FilterableSection): boolean => {
       if (!hasDeptRestriction && !hasCourseRestriction) return true;
-      const dept = fs.course.departmentAbbr.toUpperCase();
-      const number = fs.course.number;
-      // A named course counts under any of its cross-listed codes, but a
-      // department allowance has always looked at the course's own department.
-      const names = [
-        `${dept} ${number}`,
-        ...fs.course.crossListedWith.flatMap(listed =>
-          candidateCodes(listed).map(c => `${c.dept} ${c.number}`),
-        ),
+      // A cross-listed class is the same class under each of its codes, so any
+      // code can be the one that is named or sits in an allowed department.
+      const codes = [
+        {
+          dept: fs.course.departmentAbbr.toUpperCase(),
+          number: fs.course.number,
+        },
+        ...fs.course.crossListedWith.flatMap(candidateCodes),
       ];
-      if (names.some(name => allowedCourses.has(name))) return true;
-      if (!allowed.has(dept)) return false;
-      if (minLevel === undefined) return true;
-      const level = /^\d+/.exec(number);
-      return level !== null && parseInt(level[0], 10) >= minLevel;
+      return codes.some(({ dept, number }) => {
+        if (allowedCourses.has(`${dept} ${number}`)) return true;
+        if (!allowed.has(dept)) return false;
+        if (minLevel === undefined) return true;
+        const level = /^\d+/.exec(number);
+        return level !== null && parseInt(level[0], 10) >= minLevel;
+      });
     };
 
     return sections.filter(fs => {
