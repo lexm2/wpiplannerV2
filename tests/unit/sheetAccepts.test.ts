@@ -4,6 +4,7 @@ import {
   effectiveAccepts,
   entryFits,
   hasRule,
+  projectSlotKind,
   sheetSlots,
   slotKey,
 } from '../../src/services/degree/sheet/sheetAccepts';
@@ -68,10 +69,20 @@ describe('effectiveAccepts', () => {
   });
 
   it('is undefined where the sheet says nothing', () => {
-    const s = slotAt(csSheet, '41');
+    const s = slotAt(csSheet, '13');
     expect(effectiveAccepts(s.section, s.slot)).toBeUndefined();
+  });
+
+  it('ignores the section for a slot whose hint is just MQP or IQP', () => {
+    // CS prints its MQP slots inside the COMPUTER SCIENCE section.
     const mqp = slotAt(csSheet, '31');
+    expect(mqp.section.accepts?.departments).toContain('CS');
+    expect(projectSlotKind(mqp.slot)).toBe('mqp');
     expect(effectiveAccepts(mqp.section, mqp.slot)).toBeUndefined();
+    const iqp = slotAt(csSheet, '10');
+    expect(projectSlotKind(iqp.slot)).toBe('iqp');
+    expect(effectiveAccepts(iqp.section, iqp.slot)).toBeUndefined();
+    expect(projectSlotKind(slotAt(csSheet, '17').slot)).toBeNull();
   });
 });
 
@@ -139,13 +150,14 @@ describe('acceptsToBrowseCriteria', () => {
   });
 
   it('is null for a business slot that only excludes courses', () => {
-    const s = slotAt(businessSheet, '12');
+    const s = slotAt(businessSheet, '38');
+    expect(s.section.accepts?.exclude?.length).toBeGreaterThan(0);
     expect(
       acceptsToBrowseCriteria(
         effectiveAccepts(s.section, s.slot),
         [],
         'x',
-        '12',
+        '38',
       ),
     ).toBeNull();
   });

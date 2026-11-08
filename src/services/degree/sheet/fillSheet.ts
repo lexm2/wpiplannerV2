@@ -11,12 +11,12 @@
 import type {
   SectionKind,
   SheetSection,
-  SheetSlot,
   TrackingSheet,
 } from '../../../types/trackingSheet';
 import type { RequirementCategory } from '../../../types/degree';
 import {
   effectiveAccepts,
+  projectSlotKind,
   fitTier,
   hasRule,
   sheetSlots,
@@ -81,10 +81,6 @@ const TIER_RANK: Record<FitTier | 'open', number> = {
   open: 3,
 };
 
-/** True for a slot whose whole hint is "MQP", e.g. CS puts MQP slots inside its major section. */
-const isMqpSlot = (slot: SheetSlot): boolean =>
-  slot.hint?.trim().toUpperCase() === 'MQP';
-
 /**
  * Where the entry could go on Workday's evidence, best fit first, or null if
  * the evidence is only umbrella totals (or absent).
@@ -97,9 +93,11 @@ function candidateSlots(
   const kinds = new Set<SectionKind>();
   let major = false;
   let mqp = false;
+  let iqp = false;
   for (const category of entry.categories) {
     if (category === 'major_specific') major = true;
     if (category === 'mqp') mqp = true;
+    if (category === 'iqp') iqp = true;
     const kind = KIND_FOR_CATEGORY[category];
     if (kind) kinds.add(kind);
   }
@@ -112,14 +110,20 @@ function candidateSlots(
     const ruled = hasRule(accepts);
     const tier = fitTier(entry.codes, accepts);
 
-    // Workday's category is the evidence for a gen-ed kind, so a slot with no
-    // rule takes it; a slot with one still has to fit.
-    const byCategory =
-      kinds.has(ref.section.kind) || (mqp && isMqpSlot(ref.slot));
-    // A major slot with no rule could be anything, so it is filled by hand.
-    const eligible = byCategory
-      ? !ruled || tier !== null
-      : major && ref.section.kind === 'major' && tier !== null;
+    const project = projectSlotKind(ref.slot);
+    let eligible: boolean;
+    if (project) {
+      // A project slot takes its own project's courses by category alone,
+      // whatever section it is printed in.
+      eligible = project === 'mqp' ? mqp : iqp;
+    } else if (kinds.has(ref.section.kind)) {
+      // Workday's category is the evidence for a gen-ed kind, so a slot with
+      // no rule takes it; a slot with one still has to fit.
+      eligible = !ruled || tier !== null;
+    } else {
+      // A major slot with no rule could be anything, so it is filled by hand.
+      eligible = major && ref.section.kind === 'major' && tier !== null;
+    }
     if (!eligible) return;
     ranked.push({ ref, rank: TIER_RANK[tier ?? 'open'], order });
   });

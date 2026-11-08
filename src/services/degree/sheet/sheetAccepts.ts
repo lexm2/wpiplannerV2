@@ -48,6 +48,16 @@ export function sheetSlots(sheet: TrackingSheet): SheetSlotRef[] {
 }
 
 /**
+ * "MQP" or "IQP" when the slot's whole hint says so. Such a slot holds a
+ * project whatever its code, so it ignores the section it sits in: CS prints
+ * its MQP slots inside the COMPUTER SCIENCE section.
+ */
+export function projectSlotKind(slot: SheetSlot): 'mqp' | 'iqp' | null {
+  const hint = slot.hint?.trim().toUpperCase();
+  return hint === 'MQP' ? 'mqp' : hint === 'IQP' ? 'iqp' : null;
+}
+
+/**
  * The slot's own rule, else its section's, else what the kind implies. Only
  * Wellness & PE implies one: its classes all sit in the WPE department.
  */
@@ -55,6 +65,7 @@ export function effectiveAccepts(
   section: SheetSection,
   slot: SheetSlot,
 ): SlotAccepts | undefined {
+  if (projectSlotKind(slot)) return slot.accepts;
   return (
     slot.accepts ??
     section.accepts ??

@@ -83,14 +83,28 @@ describe('fillSheet: Workday evidence on the CS sheet', () => {
     const fill = fillSheet(csSheet, entriesOf(...many), {});
     expect(Object.keys(where(fill)).length).toBe(6);
     expect(railed(fill)).toEqual({ 'CS 2108': 'no_slot' });
-    for (const k of ['41', '42', '43', '44', '45'])
+    for (const k of ['31', '32', '33', '41', '42', '43', '44', '45'])
       expect(fill.placed[k]).toBeUndefined();
   });
 
   it('never fills a major slot that has no rule', () => {
-    const fill = fillSheet(csSheet, entriesOf(cs('PH 1110')), {});
-    expect(fill.placed['41']).toBeUndefined();
-    expect(railed(fill)).toEqual({ 'PH 1110': 'no_slot' });
+    // Nothing on the business sheet names FIN 3000, and its BU MAJOR and
+    // BREADTH ELECTIVES slots have no positive rule.
+    const fill = fillSheet(businessSheet, entriesOf(cs('FIN 3000')), {});
+    expect(Object.keys(fill.placed)).toEqual([]);
+    expect(railed(fill)).toEqual({ 'FIN 3000': 'no_slot' });
+  });
+
+  it("keeps CS and MQP courses out of each other's slots", () => {
+    const fill = fillSheet(
+      csSheet,
+      entriesOf(wd('XYZ 1', [REQ.mqp]), wd('IQP 1', [REQ.iqp])),
+      {},
+    );
+    expect(where(fill)).toEqual({ 'XYZ 1': '31', 'IQP 1': '10' });
+    // A project is never placed by code, so a CS-coded MQP does not take a CS slot.
+    const cs4 = fillSheet(csSheet, entriesOf(wd('CS 4999', [REQ.mqp])), {});
+    expect(where(cs4)).toEqual({ 'CS 4999': '31' });
   });
 
   it('puts MQP courses in the MQP-hinted slots inside the CS section', () => {
