@@ -127,12 +127,12 @@
         },
         {
           "type": "text",
-          "text": "-"
+          "text": "- Philosophy and religion (PY, RE)"
         },
         {
           "type": "slot",
           "n": "5",
-          "hint": "Philosophy and religion (PY, RE)",
+          "hint": null,
           "termHint": null,
           "credits": 3,
           "unitsLabel": "1/3"
@@ -162,6 +162,8 @@
           "INTL",
           "ISE",
           "MU",
+          "PY",
+          "RE",
           "SP",
           "TH",
           "WR"

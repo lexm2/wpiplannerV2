@@ -74,6 +74,9 @@ const TITLE_SMALL = new Set(['w/', 'and', 'or', 'and/or', 'of', 'the', 'a']);
 const BOILERPLATE_HEADING =
   /^(?:Depth Component|Breadth Component|Humanities Elective|Inquiry Seminar or Practicum)\b/;
 
+/** Bulleted and lettered list items are section text, never a slot's hint. */
+const LIST_ITEM = /^(?:- |(?:[ivx]+|[a-z])\.\s)/;
+
 const LINE_TOLERANCE = 2.5;
 const PARAGRAPH_GAP = 14;
 /** How far a wrapped hint line may sit from the slot number it belongs to. */
@@ -361,16 +364,23 @@ function columnEvents(
   return events;
 }
 
-/** A bullet can sit a hair above its text, which then reads as a slot's hint. */
+/**
+ * A bullet can sit a hair above its text, so the two read as separate lines
+ * and the text can pass for a hint. Join them.
+ */
 function attachBulletText(events: Event[]): void {
   events.forEach((ev, i) => {
     const next = events[i + 1];
     if (ev.k !== 'text' || ev.text !== '-') return;
-    if (next?.k !== 'slot' || next.hint.length === 0) return;
-    const first = next.line.words.find(w => w.t === next.hint[0]);
-    if (!first || first.x0 - ev.line.x1 > 15) return;
-    events[i] = { ...ev, text: `- ${next.hint.join(' ')}` };
-    next.hint = [];
+    if (next?.k === 'slot' && next.hint.length > 0) {
+      const first = next.line.words.find(w => w.t === next.hint[0]);
+      if (!first || first.x0 - ev.line.x1 > 15) return;
+      events[i] = { ...ev, text: `- ${next.hint.join(' ')}` };
+      next.hint = [];
+    } else if (next?.k === 'text' && next.line.x0 - ev.line.x1 <= 15) {
+      events[i] = { ...ev, text: `- ${next.text}`, units: next.units };
+      events[i + 1] = { k: 'merged' };
+    }
   });
 }
 
@@ -406,7 +416,7 @@ function markHintCandidates(events: Event[]): void {
         continue;
       }
       if (ev.k === 'units' || ev.k === 'merged') continue;
-      if (ev.k !== 'text' || ev.line.x0 < hintX || /^- /.test(ev.text)) {
+      if (ev.k !== 'text' || ev.line.x0 < hintX || LIST_ITEM.test(ev.text)) {
         owner = null;
         continue;
       }

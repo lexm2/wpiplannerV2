@@ -477,3 +477,21 @@ describe('index mislinks', () => {
     );
   });
 });
+
+describe('Business 2029 breadth list', () => {
+  const sheet = sheetOf('bu-business-2029', 'Business', 2029);
+
+  it('keeps a bullet set a hair above its text out of the next slot', () => {
+    expect(slot(sheet, '5').hint).toBeNull();
+    const hua = sheet.sections.find(s => s.kind === 'hua') as SheetSection;
+    expect(
+      hua.content.some(
+        c =>
+          c.type === 'text' && c.text === '- Philosophy and religion (PY, RE)',
+      ),
+    ).toBe(true);
+    expect(hua.accepts?.departments).toEqual(
+      expect.arrayContaining(['PY', 'RE']),
+    );
+  });
+});
