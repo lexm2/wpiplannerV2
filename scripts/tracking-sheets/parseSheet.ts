@@ -701,10 +701,11 @@ export function parseSheetPage(page: PageText): ParsedPage {
     effective,
     notes: [
       ...general,
-      ...noteLines.map(n => ({
-        n: n.n,
-        text: joinParagraphs(n.lines).join('\n'),
-      })),
+      ...noteLines
+        .map(n => ({ n: n.n, text: joinParagraphs(n.lines).join('\n') }))
+        // A stray bullet or blank form line under NOTES leaves an empty
+        // note, which the page would show as a dangling separator.
+        .filter(n => n.text.trim()),
     ],
     sections: assignGroups(drafts),
     problems,

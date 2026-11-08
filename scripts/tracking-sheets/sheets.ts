@@ -10,7 +10,7 @@ import { normalizeText, slugify } from './text';
 import type { PageText } from './types';
 
 /** Bump when parsing changes so every PDF is parsed again. */
-export const PARSER_VERSION = 3;
+export const PARSER_VERSION = 4;
 
 /** Sheets total 15 units; a sheet that prints a slot twice runs a third over. */
 const TOTAL_TWELFTHS = 15 * 12;

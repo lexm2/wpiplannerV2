@@ -230,6 +230,11 @@ describe('Business with Business Analytics 2030', () => {
     expect(entry.concentration).toBe('Business Analytics');
   });
 
+  it('leaves no empty note behind the stray NOTES line', () => {
+    expect(sheet.notes.length).toBeGreaterThan(0);
+    expect(sheet.notes.every(n => n.text.trim())).toBe(true);
+  });
+
   it('finds the header the prototype missed', () => {
     const ids = sheet.sections.map(s => s.id);
     expect(ids).toContain('bu-major-w-business-analytics-concentration');
