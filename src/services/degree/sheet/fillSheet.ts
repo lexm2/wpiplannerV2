@@ -103,7 +103,12 @@ function candidateSlots(
   }
   if (!kinds.size && !major) return null;
 
-  const ranked: { ref: SheetSlotRef; rank: number; order: number }[] = [];
+  const ranked: {
+    ref: SheetSlotRef;
+    rank: number;
+    level: number;
+    order: number;
+  }[] = [];
   slots.forEach((ref, order) => {
     if (taken.has(ref.key)) return;
     const accepts = effectiveAccepts(ref.section, ref.slot);
@@ -125,9 +130,19 @@ function candidateSlots(
       eligible = major && ref.section.kind === 'major' && tier !== null;
     }
     if (!eligible) return;
-    ranked.push({ ref, rank: TIER_RANK[tier ?? 'open'], order });
+    ranked.push({
+      ref,
+      rank: TIER_RANK[tier ?? 'open'],
+      // A 4000-level course fits "CS 2000 or higher" too, but only the
+      // 4000-level slot needs it; filling the general one first would leave
+      // the sheet asking for an advanced course Workday says is done.
+      level: tier === 'level' ? (accepts?.minLevel ?? 0) : 0,
+      order,
+    });
   });
-  ranked.sort((a, b) => a.rank - b.rank || a.order - b.order);
+  ranked.sort(
+    (a, b) => a.rank - b.rank || b.level - a.level || a.order - b.order,
+  );
   return ranked.map(r => r.ref);
 }
 

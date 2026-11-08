@@ -76,6 +76,31 @@ describe('fillSheet: Workday evidence on the CS sheet', () => {
     expect(where(upper)['CS 4999']).toBe('26');
   });
 
+  it('puts an advanced course in an advanced slot while general ones are open', () => {
+    // Workday has four 4000-level courses toward the five-course advanced
+    // requirement; the sheet should ask for one more, not two.
+    const fill = fillSheet(
+      csSheet,
+      entriesOf(
+        cs('CS 2103'),
+        cs('CS 2223'),
+        cs('CS 4241'),
+        cs('CS 4341'),
+        cs('CS 4405'),
+        cs('CS 4801'),
+      ),
+      {},
+    );
+    expect(where(fill)).toMatchObject({
+      'CS 2103': '17',
+      'CS 2223': '18',
+      'CS 4241': '26',
+      'CS 4341': '27',
+      'CS 4405': '28',
+      'CS 4801': '29',
+    });
+  });
+
   it('sends an overflowing CS course to the rail, not a Basic Science slot', () => {
     const many = ['2102', '2103', '2104', '2105', '2106', '2107', '2108'].map(
       n => cs(`CS ${n}`),
