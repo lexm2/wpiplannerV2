@@ -3,7 +3,7 @@
 ## [2026-11-07]
 
 ### Changed
-- The Degree page is now your WPI program tracking sheet: the same sections, numbered slots, hints and notes as the PDF your advisor uses, laid out in its two columns. Your Workday import fills in the courses you've finished or are taking, and you drag the courses in your schedule into the slots they're for
+- The Degree page is now your WPI program tracking sheet: the same sections, numbered slots, hints and notes as the PDF your advisor uses, spread across as many columns as your screen fits. Your Workday import fills in the courses you've finished or are taking, and you drag the courses in your schedule into the slots they're for
 - You can pick your tracking sheet by program, concentration and class year without importing anything
 - WPI's tracking sheets are read automatically every week, so new class years and revisions show up on their own. If yours can't be read, the page is built from your Workday requirements instead
 - Find courses on an empty slot lists only what that slot takes, such as the Systems or Theory & Languages courses

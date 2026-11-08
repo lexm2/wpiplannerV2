@@ -52,9 +52,12 @@ export interface SheetSection {
   /** The parenthetical after the title, as printed: "6/3 units". */
   units: string | null;
   kind: SectionKind;
-  /** Column the section starts in. */
+  /**
+   * Where the section sits on the PDF: the column it starts in, and the index
+   * into `content` where it carries on at the top of column 1. A record of the
+   * source only: the page lays sections out by its own width (sheetLayout.ts).
+   */
   column: 0 | 1;
-  /** Index into `content` where the section continues at the top of column 1. */
   splitAt?: number;
   /** Id of the `group` section this one sits under. */
   group?: string;

@@ -7,12 +7,9 @@
    a list at the top of the sheet's own scroller. Every pane carries
    .degree-pane, which is what dragAutoScroll edge-scrolls during a drag.
 
-   The sheet is laid out like the paper one: two columns of sections while the
-   pane is wide, one when it is not. That is a container query on the pane
-   (.degree-content), not a viewport media query, because the rail takes a
-   resizable share of the window.
-
-   The import empty state keeps a narrow reading column. */
+   The sheet's sections fill the pane's whole width, in as many columns as it
+   holds (sheetLayout.ts picks them). The import empty state keeps a narrow
+   reading column. */
 
 #degree-page.degree-page {
   overflow: hidden;
@@ -37,8 +34,6 @@
 }
 
 .degree-content {
-  container: degree-sheet / inline-size;
-  max-width: 1600px;
   margin: 0 auto;
   padding: 1.5rem 2rem 4rem;
   width: 100%;
@@ -505,49 +500,29 @@
 }
 
 /* ---- The sheet ----
-   Two columns when the pane is wide. In one column they simply stack; a
-   section that continues at the top of the second column then reads straight
-   on from its first half, so the halves are joined and the second drops its
-   heading. */
-.sheet-grid {
+   Columns of whole sections, in the sheet's order. TrackingSheetView sets how
+   many from the pane's width and which sections go in each, so the columns
+   are plain flex stacks: opening a section's rules only lengthens its own. */
+.sheet-flow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(var(--sheet-columns, 1), minmax(0, 1fr));
   gap: 1rem;
   align-items: start;
 }
 
-.sheet-col {
+.sheet-col,
+.sheet-block {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
   min-width: 0;
 }
 
-@container degree-sheet (min-width: 54rem) {
-  .sheet-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.sheet-col {
+  gap: 1rem;
 }
 
-@container degree-sheet (max-width: 53.999rem) {
-  .sheet-section.is-split {
-    margin-bottom: -1rem;
-    border-bottom-color: transparent;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-
-  .sheet-section.is-continued {
-    border-top-color: transparent;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-    padding-top: 0;
-  }
-
-  .sheet-section.is-continued .sheet-section-head,
-  .sheet-section.is-continued .sheet-section-head + .sheet-columns {
-    display: none;
-  }
+.sheet-block {
+  gap: 0.5rem;
 }
 
 .sheet-section {
@@ -562,7 +537,7 @@
 }
 
 .sheet-group {
-  margin: 0.25rem 0 -0.5rem;
+  margin: 0;
   padding: 0.35rem 0.75rem;
   font-size: 0.8125rem;
   font-weight: var(--font-weight-bold);
@@ -589,8 +564,7 @@
   text-transform: uppercase;
 }
 
-.sheet-section-units,
-.sheet-section-continued {
+.sheet-section-units {
   margin-left: 0.35em;
   font-weight: var(--font-weight-normal);
   text-transform: none;
@@ -636,13 +610,18 @@
   margin: 0 0 0.2rem;
 }
 
-.sheet-text-toggle {
+.sheet-rules-toggle {
   background: none;
   border: none;
   padding: 0;
   font: inherit;
+  font-size: 0.75rem;
   color: var(--color-primary);
   cursor: pointer;
+}
+
+.sheet-rules-toggle:hover {
+  text-decoration: underline;
 }
 
 /* One shared grid for the column labels and every row, so they line up. */
@@ -767,7 +746,17 @@
   color: var(--color-warning);
 }
 
-/* ---- Notes ---- */
+/* ---- Notes ----
+   Folded: most of it is fine print. A section's note links open it. */
+.sheet-notes-summary {
+  padding-bottom: 0.4rem;
+  cursor: pointer;
+}
+
+.sheet-notes-summary .sheet-section-title {
+  display: inline;
+}
+
 .sheet-note-list {
   margin: 0;
   padding: 0 0 0.25rem 1.25rem;
@@ -1510,7 +1499,7 @@ html.is-mobile .assign-menu-trigger {
   .sheet-picker .btn,
   .sheet-change-btn,
   .sheet-prompt-btn,
-  .sheet-text-toggle,
+  .sheet-rules-toggle,
   .degree-link-btn,
   .course-tile-code {
     min-height: 40px;

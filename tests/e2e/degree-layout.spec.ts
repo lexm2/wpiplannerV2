@@ -2,9 +2,9 @@ import { test, expect, type Page } from './fixtures';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The tracking sheet's layout at the widths it changes at: two columns like
- * the paper sheet, one column with To place listed above it, and touch
- * screens placing through the Move sheet.
+ * The tracking sheet's layout at the widths it changes at: whole sections in
+ * as many columns as the pane holds, one column with To place listed above it,
+ * and touch screens placing through the Move sheet.
  */
 
 const fixture = fileURLToPath(
@@ -39,22 +39,45 @@ async function setup(page: Page): Promise<void> {
   await expect(page.locator('.sheet-title')).toContainText('COMPUTER SCIENCE');
 }
 
+/** The left edge of every sheet section, notes aside, in page order. */
+const sectionXs = (page: Page) =>
+  page
+    .locator('.sheet-section:not(.sheet-notes)')
+    .evaluateAll(els =>
+      els.map(e => Math.round(e.getBoundingClientRect().left)),
+    );
+
+test.describe('at 2560x1340', () => {
+  test.use({ viewport: { width: 2560, height: 1340 } });
+
+  test('spreads the sections across the whole pane', async ({ page }) => {
+    await setup(page);
+    const xs = await sectionXs(page);
+    expect(new Set(xs).size).toBe(4);
+    // The last column ends at the pane's edge, not partway across it.
+    const content = (await page.locator('.degree-content').boundingBox())!;
+    const flow = (await page.locator('.sheet-flow').boundingBox())!;
+    expect(content.x + content.width - (flow.x + flow.width)).toBeLessThan(40);
+  });
+});
+
 test.describe('at 1280x800', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('lays the sheet out in its two columns, continuing a section across', async ({
+  test('shows each section whole, in two columns beside the rail', async ({
     page,
   }) => {
     await setup(page);
+    // The CS sheet's eight sections, each once.
+    expect(await sectionXs(page)).toHaveLength(8);
     const hua = page.locator('.sheet-section', {
       hasText: 'HUMANITIES AND ARTS',
     });
-    const continued = page.locator('.sheet-section.is-continued');
-    await expect(continued).toHaveCount(1);
-    await expect(continued).toContainText('COMPUTER SCIENCE');
-    const left = (await hua.first().boundingBox())!;
-    const right = (await continued.boundingBox())!;
-    // Side by side, with the continuation at the top of the right column.
+    const cs = page.locator('.sheet-section').filter({
+      has: page.getByRole('heading', { name: /^COMPUTER SCIENCE/ }),
+    });
+    const left = (await hua.boundingBox())!;
+    const right = (await cs.boundingBox())!;
     expect(right.x).toBeGreaterThan(left.x + left.width - 1);
     expect(Math.abs(right.y - left.y)).toBeLessThan(4);
     await expect(page.locator('.degree-rail')).toBeVisible();
@@ -70,10 +93,7 @@ test.describe('at 755x800', () => {
     await setup(page);
     await expect(page.locator('.degree-rail')).toHaveCount(0);
     await expect(page.locator('#degree-to-place')).toBeVisible();
-    // One column runs a split section on without a second heading.
-    await expect(
-      page.locator('.sheet-section.is-continued .sheet-section-head'),
-    ).toBeHidden();
+    expect(new Set(await sectionXs(page)).size).toBe(1);
   });
 });
 

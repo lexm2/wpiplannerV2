@@ -311,6 +311,34 @@ test('Clear record empties the sheet but keeps what the student placed', async (
   await expect(slotCode(page, '16')).toHaveText('CS 1102');
 });
 
+test('folds long rules and the notes until asked for', async ({ page }) => {
+  await setup(page);
+  const hua = page.locator('.sheet-section', {
+    hasText: 'HUMANITIES AND ARTS',
+  });
+  // A line a course is placed by stays; paragraphs of policy fold.
+  await expect(
+    page.locator('.sheet-section', { hasText: 'SOCIAL SCIENCE' }),
+  ).toContainText('ECON, ENV, GOV');
+  await expect(hua).not.toContainText('Students must complete');
+  await expect(hua.locator('.sheet-heading').first()).toBeVisible();
+  await hua.getByRole('button', { name: 'Show rules' }).click();
+  await expect(hua).toContainText('Students must complete');
+  await hua.getByRole('button', { name: 'Hide rules' }).click();
+  await expect(hua).not.toContainText('Students must complete');
+
+  // A section's note link opens the notes at that note.
+  const notes = page.locator('#sheet-notes');
+  await expect(page.locator('#sheet-note-3')).toBeHidden();
+  await page
+    .locator('.sheet-section', { hasText: 'MATHEMATICS' })
+    .getByRole('link', { name: '3' })
+    .click();
+  await expect(notes).toHaveAttribute('open', '');
+  await expect(page.locator('#sheet-note-3')).toBeFocused();
+  await expect(page.locator('#sheet-note-3')).toBeInViewport();
+});
+
 test('keeps all pages mounted when switching to Degree', async ({ page }) => {
   await page.goto('/');
   await page.click('#degree-tab');
