@@ -20,7 +20,12 @@ import type {
 import { importedBucketId } from '../../types/degree';
 import type { Course, Department } from '../../types/types';
 import type { SelectedCourse } from '../../types/schedule';
-import { academicYearForPeriod, candidateCodes } from './catalogLookup';
+import { academicYearForPeriod } from './catalogLookup';
+import {
+  appliedCodeMatches,
+  countedScheduleCourses,
+  courseCode as codeOf,
+} from './sheet/sheetEntries';
 
 /**
  * Degree-wide aggregates: they accumulate every course rather than naming
@@ -76,14 +81,6 @@ export interface DegreeTile {
 function yearFromCourseId(courseId: string): number | null {
   const y = Number(courseId.slice(courseId.lastIndexOf('-') + 1));
   return Number.isFinite(y) ? y : null;
-}
-
-const codeOf = (course: Course): string =>
-  `${course.departmentAbbr} ${course.number}`;
-
-/** True if an applied-course code (possibly cross-listed "CS 2022/ MA 2201") equals `code`. */
-function appliedCodeMatches(appliedCode: string, code: string): boolean {
-  return appliedCode.split('/').some(part => part.trim() === code);
 }
 
 /**
@@ -308,33 +305,6 @@ export function projectedScheduleTiles(
   return countedScheduleCourses(record, selectedCourses).map(sc =>
     scheduleTile(sc.course, ''),
   );
-}
-
-function countedScheduleCourses(
-  record: StudentRecord | null,
-  selectedCourses: SelectedCourse[],
-): SelectedCourse[] {
-  const transcriptCodes = record?.courses.map(c => c.code) ?? [];
-  const seen = new Set<string>();
-  const counted: SelectedCourse[] = [];
-  for (const sc of selectedCourses) {
-    const codes = [
-      codeOf(sc.course),
-      ...sc.course.crossListedWith.flatMap(listed =>
-        candidateCodes(listed).map(c => `${c.dept} ${c.number}`),
-      ),
-    ];
-    if (codes.some(code => seen.has(code))) continue;
-    if (
-      codes.some(code =>
-        transcriptCodes.some(tc => appliedCodeMatches(tc, code)),
-      )
-    )
-      continue;
-    for (const code of codes) seen.add(code);
-    counted.push(sc);
-  }
-  return counted;
 }
 
 /**
