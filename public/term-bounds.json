@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T05:00:38.144Z",
+  "generated": "2026-12-01T23:41:48.349Z",
   "years": {
     "2026": {
       "A": {
@@ -18,13 +18,13 @@
         "startDate": "2027-01-13",
         "endDate": "2027-03-05",
         "offeringPeriod": "2027 Spring C Term",
-        "sampleSize": 761
+        "sampleSize": 760
       },
       "D": {
         "startDate": "2027-03-15",
         "endDate": "2027-05-05",
         "offeringPeriod": "2027 Spring D Term",
-        "sampleSize": 692
+        "sampleSize": 691
       }
     },
     "2027": {
