@@ -287,36 +287,45 @@ html.is-mobile .schedule-picker-modal-dialog .modal-title {
   font-size: 1.25rem;
 }
 
+/* A phone held sideways also has html.is-mobile, whose rules above out-specify
+   these; each selector names it too. */
 @media (max-height: 599px) {
-  .schedule-picker-modal-dialog {
+  .schedule-picker-modal-dialog,
+  html.is-mobile .schedule-picker-modal-dialog {
     height: 85vh;
   }
 
-  .schedule-picker-modal-dialog .modal-header {
+  .schedule-picker-modal-dialog .modal-header,
+  html.is-mobile .schedule-picker-modal-dialog .modal-header {
     padding: 0.75rem 1.25rem;
   }
 
-  .schedule-picker-modal-dialog .schedule-item {
+  .schedule-picker-modal-dialog .schedule-item,
+  html.is-mobile .schedule-picker-modal-dialog .schedule-item {
     padding: 0.75rem 1.25rem;
     min-height: 60px;
   }
 }
 
 @media (max-height: 499px) {
-  .schedule-picker-modal-dialog {
+  .schedule-picker-modal-dialog,
+  html.is-mobile .schedule-picker-modal-dialog {
     height: 90vh;
   }
 
-  .schedule-picker-modal-dialog .modal-header {
+  .schedule-picker-modal-dialog .modal-header,
+  html.is-mobile .schedule-picker-modal-dialog .modal-header {
     padding: 0.5rem 1rem;
   }
 
-  .schedule-picker-modal-dialog .schedule-item {
+  .schedule-picker-modal-dialog .schedule-item,
+  html.is-mobile .schedule-picker-modal-dialog .schedule-item {
     padding: 0.5rem 1rem;
     min-height: 50px;
   }
 
-  .schedule-picker-modal-dialog .modal-title {
+  .schedule-picker-modal-dialog .modal-title,
+  html.is-mobile .schedule-picker-modal-dialog .modal-title {
     font-size: 1.125rem;
   }
 }
