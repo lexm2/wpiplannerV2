@@ -5,7 +5,7 @@ import { appState } from './appState.svelte';
 export interface StateSnapshot {
   timestamp: number;
   activeScheduleId: string | null;
-  schedules: Map<string, Schedule>;
+  schedules: Schedule[];
   bookmarks: string[];
   /** Whatever the registered slice captured alongside the schedules. */
   extra?: unknown;
@@ -59,17 +59,14 @@ export class UndoRedoManager {
 
   captureSnapshot(
     activeScheduleId: string | null,
-    schedules: Map<string, Schedule>,
+    schedules: readonly Schedule[],
     bookmarks: readonly string[],
     extra?: unknown,
   ): void {
     const entry: HistoryEntry = {
       timestamp: Date.now(),
       activeScheduleId,
-      schedules: Array.from(schedules, ([id, schedule]) => [
-        id,
-        this.serializeSchedule(schedule),
-      ]),
+      schedules: schedules.map(s => [s.id, this.serializeSchedule(s)]),
       rest: JSON.stringify([bookmarks, extra], setReplacer),
     };
     // One action can reach save() more than once (a no-op edit, or several
@@ -101,7 +98,7 @@ export class UndoRedoManager {
    */
   captureBaseline(
     activeScheduleId: string | null,
-    schedules: Map<string, Schedule>,
+    schedules: readonly Schedule[],
     bookmarks: readonly string[],
     extra?: unknown,
   ): void {
@@ -161,16 +158,12 @@ export class UndoRedoManager {
     return {
       timestamp: entry.timestamp,
       activeScheduleId: entry.activeScheduleId,
-      schedules: new Map(
-        entry.schedules.map(([id, json]) => {
-          const current = live.get(id);
-          const schedule =
-            current && this.serializeSchedule(current) === json
-              ? current
-              : (JSON.parse(json, setReviver) as Schedule);
-          return [id, schedule];
-        }),
-      ),
+      schedules: entry.schedules.map(([id, json]) => {
+        const current = live.get(id);
+        return current && this.serializeSchedule(current) === json
+          ? current
+          : (JSON.parse(json, setReviver) as Schedule);
+      }),
       bookmarks,
       extra,
     };

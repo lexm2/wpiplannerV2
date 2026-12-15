@@ -25,7 +25,6 @@ import type {
 import { getAllSections } from '../../utils/courseUtils';
 import { TERM_ORDER } from '../../utils/typeGuards';
 import { logger } from '../../utils/logger';
-import { deepClone, setReplacer } from '../../utils/jsonSerializer';
 import { errorMessage } from '../../utils/errorMessage';
 import { ExportDataSchema } from '../../types/export';
 import { UndoRedoManager, type StateSnapshot } from './UndoRedoManager';
@@ -88,10 +87,6 @@ function isOtherYearCopy(a: Course, b: Course): boolean {
     a.departmentAbbr === b.departmentAbbr &&
     a.number === b.number
   );
-}
-
-function sameSchedule(a: Schedule, b: Schedule): boolean {
-  return JSON.stringify(a, setReplacer) === JSON.stringify(b, setReplacer);
 }
 
 /** Single source of truth for application state with synchronous persistence and event-driven updates. */
@@ -674,23 +669,19 @@ export class ProfileStateManager {
 
   // eslint-disable-next-line @typescript-eslint/require-await -- consumed as a promise by callers
   async undo(): Promise<boolean> {
-    const snapshot = this.undoRedoManager.undo(this.state.schedules);
-    if (!snapshot) return false;
-
-    this.isRestoringState = true;
-    try {
-      this.restoreFromSnapshot(snapshot);
-      if (snapshot.extra !== undefined) this.undoSlice?.restore(snapshot.extra);
-      this.save();
-      return true;
-    } finally {
-      this.isRestoringState = false;
-    }
+    return this.applyHistoryStep(
+      this.undoRedoManager.undo(this.state.schedules),
+    );
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await -- consumed as a promise by callers
   async redo(): Promise<boolean> {
-    const snapshot = this.undoRedoManager.redo(this.state.schedules);
+    return this.applyHistoryStep(
+      this.undoRedoManager.redo(this.state.schedules),
+    );
+  }
+
+  private applyHistoryStep(snapshot: StateSnapshot | null): boolean {
     if (!snapshot) return false;
 
     this.isRestoringState = true;
@@ -716,7 +707,7 @@ export class ProfileStateManager {
     if (this.isRestoringState) return;
     this.undoRedoManager.captureSnapshot(
       this.state.activeScheduleId,
-      new Map(this.state.schedules.map(s => [s.id, s])),
+      this.state.schedules,
       this.state.preferences.bookmarkedCourseIds ?? [],
       this.undoSlice?.capture(),
     );
@@ -725,43 +716,27 @@ export class ProfileStateManager {
   private restoreFromSnapshot(snapshot: StateSnapshot): void {
     this.state.activeScheduleId = snapshot.activeScheduleId;
 
-    // A schedule the snapshot shares with the present keeps its object (and
-    // so its clean state): only schedules the step really changed are
-    // rewritten. The rest are cloned, which detaches every Course from the
-    // catalog, so they are pointed back at it (as loadFromStorage and
-    // setCourseData do) - for all of them, not just the active one, because
-    // switching to another schedule reads these.
-    const present = new Map(this.state.schedules.map(s => [s.id, s]));
-    this.state.schedules = Array.from(snapshot.schedules.values()).map(snap => {
-      const current = present.get(snap.id);
-      if (current && (current === snap || sameSchedule(current, snap))) {
-        return current;
-      }
-      const cloned = deepClone(snap);
-      return {
-        ...cloned,
-        selectedCourses: this.resolveCourseReferences(cloned.selectedCourses),
-      };
-    });
+    // A schedule the step left unchanged comes back as the live object and
+    // keeps it (and so its clean state). The rest are parsed copies that no
+    // longer point at the catalog, so they are resolved again (as
+    // loadFromStorage and setCourseData do) - all of them, not just the
+    // active one, because switching to another schedule reads these.
+    const live = new Set(this.state.schedules);
+    this.state.schedules = snapshot.schedules.map(s =>
+      live.has(s)
+        ? s
+        : {
+            ...s,
+            selectedCourses: this.resolveCourseReferences(s.selectedCourses),
+          },
+    );
     this.state.preferences = {
       ...this.state.preferences,
       bookmarkedCourseIds: snapshot.bookmarks,
     };
-
-    if (this.state.activeScheduleId) {
-      const activeSchedule = this.state.schedules.find(
-        s => s.id === this.state.activeScheduleId,
-      );
-      if (activeSchedule) {
-        this.state.selectedCourses = this.resolveCourseReferences(
-          activeSchedule.selectedCourses,
-        );
-      } else {
-        this.state.selectedCourses = [];
-      }
-    } else {
-      this.state.selectedCourses = [];
-    }
+    this.state.selectedCourses =
+      this.state.schedules.find(s => s.id === snapshot.activeScheduleId)
+        ?.selectedCourses ?? [];
   }
 
   /**
@@ -773,7 +748,7 @@ export class ProfileStateManager {
   seedUndoBaseline(): void {
     this.undoRedoManager.captureBaseline(
       this.state.activeScheduleId,
-      new Map(this.state.schedules.map(s => [s.id, s])),
+      this.state.schedules,
       this.state.preferences.bookmarkedCourseIds ?? [],
       this.undoSlice?.capture(),
     );
@@ -800,10 +775,9 @@ export class ProfileStateManager {
   save(skipSnapshot = false): void {
     if (this.discardingState) return;
     if (!this.isRestoringState && !skipSnapshot) {
-      const schedulesMap = new Map(this.state.schedules.map(s => [s.id, s]));
       this.undoRedoManager.captureSnapshot(
         this.state.activeScheduleId,
-        schedulesMap,
+        this.state.schedules,
         this.state.preferences.bookmarkedCourseIds ?? [],
         this.undoSlice?.capture(),
       );

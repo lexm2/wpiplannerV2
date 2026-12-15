@@ -4,18 +4,13 @@ import type { Schedule } from '../../src/types/schedule';
 
 const bookmarks: string[] = [];
 
-function schedules(...names: string[]): Map<string, Schedule> {
-  return new Map(
-    names.map(name => [
-      name,
-      {
-        id: name,
-        name,
-        selectedCourses: [],
-        generatedSchedules: [],
-      },
-    ]),
-  );
+function schedules(...names: string[]): Schedule[] {
+  return names.map(name => ({
+    id: name,
+    name,
+    selectedCourses: [],
+    generatedSchedules: [],
+  }));
 }
 
 describe('UndoRedoManager', () => {
@@ -29,7 +24,7 @@ describe('UndoRedoManager', () => {
     m.captureSnapshot('a', schedules('a', 'b'), bookmarks);
 
     const back = m.undo();
-    expect([...back!.schedules.keys()]).toEqual(['a']);
+    expect(back!.schedules.map(s => s.id)).toEqual(['a']);
     expect(m.canUndo()).toBe(false);
   });
 
@@ -59,13 +54,13 @@ describe('UndoRedoManager', () => {
     expect(m.canUndo()).toBe(false);
 
     m.captureSnapshot('a', schedules('a', 'b', 'c'), bookmarks);
-    expect([...m.undo()!.schedules.keys()]).toEqual(['a', 'b']);
+    expect(m.undo()!.schedules.map(s => s.id)).toEqual(['a', 'b']);
   });
 
   it('returns a fresh copy of the entry, with Sets revived', () => {
     const m = new UndoRedoManager();
     const withLock = schedules('a');
-    withLock.get('a')!.selectedCourses = [
+    withLock[0].selectedCourses = [
       {
         course: { id: 'CS1101' },
         selected: {},
@@ -77,34 +72,34 @@ describe('UndoRedoManager', () => {
     m.captureSnapshot('a', schedules('a'), bookmarks);
 
     const back = m.undo()!;
-    const locked = back.schedules.get('a')!.selectedCourses[0].lockedSections;
+    const locked = back.schedules.find(s => s.id === 'a')!.selectedCourses[0]
+      .lockedSections;
     expect(locked).toBeInstanceOf(Set);
     expect([...locked]).toEqual(['123']);
     // Mutating what undo() handed out cannot corrupt the history.
-    back.schedules.get('a')!.name = 'changed';
+    back.schedules.find(s => s.id === 'a')!.name = 'changed';
     m.redo();
-    expect(m.undo()!.schedules.get('a')!.name).toBe('a');
+    expect(m.undo()!.schedules.find(s => s.id === 'a')!.name).toBe('a');
   });
 
   it('hands back the live object for a schedule the step left unchanged', () => {
     const m = new UndoRedoManager();
     const before = schedules('a', 'b');
     m.captureSnapshot('a', before, bookmarks);
-    const after = new Map(before);
-    after.set('b', { ...before.get('b')!, name: 'renamed' });
+    const after = [before[0], { ...before[1], name: 'renamed' }];
     m.captureSnapshot('a', after, bookmarks);
 
-    const back = m.undo([...after.values()])!;
-    expect(back.schedules.get('a')).toBe(after.get('a'));
-    expect(back.schedules.get('b')).not.toBe(after.get('b'));
-    expect(back.schedules.get('b')!.name).toBe('b');
+    const back = m.undo(after)!;
+    expect(back.schedules[0]).toBe(after[0]);
+    expect(back.schedules[1]).not.toBe(after[1]);
+    expect(back.schedules[1].name).toBe('b');
   });
 
   it('re-serializes a schedule after forget()', () => {
     const m = new UndoRedoManager();
     const map = schedules('a');
     m.captureSnapshot('a', map, bookmarks);
-    const a = map.get('a')!;
+    const a = map[0];
     a.name = 'edited in place';
     // Same object: its cached JSON still says the old name.
     m.captureSnapshot('a', map, bookmarks);
