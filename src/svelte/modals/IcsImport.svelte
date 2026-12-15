@@ -21,6 +21,7 @@
   import { daysLabel, timeRangeLabel } from '../../utils/localEventFormat';
   import { getInlineSVG } from '../../utils/iconPaths';
   import styles from '../../styles/components/ics-import-modal.module.css';
+  import eventRows from '../../styles/components/event-rows.module.css';
 
   let { onRequestClose }: { onRequestClose: () => void } = $props();
 
@@ -364,13 +365,13 @@
               </span>
             </div>
           {/if}
-          <ul class={styles.list}>
+          <ul class={eventRows.list}>
             {#each rows as row (row.key)}
               {@const c = row.cand}
               {@const added = row.status === 'added'}
               <li>
                 <label
-                  class={[styles.row, added && styles.disabled]}
+                  class={[eventRows.row, styles.row, added && styles.disabled]}
                   data-candidate={c.title}
                 >
                   <input
@@ -379,27 +380,29 @@
                     disabled={added}
                     onchange={() => toggle(row.key)}
                   />
-                  <span class={styles['row-main']}>
-                    <span class={styles['row-title']}>
+                  <span class={eventRows['row-main']}>
+                    <span class={eventRows['row-title']}>
                       {c.title}
                       {#if c.location}<span class={styles.location}
                           >{c.location}</span
                         >{/if}
-                      {#if added}<span class={styles.tag}>Already added</span
+                      {#if added}<span class={eventRows.tag}>Already added</span
                         >{/if}
-                      {#if row.status === 'partial'}<span class={styles.tag}
+                      {#if row.status === 'partial'}<span class={eventRows.tag}
                           >Partly added</span
                         >{/if}
-                      {#if row.course && !added}<span class={styles.tag}
+                      {#if row.course && !added}<span class={eventRows.tag}
                           >Looks like a course</span
                         >{/if}
                     </span>
-                    <span class={styles['row-meta']}>
+                    <span class={eventRows['row-meta']}>
                       <span>{daysLabel(c.days)}</span>
                       <span>{timeRangeLabel(c.startTime, c.endTime)}</span>
-                      <span class={styles.badges}>
+                      <span class={eventRows.badges}>
                         {#each c.terms as t (t)}
-                          <span class={styles.badge} data-term-badge>{t}</span>
+                          <span class={eventRows.badge} data-term-badge
+                            >{t}</span
+                          >
                         {/each}
                       </span>
                     </span>
