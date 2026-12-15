@@ -12,7 +12,7 @@ import type {
 } from '../../types/types';
 import { COMPONENT_KINDS } from '../../types/types';
 import { ApplicationState } from '../../types/ApplicationState';
-import { ScheduleState } from '../../types/ScheduleState';
+import { ScheduleState, findCourseById } from '../../types/ScheduleState';
 import type {
   RemoteChange,
   TransactionResult,
@@ -958,44 +958,10 @@ export class ProfileStateManager {
 
       this.state.selectedCourses = loadedCourses;
 
-      logger.log(
-        '%cLOADED - Parsed Data:',
-        'color: #2196F3; font-weight: bold',
-      );
-      const loadedData = {
-        activeScheduleId: this.state.activeScheduleId,
-        schedulesCount: this.state.schedules.length,
-        schedules: this.state.schedules.map(s => ({
-          id: s.id,
-          name: s.name,
-          coursesCount: s.selectedCourses.length,
-          selectedCourses: s.selectedCourses.map(sc => ({
-            courseId: sc.course.id,
-            courseName: `${sc.course.departmentAbbr}${sc.course.number}`,
-            selectedComponents: sc.selected,
-            isRequired: sc.isRequired,
-          })),
-        })),
-        selectedCoursesCount: loadedCourses.length,
-        selectedCourses: loadedCourses.map(sc => ({
-          courseId: sc.course.id,
-          courseName: `${sc.course.departmentAbbr}${sc.course.number}`,
-          selectedComponents: sc.selected,
-        })),
-      };
-      logger.log(JSON.stringify(loadedData, null, 2));
-      logger.log('---');
-
       if (this.state.schedules.length === 0) {
         logger.log('No schedules found, creating default schedule');
         const defaultSchedule = this.createSchedule('My Schedule', 'system');
         this.state.activeScheduleId = defaultSchedule.id;
-      }
-
-      if (!this.state.activeScheduleId && this.state.schedules.length > 0) {
-        logger.log('No active schedule, setting last schedule as active');
-        this.state.activeScheduleId =
-          this.state.schedules[this.state.schedules.length - 1].id;
       }
 
       return true;
@@ -1097,11 +1063,7 @@ export class ProfileStateManager {
     return selectedCourses.map(selectedCourse => {
       const courseId = selectedCourse.course.id;
 
-      let liveCourse: Course | undefined;
-      for (const dept of this.allDepartments) {
-        liveCourse = dept.courses.find(c => c.id === courseId);
-        if (liveCourse) break;
-      }
+      const liveCourse = findCourseById(courseId, this.allDepartments);
 
       if (!liveCourse) {
         logger.warn(
