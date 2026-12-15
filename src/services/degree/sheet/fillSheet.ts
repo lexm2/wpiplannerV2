@@ -66,14 +66,21 @@ export interface SheetFill {
   progress: Record<string, SectionProgress>;
 }
 
-/** Section kinds whose slots take the course on Workday's word alone. */
-const KIND_FOR_CATEGORY: Partial<Record<RequirementCategory, SectionKind>> = {
+/**
+ * The sheet section kind each of Workday's categories points to. A gen-ed kind
+ * takes the course on Workday's word alone; a major section still needs the
+ * course to fit a slot's rule.
+ */
+export const KIND_FOR_CATEGORY: Partial<
+  Record<RequirementCategory, SectionKind>
+> = {
   hua: 'hua',
   social_science: 'social_science',
   physical_education: 'wpe',
   iqp: 'iqp',
   mqp: 'mqp',
   free_electives: 'free_electives',
+  major_specific: 'major',
 };
 
 /**
@@ -86,17 +93,11 @@ function candidateSlots(
   taken: ReadonlySet<string>,
 ): SheetSlotRef[] | null {
   const kinds = new Set<SectionKind>();
-  let major = false;
-  let mqp = false;
-  let iqp = false;
   for (const category of entry.categories) {
-    if (category === 'major_specific') major = true;
-    if (category === 'mqp') mqp = true;
-    if (category === 'iqp') iqp = true;
     const kind = KIND_FOR_CATEGORY[category];
     if (kind) kinds.add(kind);
   }
-  if (!kinds.size && !major) return null;
+  if (!kinds.size) return null;
 
   const ranked: { ref: SheetSlotRef; fit: SlotFit; order: number }[] = [];
   slots.forEach((ref, order) => {
@@ -110,14 +111,14 @@ function candidateSlots(
     if (project) {
       // A project slot takes its own project's courses by category alone,
       // whatever section it is printed in.
-      eligible = project === 'mqp' ? mqp : iqp;
-    } else if (kinds.has(ref.section.kind)) {
+      eligible = kinds.has(project);
+    } else if (ref.section.kind === 'major') {
+      // A major slot with no rule could be anything, so it is filled by hand.
+      eligible = kinds.has('major') && tier !== null;
+    } else {
       // Workday's category is the evidence for a gen-ed kind, so a slot with
       // no rule takes it; a slot with one still has to fit.
-      eligible = !ruled || tier !== null;
-    } else {
-      // A major slot with no rule could be anything, so it is filled by hand.
-      eligible = major && ref.section.kind === 'major' && tier !== null;
+      eligible = kinds.has(ref.section.kind) && (!ruled || tier !== null);
     }
     if (!eligible) return;
     ranked.push({

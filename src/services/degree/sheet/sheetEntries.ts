@@ -10,7 +10,7 @@ import type {
 } from '../../../types/degree';
 import { AcademicTerm, type SelectedCourse } from '../../../types/schedule';
 import { COMPONENT_KINDS, type Course } from '../../../types/types';
-import { academicYearForPeriod, candidateCodes } from '../catalogLookup';
+import { academicYearForPeriod, canonicalCodes } from '../catalogLookup';
 
 type SheetEntrySource = 'completed' | 'transfer' | 'in_progress' | 'schedule';
 
@@ -43,9 +43,6 @@ const courseCode = (course: Course): string =>
 function appliedCodeMatches(appliedCode: string, code: string): boolean {
   return appliedCode.split('/').some(part => part.trim() === code);
 }
-
-const canonicalCodes = (code: string): string[] =>
-  candidateCodes(code).map(c => `${c.dept} ${c.number}`);
 
 const twoDigitYear = (year: number): string =>
   String(year % 100).padStart(2, '0');

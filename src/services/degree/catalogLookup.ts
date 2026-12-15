@@ -35,6 +35,11 @@ export function candidateCodes(
   return out;
 }
 
+/** Every "DEPT NUM" a code names, cross-listings split. */
+export function canonicalCodes(code: string): string[] {
+  return candidateCodes(code).map(c => `${c.dept} ${c.number}`);
+}
+
 export interface FindCatalogCourseOptions {
   /** When the exact year has no match, fall back to the newest matching course (default true). */
   fallbackToNewest?: boolean;

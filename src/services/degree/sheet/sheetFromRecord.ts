@@ -4,18 +4,14 @@
  * way, and each section's rule is the courses Workday applied to it, so
  * fillSheet puts Workday's courses where Workday put them.
  */
+import type { Requirement, StudentRecord } from '../../../types/degree';
 import type {
-  Requirement,
-  RequirementCategory,
-  StudentRecord,
-} from '../../../types/degree';
-import type {
-  SectionKind,
   SheetSection,
   SheetSlot,
   TrackingSheet,
 } from '../../../types/trackingSheet';
-import { candidateCodes } from '../catalogLookup';
+import { canonicalCodes } from '../catalogLookup';
+import { KIND_FOR_CATEGORY } from './fillSheet';
 import { classYearFromRecord } from './sheetSelection';
 
 export const TRACKING_SHEET_INDEX_URL =
@@ -23,26 +19,6 @@ export const TRACKING_SHEET_INDEX_URL =
 
 const WPE_CREDITS = 0.75;
 const COURSE_CREDITS = 3;
-
-/** Requirements that total things up rather than name something to fill. */
-const SKIPPED: ReadonlySet<RequirementCategory> = new Set([
-  'total_credits',
-  'residency',
-  'mqp_completion',
-  'iqp_completion',
-  'hua_completion',
-  'unused',
-]);
-
-const KIND_FOR_CATEGORY: Partial<Record<RequirementCategory, SectionKind>> = {
-  hua: 'hua',
-  social_science: 'social_science',
-  physical_education: 'wpe',
-  iqp: 'iqp',
-  mqp: 'mqp',
-  free_electives: 'free_electives',
-  major_specific: 'major',
-};
 
 const slug = (text: string): string =>
   text
@@ -77,7 +53,7 @@ function slotCount(req: Requirement, perSlot: number): number {
 
 export function sheetFromRecord(record: StudentRecord): TrackingSheet {
   const eligible = record.requirements.filter(
-    r => !SKIPPED.has(r.category) && KIND_FOR_CATEGORY[r.category],
+    r => KIND_FOR_CATEGORY[r.category],
   );
   const kindOf = (r: Requirement) => KIND_FOR_CATEGORY[r.category]!;
   const ordered = [
@@ -109,11 +85,7 @@ export function sheetFromRecord(record: StudentRecord): TrackingSheet {
       }),
     );
     const codes = [
-      ...new Set(
-        req.appliedCourses.flatMap(c =>
-          candidateCodes(c.code).map(x => `${x.dept} ${x.number}`),
-        ),
-      ),
+      ...new Set(req.appliedCourses.flatMap(c => canonicalCodes(c.code))),
     ];
     return {
       id,
