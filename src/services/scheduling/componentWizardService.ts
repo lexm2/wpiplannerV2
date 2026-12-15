@@ -75,21 +75,12 @@ class ComponentWizardService {
         course: freshCourse,
         filterService: this.filterService,
         existingSelections,
-        // onComplete returns void; onWizardComplete handles its own errors.
-        onComplete: selections => {
-          void this.onWizardComplete(freshCourse, selections);
-        },
-        onCancel: () => this.closeComponentWizard(),
-        onSelectionChange: selections =>
-          this.onWizardSelectionChange(freshCourse, selections),
-        onHoverPreview: selections =>
-          this.onWizardHoverPreview(freshCourse, selections),
       },
       initialStep,
     );
     // Seed the grid overlay with the wizard's own picks, so a hover preview
     // never swaps the course's real blocks for an empty selection.
-    this.onWizardSelectionChange(freshCourse, wizardState.selections);
+    this.previewSelections(freshCourse, wizardState.selections);
   }
 
   /**
@@ -109,7 +100,7 @@ class ComponentWizardService {
     schedulePreviewState.clear();
   }
 
-  private async onWizardComplete(
+  async completeWizard(
     course: Course,
     selections: SectionsByKind,
   ): Promise<void> {
@@ -138,20 +129,14 @@ class ComponentWizardService {
     this.closeComponentWizard();
   }
 
-  private onWizardSelectionChange(
-    course: Course,
-    selections: SectionsByKind,
-  ): void {
+  previewSelections(course: Course, selections: SectionsByKind): void {
     // Committed wizard selection -> solid preview blocks (the grid reacts).
     schedulePreviewState.previewCourse = course;
     schedulePreviewState.selections = selections;
     schedulePreviewState.hover = null;
   }
 
-  private onWizardHoverPreview(
-    course: Course,
-    selections: SectionsByKind,
-  ): void {
+  previewHover(course: Course, selections: SectionsByKind): void {
     // Hovered (not-yet-committed) option -> dashed preview blocks.
     schedulePreviewState.previewCourse = course;
     schedulePreviewState.hover = selections;

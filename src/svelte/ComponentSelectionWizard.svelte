@@ -140,7 +140,7 @@
       wizardState.selections = { ...selections, [step]: section };
     }
 
-    cfg.onSelectionChange?.(wizardState.selections);
+    componentWizardService.previewSelections(course, wizardState.selections);
   }
 
   // The footer swaps Next for Skip/Finish in the same spot, so the second click
@@ -178,15 +178,19 @@
         title: 'Incomplete course',
         message: `You still need to select ${missing.join(' and ')}. Finish anyway?`,
         confirmLabel: 'Finish anyway',
-        onConfirm: () => cfg.onComplete(wizardState.selections),
+        onConfirm: () =>
+          void componentWizardService.completeWizard(
+            course,
+            wizardState.selections,
+          ),
       });
       return;
     }
-    cfg.onComplete(wizardState.selections);
+    void componentWizardService.completeWizard(course, wizardState.selections);
   }
 
   function cancel(): void {
-    cfg.onCancel();
+    componentWizardService.closeComponentWizard();
   }
 
   function clearFilters(): void {
@@ -205,12 +209,13 @@
   }
 
   function hoverPreview(section: Section): void {
-    if (!cfg.onHoverPreview) return;
-    cfg.onHoverPreview({ [currentStep]: section } satisfies SectionsByKind);
+    componentWizardService.previewHover(course, {
+      [currentStep]: section,
+    } satisfies SectionsByKind);
   }
 
   function clearHoverPreview(): void {
-    cfg.onSelectionChange?.(wizardState.selections);
+    componentWizardService.previewSelections(course, wizardState.selections);
   }
 
   function onKeydown(e: KeyboardEvent): void {

@@ -7,9 +7,8 @@
  * this store just holds whatever the service hands it.
  *
  * `ComponentSelectionWizard.svelte` reads this store and derives everything else;
- * `currentStep`/`selections` live here (not in the component) so external callers
- * (e.g. via `wizardState.jumpToStep`) can drive navigation without a component
- * ref.
+ * `currentStep`/`selections` live here (not in the component) so the component
+ * can be remounted and the service can seed the grid preview from them.
  */
 import {
   COMPONENT_KINDS,
@@ -26,10 +25,6 @@ interface WizardConfig {
   course: Course;
   filterService: FilterService | null;
   existingSelections?: SelectedCourse;
-  onComplete: (selections: SectionsByKind) => void;
-  onCancel: () => void;
-  onSelectionChange?: (selections: SectionsByKind) => void;
-  onHoverPreview?: (selections: SectionsByKind) => void;
 }
 
 class WizardState {
