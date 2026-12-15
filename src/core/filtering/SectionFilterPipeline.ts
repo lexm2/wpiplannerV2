@@ -28,18 +28,6 @@ export function acceptsCriteria(
   return filter.criteria.safeParse(criteria).success;
 }
 
-interface ReconstructedLectureGroup {
-  section: Section;
-  discussions: Section[];
-  labs: Section[];
-}
-
-interface ReconstructedCourse {
-  course: Course;
-  lectureGroups: Map<string, ReconstructedLectureGroup>;
-  standaloneLabs: Section[];
-}
-
 export function flattenCoursesToSections(
   courses: Course[],
 ): FilterableSection[] {
@@ -89,145 +77,63 @@ export function flattenCoursesToSections(
   return sections;
 }
 
-export function reconstructCourses(
-  filteredSections: FilterableSection[],
-): Course[] {
-  const survivingLectureCrns = new Set<string>();
-  const courseMap = new Map<string, ReconstructedCourse>();
-
-  for (const fs of filteredSections) {
-    const courseId = fs.course.id;
-
-    if (!courseMap.has(courseId)) {
-      courseMap.set(courseId, {
-        course: fs.course,
-        lectureGroups: new Map(),
-        standaloneLabs: [],
-      });
+export function reconstructCourses(kept: FilterableSection[]): Course[] {
+  // Groups are matched by identity, because cross-listed courses share CRNs and
+  // a lab can sit in several groups.
+  const byCourse = new Map<
+    Course,
+    { groups: Map<LectureGroup, Set<Section>>; labs: Set<Section> }
+  >();
+  for (const fs of kept) {
+    let entry = byCourse.get(fs.course);
+    if (!entry) {
+      entry = { groups: new Map(), labs: new Set() };
+      byCourse.set(fs.course, entry);
     }
-
-    const courseData = courseMap.get(courseId);
-    if (!courseData) continue;
-
-    if (fs.sectionType === SectionType.LECTURE) {
-      const lectureCrn = String(fs.section.crn);
-      survivingLectureCrns.add(lectureCrn);
-      if (!courseData.lectureGroups.has(lectureCrn)) {
-        courseData.lectureGroups.set(lectureCrn, {
-          section: fs.section,
-          discussions: [],
-          labs: [],
-        });
+    if (fs.lectureGroup) {
+      let sections = entry.groups.get(fs.lectureGroup);
+      if (!sections) {
+        sections = new Set();
+        entry.groups.set(fs.lectureGroup, sections);
       }
-    } else if (fs.sectionType === SectionType.DISCUSSION && fs.lectureGroup) {
-      const lectureCrn = String(fs.lectureGroup.section.crn);
-      if (!courseData.lectureGroups.has(lectureCrn)) {
-        courseData.lectureGroups.set(lectureCrn, {
-          section: fs.lectureGroup.section,
-          discussions: [],
-          labs: [],
-        });
-      }
-      const lectureData = courseData.lectureGroups.get(lectureCrn);
-      if (
-        lectureData &&
-        !lectureData.discussions.find(d => d.crn === fs.section.crn)
-      ) {
-        lectureData.discussions.push(fs.section);
-      }
-    } else if (fs.sectionType === SectionType.LAB && fs.lectureGroup) {
-      const lectureCrn = String(fs.lectureGroup.section.crn);
-      if (!courseData.lectureGroups.has(lectureCrn)) {
-        courseData.lectureGroups.set(lectureCrn, {
-          section: fs.lectureGroup.section,
-          discussions: [],
-          labs: [],
-        });
-      }
-      const lectureData = courseData.lectureGroups.get(lectureCrn);
-      if (
-        lectureData &&
-        !lectureData.labs.find(l => l.crn === fs.section.crn)
-      ) {
-        lectureData.labs.push(fs.section);
-      }
-    } else if (fs.sectionType === SectionType.STANDALONE_LAB) {
-      if (!courseData.standaloneLabs.find(l => l.crn === fs.section.crn)) {
-        courseData.standaloneLabs.push(fs.section);
-      }
+      sections.add(fs.section);
+    } else {
+      entry.labs.add(fs.section);
     }
   }
 
-  // Prune lecture groups where required components are missing
-  for (const courseData of courseMap.values()) {
-    const originalCourse = courseData.course;
-    const prunedKeys: string[] = [];
-
-    for (const [lectureCrn, lg] of courseData.lectureGroups) {
-      if (!survivingLectureCrns.has(lectureCrn)) {
-        prunedKeys.push(lectureCrn);
-        continue;
-      }
-
-      const originalLg = originalCourse.lectures?.find(
-        ol => String(ol.section.crn) === lectureCrn,
+  const courses: Course[] = [];
+  for (const [course, { groups, labs }] of byCourse) {
+    const lectures = (course.lectures ?? []).flatMap((lg): LectureGroup[] => {
+      const keptSections = groups.get(lg);
+      if (!keptSections?.has(lg.section)) return [];
+      const compatibleDiscussions = lg.compatibleDiscussions.filter(s =>
+        keptSections.has(s),
       );
-      if (!originalLg) continue;
-
-      if (originalLg.compatibleLabs.length > 0 && lg.labs.length === 0) {
-        prunedKeys.push(lectureCrn);
-        continue;
-      }
+      const compatibleLabs = lg.compatibleLabs.filter(s => keptSections.has(s));
       if (
-        originalLg.compatibleDiscussions.length > 0 &&
-        lg.discussions.length === 0
+        (lg.compatibleDiscussions.length > 0 &&
+          compatibleDiscussions.length === 0) ||
+        (lg.compatibleLabs.length > 0 && compatibleLabs.length === 0)
       ) {
-        prunedKeys.push(lectureCrn);
+        return [];
       }
-    }
-
-    for (const key of prunedKeys) {
-      courseData.lectureGroups.delete(key);
-    }
-  }
-
-  const reconstructedCourses: Course[] = [];
-
-  for (const courseData of courseMap.values()) {
-    const originalCourse = courseData.course;
-    const hadLectures =
-      originalCourse.lectures && originalCourse.lectures.length > 0;
-    const hadStandaloneLabs =
-      originalCourse.standaloneLabs && originalCourse.standaloneLabs.length > 0;
-
-    const hasLectures = courseData.lectureGroups.size > 0;
-    const hasStandaloneLabs = courseData.standaloneLabs.length > 0;
-
-    // Skip course if all required component types were filtered out
-    if (hadLectures && !hasLectures && !hasStandaloneLabs) continue;
-    if (hadStandaloneLabs && !hasStandaloneLabs && !hasLectures) continue;
-
-    const lectures: LectureGroup[] = Array.from(
-      courseData.lectureGroups.values(),
-    ).map(lg => ({
-      section: lg.section,
-      compatibleDiscussions: lg.discussions,
-      compatibleLabs: lg.labs,
-    }));
+      return [{ section: lg.section, compatibleDiscussions, compatibleLabs }];
+    });
+    const standaloneLabs = (course.standaloneLabs ?? []).filter(s =>
+      labs.has(s),
+    );
+    if (lectures.length === 0 && standaloneLabs.length === 0) continue;
 
     const copy: Course = {
-      ...courseData.course,
+      ...course,
       lectures: lectures.length > 0 ? lectures : undefined,
-      standaloneLabs:
-        courseData.standaloneLabs.length > 0
-          ? courseData.standaloneLabs
-          : undefined,
+      standaloneLabs: standaloneLabs.length > 0 ? standaloneLabs : undefined,
     };
-    noteCourseCopy(copy, courseData.course);
-    reconstructedCourses.push(copy);
+    noteCourseCopy(copy, course);
+    courses.push(copy);
   }
-
-  return reconstructedCourses;
+  return courses;
 }
 
 /**
