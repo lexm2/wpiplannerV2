@@ -1,7 +1,6 @@
 import { ProfileStateManager } from '../core/state/ProfileStateManager';
 import { CourseDataService } from '../services/data/courseDataService';
 import { CourseSelectionService } from '../services/selection/CourseSelectionService';
-import { BitMaskEngine } from '../core/scheduling/BitMaskEngine';
 import { FilterService } from '../services/filtering/FilterService';
 import { ScheduleManagementService } from '../services/selection/ScheduleManagementService';
 import { YearScheduleSwitcher } from '../services/selection/YearScheduleSwitcher';
@@ -17,7 +16,6 @@ export interface ServiceContainer {
   profileStateManager: ProfileStateManager;
   courseDataService: CourseDataService;
   courseSelectionService: CourseSelectionService;
-  conflictDetector: BitMaskEngine;
   filterService: FilterService;
   scheduleManagementService: ScheduleManagementService;
   yearScheduleSwitcher: YearScheduleSwitcher;

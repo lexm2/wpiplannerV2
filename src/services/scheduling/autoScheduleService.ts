@@ -5,7 +5,6 @@ import { modalState } from '../../svelte/modals/modalState.svelte';
 import { openModal, showAppError } from '../ui/uiState.svelte';
 import type { SelectedCourse } from '../../types/schedule';
 import type { CourseSelectionService } from '../selection/CourseSelectionService';
-import type { FilterService } from '../filtering/FilterService';
 import type { CourseColorService } from './CourseColorService';
 import type {
   AutoScheduleOrchestrator,
@@ -28,28 +27,21 @@ import { hasPickedSections } from '../../utils/courseUtils';
  */
 class AutoScheduleService {
   private courseSelectionService: CourseSelectionService | null = null;
-  private filterService: FilterService | null = null;
   private colorService: CourseColorService | null = null;
   private orchestrator: AutoScheduleOrchestrator | null = null;
 
   init(
     courseSelectionService: CourseSelectionService,
-    filterService: FilterService,
     colorService: CourseColorService,
     orchestrator: AutoScheduleOrchestrator,
   ): void {
     this.courseSelectionService = courseSelectionService;
-    this.filterService = filterService;
     this.colorService = colorService;
     this.orchestrator = orchestrator;
   }
 
   openAutoSchedule(): void {
-    if (!this.filterService || !this.courseSelectionService) {
-      logger.error('[Auto-Schedule] Filter service not available');
-      showAppError('Filter service not available. Please try again.');
-      return;
-    }
+    if (!this.courseSelectionService) return;
 
     const selectedCourses = this.courseSelectionService.getSelectedCourses();
 
@@ -59,18 +51,11 @@ class AutoScheduleService {
       return;
     }
 
-    // Intro modal -> its onNext opens the filter modal with the term-filtered courses.
-    modalState.autoScheduleIntro = {
-      selectedCourses,
-      getColor: id => this.colorService?.getCourseColor(id) ?? '',
-      onNext: filtered => this.openScheduleFilterModal(filtered),
-    };
-    openModal('auto-schedule-intro');
+    this.openAutoScheduleIntro();
   }
 
   /** Open the declarative FilterModal (auto-schedule mode) for the given courses. */
   private openScheduleFilterModal(coursesToSchedule: SelectedCourse[]): void {
-    if (!this.filterService) return;
     modalState.filter = {
       mode: 'auto-schedule',
       coursesToSchedule,
@@ -102,6 +87,7 @@ class AutoScheduleService {
     });
   }
 
+  /** Intro modal -> its onNext opens the filter modal with the term-filtered courses. */
   openAutoScheduleIntro(): void {
     if (!this.courseSelectionService) return;
     const selectedCourses = this.courseSelectionService.getSelectedCourses();
@@ -114,7 +100,7 @@ class AutoScheduleService {
   }
 
   openAutoScheduleFilter(): void {
-    if (!this.filterService || !this.courseSelectionService) return;
+    if (!this.courseSelectionService) return;
     // Same FilterModal as openScheduleFilterModal, but skipping the intro, so
     // the intro's lock rule is applied here.
     this.openScheduleFilterModal(
@@ -197,7 +183,7 @@ function failureMessage(
     case 'nothing-to-schedule':
       return 'No courses are included in auto-scheduling: every course is locked to its current sections.\n\nRestart and click the courses you want rescheduled.';
     case 'no-candidates': {
-      const byEvents = outcome.blockedByEvents ?? [];
+      const byEvents = outcome.blockedByEvents;
       if (byEvents.length === outcome.courses.length) {
         return `Could not generate a schedule: every usable section of ${listCourses(byEvents)} meets during your calendar events.\n\nEdit your events under Calendar Events, or turn off "Keep classes clear of my calendar events" in Auto-Schedule settings.`;
       }

@@ -1,6 +1,5 @@
 import { CourseDataService } from '../services/data/courseDataService';
 import { CourseSelectionService } from '../services/selection/CourseSelectionService';
-import { BitMaskEngine } from '../core/scheduling/BitMaskEngine';
 import { FilterService } from '../services/filtering/FilterService';
 import { ScheduleManagementService } from '../services/selection/ScheduleManagementService';
 import { YearScheduleSwitcher } from '../services/selection/YearScheduleSwitcher';
@@ -18,7 +17,7 @@ import { AutoScheduleOrchestrator } from '../services/scheduling/AutoScheduleOrc
 import { DegreeImportService } from '../services/degree/degreeImportService';
 import { TransactionalStorageManager } from '../core/storage/TransactionalStorageManager';
 import { setCalendarSlotSource } from '../core/filtering/filters/ConflictFilter';
-import { calendarEventProvider } from '../services/scheduling/calendarEventProvider';
+import { calendarBlockedSlots } from '../services/scheduling/calendarEventProvider';
 import { componentWizardService } from '../services/scheduling/componentWizardService';
 import { localEventService } from '../services/scheduling/localEventService';
 import { sectionInfoService } from '../services/scheduling/sectionInfoService';
@@ -55,7 +54,6 @@ export class AppBootstrap {
     const courseSelectionService = new CourseSelectionService(
       profileStateManager,
     );
-    const conflictDetector = new BitMaskEngine();
 
     const filterService = new FilterService({
       getBookmarkedCourseIds: () =>
@@ -93,7 +91,6 @@ export class AppBootstrap {
       profileStateManager,
       courseDataService,
       courseSelectionService,
-      conflictDetector,
       filterService,
       scheduleManagementService,
       yearScheduleSwitcher,
@@ -128,7 +125,6 @@ export class AppBootstrap {
     sectionInfoService.init(courseSelectionService, colorService);
     autoScheduleService.init(
       courseSelectionService,
-      filterService,
       colorService,
       autoScheduleOrchestrator,
     );
@@ -206,21 +202,16 @@ export class AppBootstrap {
     services.profileStateManager.seedUndoBaseline();
   }
 
-  // Async app startup, run after the component shell is mounted. Wires the
-  // auto-scheduler's calendar provider first, so a failed load cannot skip
-  // it; then loads data + storage, applies the saved theme, and auto-starts
-  // the welcome tutorial on first visit. Views show loading states until
+  // Async app startup, run after the component shell is mounted. Registers
+  // the calendar slot source first, so a failed load cannot skip it; then
+  // loads data + storage, applies the saved theme, and auto-starts the
+  // welcome tutorial on first visit. Views show loading states until
   // appState.loadedDepartments populates (App.svelte's $effect drives the
   // sync).
   static async startApp(services: ServiceContainer): Promise<void> {
-    services.autoScheduleOrchestrator.setCalendarEventProvider(
-      calendarEventProvider,
-    );
     // Calendar-event filtering reads the events live, so adding or deleting
     // one re-filters the course list with no copy to go stale.
-    setCalendarSlotSource(() =>
-      calendarEventProvider.getAllLocalEventBlockedTimes(),
-    );
+    setCalendarSlotSource(calendarBlockedSlots);
 
     try {
       await AppBootstrap.initializeAsyncServices(services);

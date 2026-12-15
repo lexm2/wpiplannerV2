@@ -8,11 +8,6 @@ import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errorMessage';
 import type { YearScheduleSwitcher } from './YearScheduleSwitcher';
 
-export interface CourseSelectionOptions {
-  isRequired?: boolean;
-  validateBeforeAdd?: boolean;
-}
-
 export interface CourseSelectionResult {
   success: boolean;
   course?: SelectedCourse;
@@ -52,33 +47,26 @@ export class CourseSelectionService {
     return Promise.resolve(true);
   }
 
-  async selectCourse(
-    course: Course,
-    options: CourseSelectionOptions = {},
-  ): Promise<CourseSelectionResult> {
+  async selectCourse(course: Course): Promise<CourseSelectionResult> {
     await this.ensureInitialized();
-
-    const { isRequired = false, validateBeforeAdd = true } = options;
 
     try {
       let warnings: string[] | undefined;
 
-      if (validateBeforeAdd) {
-        const validation = this.dataValidator.validateCourse(course);
-        if (!validation.valid) {
-          return {
-            success: false,
-            error: `Invalid course: ${validation.errors.map(e => e.message).join(', ')}`,
-            warnings: validation.warnings.map(w => w.message),
-          };
-        }
-
-        if (validation.warnings.length > 0) {
-          warnings = validation.warnings.map(w => w.message);
-        }
+      const validation = this.dataValidator.validateCourse(course);
+      if (!validation.valid) {
+        return {
+          success: false,
+          error: `Invalid course: ${validation.errors.map(e => e.message).join(', ')}`,
+          warnings: validation.warnings.map(w => w.message),
+        };
       }
 
-      this.profileStateManager.selectCourse(course, isRequired, 'service');
+      if (validation.warnings.length > 0) {
+        warnings = validation.warnings.map(w => w.message);
+      }
+
+      this.profileStateManager.selectCourse(course, false, 'service');
 
       const selectedCourse = this.profileStateManager.getSelectedCourse(course);
 
@@ -121,10 +109,7 @@ export class CourseSelectionService {
     }
   }
 
-  async toggleCourseSelection(
-    course: Course,
-    options: CourseSelectionOptions = {},
-  ): Promise<CourseSelectionResult> {
+  async toggleCourseSelection(course: Course): Promise<CourseSelectionResult> {
     const isSelected = this.isCourseSelected(course);
 
     if (isSelected) {
@@ -136,7 +121,7 @@ export class CourseSelectionService {
       this.yearSwitcher.offerSwitch(course);
       return { success: false, error: 'Waiting for schedule switch' };
     }
-    return this.selectCourse(course, options);
+    return this.selectCourse(course);
   }
 
   async setSelectedSection(
@@ -319,20 +304,15 @@ export class CourseSelectionService {
   }
 
   setCourseColor(courseId: string, color: string): boolean {
-    if (!this.isInitialized) return false;
     this.profileStateManager.setCourseColor(courseId, color, 'service');
     return true;
   }
 
   isCourseSelected(course: Course): boolean {
-    if (!this.isInitialized) return false;
-
     return this.profileStateManager.getSelectedCourse(course) !== undefined;
   }
 
   getSelectedCourses(): SelectedCourse[] {
-    if (!this.isInitialized) return [];
-
     return this.profileStateManager.getSelectedCourses();
   }
 
