@@ -28,17 +28,13 @@ import type { ActiveFilter } from '../../types/filters';
 import type { PageId } from '../../types/uiState';
 import type { Course, SectionsByKind } from '../../types/types';
 import type {
+  Tutorial,
   TutorialModal,
   TutorialPicks,
   TutorialState,
 } from '../../types/tutorial';
 import { TUTORIALS } from './tutorials';
 import { courseListState } from '../../svelte/courseListState.svelte';
-
-interface TutorialEntry {
-  id: string;
-  label: string;
-}
 
 /** What a run takes over from the student, handed back when it ends. */
 interface HandBack {
@@ -49,16 +45,13 @@ interface HandBack {
 
 export interface TutorialSetup {
   service: TutorialService;
-  tutorials: TutorialEntry[];
+  tutorials: readonly Tutorial[];
   start: (id: string) => Promise<void>;
   onActiveScheduleChange: () => void;
 }
 
 export function setupTutorial(services: ServiceContainer): TutorialSetup {
-  const tutorialService = new TutorialService();
-  let filteringStarted = false;
-  let autoScheduleStarted = false;
-  let schedulesStarted = false;
+  const tutorialService = new TutorialService(TUTORIALS);
   let previousScheduleId: string | null = null;
   let tutorialScheduleId: string | null = null;
   let cleaningUp = false;
@@ -182,22 +175,13 @@ export function setupTutorial(services: ServiceContainer): TutorialSetup {
     if (cleaningUp || !tutorialScheduleId) return;
     if (appState.activeScheduleId !== tutorialScheduleId) {
       tutorialService.cancel();
-      cleaningUp = true;
       // They picked this schedule, so it's where they stay. Deleting the
       // tutorial's own is no pick: active only fell to the first one left.
       const stillThere = services.scheduleManagementService
         .getAllSchedules()
         .some(s => s.id === tutorialScheduleId);
       if (stillThere) previousScheduleId = null;
-      // cleanupTutorial has no internal try/catch and .finally rethrows, so a
-      // teardown failure would escape as an unhandled rejection.
-      cleanupTutorial(true)
-        .catch((error: unknown) => {
-          logger.error('Tutorial cleanup failed:', error);
-        })
-        .finally(() => {
-          cleaningUp = false;
-        });
+      endTutorials();
     }
   }
 
@@ -408,21 +392,7 @@ export function setupTutorial(services: ServiceContainer): TutorialSetup {
     }
   });
 
-  for (const tutorial of TUTORIALS) tutorialService.register(tutorial);
-  tutorialService.onComplete(() => {
-    if (!filteringStarted) {
-      filteringStarted = true;
-      tutorialService.start('filtering');
-    } else if (!autoScheduleStarted) {
-      autoScheduleStarted = true;
-      tutorialService.start('autoSchedule');
-    } else if (!schedulesStarted) {
-      schedulesStarted = true;
-      tutorialService.start('schedules');
-    } else {
-      endTutorials();
-    }
-  });
+  tutorialService.onComplete(endTutorials);
 
   // Skip tutorial: leave the tutorial system entirely, without chaining into
   // whichever tutorial would have come next.
@@ -440,13 +410,6 @@ export function setupTutorial(services: ServiceContainer): TutorialSetup {
     props: { tutorialService },
   });
 
-  const tutorials: TutorialEntry[] = [
-    { id: 'welcome', label: 'Getting Started' },
-    { id: 'filtering', label: 'Filtering Courses' },
-    { id: 'autoSchedule', label: 'Auto Schedule' },
-    { id: 'schedules', label: 'Managing Schedules' },
-  ];
-
   async function start(id: string) {
     // The first-visit tutorial can still be loading when the student picks one
     // from the list, and two setups at once would strand one's schedule.
@@ -459,14 +422,16 @@ export function setupTutorial(services: ServiceContainer): TutorialSetup {
         endTutorials();
         return;
       }
-      filteringStarted = id !== 'welcome';
-      autoScheduleStarted = id === 'autoSchedule' || id === 'schedules';
-      schedulesStarted = id === 'schedules';
       tutorialService.start(id);
     } finally {
       starting = false;
     }
   }
 
-  return { service: tutorialService, tutorials, start, onActiveScheduleChange };
+  return {
+    service: tutorialService,
+    tutorials: TUTORIALS,
+    start,
+    onActiveScheduleChange,
+  };
 }

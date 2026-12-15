@@ -96,9 +96,9 @@ export interface ResolvedStep {
 
 export interface Tutorial {
   id: string;
+  /** Shown in the Tutorials list. */
+  label: string;
   /** Where the app is when the tutorial begins; unnamed fields take defaults. */
   start: Partial<TutorialState>;
   steps: TutorialStep[];
-  /** Label for the "Next" button on the final step. Defaults to "Next Tutorial". */
-  lastStepLabel?: string;
 }

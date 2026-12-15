@@ -18,12 +18,6 @@ function boxArea(box: HTMLElement): Area {
   };
 }
 
-/**
- * Whether the student can actually get at a step's target: not hidden on another
- * page, parked off-canvas in a closed drawer, scrolled out of its container or
- * under another window. Under the tutorial box doesn't count, since the box moves
- * itself off the target.
- */
 /** What to click right now: the step's target, or what opens the way to it. */
 export function clickTarget(step: { selector: string; via?: string }): string {
   return step.via && !document.querySelector(step.selector)
@@ -31,6 +25,12 @@ export function clickTarget(step: { selector: string; via?: string }): string {
     : step.selector;
 }
 
+/**
+ * Whether the student can actually get at a step's target: not hidden on another
+ * page, parked off-canvas in a closed drawer, scrolled out of its container or
+ * under another window. Under the tutorial box doesn't count, since the box moves
+ * itself off the target.
+ */
 export function targetOnScreen(selector: string): boolean {
   const el = document.querySelector(selector);
   if (!el) return false;
@@ -45,6 +45,18 @@ export function targetOnScreen(selector: string): boolean {
     el.contains(at) ||
     !!at.closest('label')?.contains(el) ||
     !!at.closest('[data-tutorial-box]')
+  );
+}
+
+/** Whether everything a step needs (what to click, or what opens the way to it, and what it describes) is within the student's reach. */
+export function stepOnScreen(step: {
+  selector: string;
+  via?: string;
+  about?: string;
+}): boolean {
+  return (
+    targetOnScreen(clickTarget(step)) &&
+    (!step.about || targetOnScreen(step.about))
   );
 }
 
