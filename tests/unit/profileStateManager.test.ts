@@ -121,19 +121,4 @@ describe('ProfileStateManager save', () => {
     await settled(psm);
     expect(writes).toEqual([b.id]);
   });
-
-  it('writes the active schedule after markActiveScheduleChanged()', async () => {
-    const { storage, writes } = fakeStorage();
-    const psm = makePsm(storage);
-    const a = psm.createSchedule('A');
-    psm.createSchedule('B');
-    psm.setActiveSchedule(a.id);
-    await settled(psm);
-    writes.length = 0;
-
-    psm.markActiveScheduleChanged();
-    psm.save();
-    await settled(psm);
-    expect(writes).toEqual([a.id]);
-  });
 });

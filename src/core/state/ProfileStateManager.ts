@@ -748,20 +748,6 @@ export class ProfileStateManager {
     return this.undoRedoManager.canUndo();
   }
 
-  /**
-   * Make the next save write the active schedule. save() skips a schedule
-   * whose object is unchanged, so a caller that edited its courses in place
-   * calls this first.
-   */
-  markActiveScheduleChanged(): void {
-    const active = this.state.schedules.find(
-      s => s.id === this.state.activeScheduleId,
-    );
-    if (!active) return;
-    this.savedSchedules.delete(active.id);
-    this.undoRedoManager.forget(active);
-  }
-
   save(skipSnapshot = false): void {
     if (this.discardingState) return;
     if (!this.isRestoringState && !skipSnapshot) {
@@ -1005,23 +991,6 @@ export class ProfileStateManager {
       schedules: state.schedules.map(s => s.toSchedule()),
       skipped: state.skippedCourseIds,
       activeIndex: state.getActiveScheduleIndex(),
-    };
-  }
-
-  isHealthy(): { healthy: boolean; issues: string[] } {
-    const storageHealth = this.storageManager.isHealthy();
-    const issues = [...storageHealth.issues];
-
-    if (
-      this.state.activeScheduleId &&
-      !this.state.schedules.find(s => s.id === this.state.activeScheduleId)
-    ) {
-      issues.push('Active schedule ID references non-existent schedule');
-    }
-
-    return {
-      healthy: issues.length === 0,
-      issues,
     };
   }
 

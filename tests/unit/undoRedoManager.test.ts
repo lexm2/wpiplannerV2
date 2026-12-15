@@ -94,19 +94,4 @@ describe('UndoRedoManager', () => {
     expect(back.schedules[1]).not.toBe(after[1]);
     expect(back.schedules[1].name).toBe('b');
   });
-
-  it('re-serializes a schedule after forget()', () => {
-    const m = new UndoRedoManager();
-    const map = schedules('a');
-    m.captureSnapshot('a', map, bookmarks);
-    const a = map[0];
-    a.name = 'edited in place';
-    // Same object: its cached JSON still says the old name.
-    m.captureSnapshot('a', map, bookmarks);
-    expect(m.canUndo()).toBe(false);
-
-    m.forget(a);
-    m.captureSnapshot('a', map, bookmarks);
-    expect(m.canUndo()).toBe(true);
-  });
 });

@@ -40,11 +40,6 @@ export class UndoRedoManager {
     return json;
   }
 
-  /** For a schedule whose courses were edited in place, so its cached JSON is stale. */
-  forget(schedule: Schedule): void {
-    this.serialized.delete(schedule);
-  }
-
   private static sameEntry(a: HistoryEntry, b: HistoryEntry): boolean {
     return (
       a.activeScheduleId === b.activeScheduleId &&

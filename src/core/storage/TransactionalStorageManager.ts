@@ -453,26 +453,4 @@ export class TransactionalStorageManager {
       };
     }
   }
-
-  isHealthy(): { healthy: boolean; issues: string[] } {
-    const issues: string[] = [];
-
-    try {
-      const testKey = 'wpi-health-check';
-      localStorage.setItem(testKey, 'test');
-      localStorage.removeItem(testKey);
-    } catch (error) {
-      issues.push(`localStorage unavailable: ${errorMessage(error)}`);
-    }
-
-    const integrityCheck = this.verifyDataIntegrity();
-    if (!integrityCheck.valid) {
-      issues.push(`Data integrity issue: ${integrityCheck.error}`);
-    }
-
-    return {
-      healthy: issues.length === 0,
-      issues,
-    };
-  }
 }
