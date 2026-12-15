@@ -155,6 +155,11 @@
   flex-shrink: 0;
 }
 
+.theme-selector {
+  position: relative;
+  display: inline-block;
+}
+
 #schedule-picker-btn {
   display: flex;
   align-items: center;
