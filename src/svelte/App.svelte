@@ -302,7 +302,7 @@
         id="course-description"
         bind:this={descriptionEl}
       >
-        <CourseDescription courseDataService={services.courseDataService} />
+        <CourseDescription />
       </div>
     </section>
   </SidePanel>

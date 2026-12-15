@@ -73,7 +73,6 @@ class ComponentWizardService {
     wizardState.open(
       {
         course: freshCourse,
-        courseDataService: this.courseDataService,
         filterService: this.filterService,
         existingSelections,
         // onComplete returns void; onWizardComplete handles its own errors.
@@ -171,11 +170,8 @@ class ComponentWizardService {
     isIncomplete: boolean;
     message: string;
   } {
-    if (!this.courseDataService) return { isIncomplete: false, message: '' };
-
     const steps = determineAvailableSteps(
       selectedCourse.course,
-      this.courseDataService,
       selectedCourse.selected.lecture ?? null,
     );
 

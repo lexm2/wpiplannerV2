@@ -36,7 +36,7 @@
   // launch, so this is stable for the component's lifetime and survives the close
   // fade-out (when the store nulls config).
   const cfg = wizardState.config!;
-  const { course, courseDataService, filterService } = cfg;
+  const { course, filterService } = cfg;
 
   const STEP_LABELS: Record<ComponentKind, string> = {
     lecture: 'Lecture',
@@ -54,23 +54,13 @@
 
   // Recomputes when the chosen lecture changes (drives breadcrumbs + navigation).
   const availableSteps = $derived(
-    determineAvailableSteps(
-      course,
-      courseDataService,
-      selections.lecture ?? null,
-    ),
+    determineAvailableSteps(course, selections.lecture ?? null),
   );
 
   // Reads filterService.getActiveFilters() transitively, so it re-runs live when
   // filters change.
   const optionInfo = $derived(
-    getOptionsWithFilterInfo(
-      course,
-      courseDataService,
-      filterService,
-      currentStep,
-      selections,
-    ),
+    getOptionsWithFilterInfo(course, filterService, currentStep, selections),
   );
   const hiddenCount = $derived(
     optionInfo.totalBeforeFilter - optionInfo.filtered.length,

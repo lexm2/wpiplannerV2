@@ -2,10 +2,9 @@
  * Reactive home of the component-selection wizard - the single source of truth
  * for the wizard's open/step/selection state.
  *
- * `componentWizardService` owns the services and opens the wizard by calling
- * `open()` with a per-launch config (course, services, callbacks). The config
- * carries the services so the app's "services are injected, never imported" rule
- * still holds - this store just holds whatever the service hands it.
+ * `componentWizardService` opens the wizard by calling `open()` with a
+ * per-launch config (the course, its filter service and any existing picks);
+ * this store just holds whatever the service hands it.
  *
  * `ComponentSelectionWizard.svelte` reads this store and derives everything else;
  * `currentStep`/`selections` live here (not in the component) so external callers
@@ -20,13 +19,11 @@ import {
 } from '../types/types';
 import type { SelectedCourse } from '../types/schedule';
 
-import type { CourseDataService } from '../services/data/courseDataService';
 import type { FilterService } from '../services/filtering/FilterService';
 import { determineAvailableSteps } from './wizardLogic';
 
 interface WizardConfig {
   course: Course;
-  courseDataService: CourseDataService;
   filterService: FilterService | null;
   existingSelections?: SelectedCourse;
   onComplete: (selections: SectionsByKind) => void;
@@ -62,7 +59,6 @@ class WizardState {
 
     const steps = determineAvailableSteps(
       config.course,
-      config.courseDataService,
       this.selections.lecture ?? null,
     );
     const start =
