@@ -45,7 +45,6 @@ export class TutorialService {
   private svgOverlay: SVGSVGElement | null = null;
   private arrowOverlay: HTMLElement | null = null;
   private intersectionObserver: IntersectionObserver | null = null;
-  private positionFrame: number | null = null;
   private actionCleanup: (() => void) | null = null;
   private highlightObserver: MutationObserver | null = null;
   private aboutObserver: MutationObserver | null = null;
@@ -390,15 +389,6 @@ export class TutorialService {
   }
 
   private attachSvgOverlay(el: Element, scrollArrow: boolean): void {
-    this.svgOverlay?.remove();
-    this.arrowOverlay?.remove();
-    this.intersectionObserver?.disconnect();
-    this.resizeObserver?.disconnect();
-    if (this.positionFrame !== null) {
-      cancelAnimationFrame(this.positionFrame);
-      this.positionFrame = null;
-    }
-
     // The highlight is always a child of its target, so it moves and resizes
     // with it; every target is a control or a container, never a void element.
     const htmlEl = el as HTMLElement;
@@ -522,10 +512,6 @@ export class TutorialService {
     this.intersectionObserver = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    if (this.positionFrame !== null) {
-      cancelAnimationFrame(this.positionFrame);
-      this.positionFrame = null;
-    }
     if (this.svgContainer) {
       this.svgContainer.style.position = this.originalPosition ?? '';
       this.svgContainer = null;

@@ -224,7 +224,6 @@
   }
 
   function onNext(): void {
-    tutorialService.disarmCurrentListener();
     tutorialService.nextStep();
   }
 
