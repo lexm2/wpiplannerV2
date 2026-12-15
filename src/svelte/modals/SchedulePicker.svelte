@@ -136,17 +136,9 @@
     // A paste can bring line breaks along.
     const newName = editValue.replace(/\s+/g, ' ').trim();
     if (newName && newName !== schedule.name) {
-      try {
-        const result = await scheduleManagementService.renameSchedule(
-          schedule.id,
-          newName,
-        );
-        if (!result.success)
-          showAppError(`Rename failed: ${result.error || 'Unknown error'}`);
-      } catch (error) {
-        logger.error('Failed to rename schedule:', error);
-        showAppError('Failed to rename schedule. Please try again.');
-      }
+      await attempt('rename', () =>
+        scheduleManagementService.renameSchedule(schedule.id, newName),
+      );
     }
     editingId = null;
   }
@@ -181,16 +173,9 @@
     const source = copySource;
     copySourceId = null;
     if (!source) return;
-    try {
-      const result = await scheduleManagementService.copyScheduleInto(
-        source.id,
-        targetId,
-      );
-      if (!result.success) showAppError(`Copy failed: ${result.error}`);
-    } catch (error) {
-      logger.error('Failed to copy schedule:', error);
-      showAppError('Failed to copy schedule. Please try again.');
-    }
+    await attempt('copy', () =>
+      scheduleManagementService.copyScheduleInto(source.id, targetId),
+    );
   }
 
   function onNameClick(schedule: Schedule): void {
@@ -222,6 +207,23 @@
   //
   // The service methods report failure by returning {success:false, error}
   // rather than throwing, so the result needs checking as well as the catch.
+  async function attempt(
+    verb: string,
+    op: () => Promise<{ success: boolean; error?: string }>,
+  ): Promise<void> {
+    try {
+      const result = await op();
+      if (!result.success) {
+        showAppError(
+          `${verb[0].toUpperCase()}${verb.slice(1)} failed: ${result.error || 'Unknown error'}`,
+        );
+      }
+    } catch (error) {
+      logger.error(`Failed to ${verb} schedule:`, error);
+      showAppError(`Failed to ${verb} schedule. Please try again.`);
+    }
+  }
+
   async function switchToSchedule(scheduleId: string): Promise<void> {
     try {
       const result =
@@ -236,67 +238,35 @@
     }
   }
 
-  async function handleAction(
-    action: string,
-    schedule: Schedule,
-  ): Promise<void> {
+  async function menuAction(verb: string, run: () => unknown): Promise<void> {
     // The menu item is about to hide; the button that opened it keeps the
     // keyboard's place (rename moves on to its field).
     if (openMenuId) menuTrigger?.focus();
     closeMenus();
     try {
-      switch (action) {
-        case 'rename':
-          await startEdit(schedule);
-          break;
-        case 'duplicate':
-          await duplicateSchedule(schedule);
-          break;
-        case 'copy-into':
-          await startCopy(schedule);
-          break;
-        case 'export':
-          await exportSchedule(schedule.id);
-          break;
-        case 'export-ics':
-          await exportScheduleICS(schedule.id);
-          break;
-        case 'import':
-          importSchedule(schedule.id);
-          break;
-        case 'delete':
-          deleteSchedule(schedule);
-          break;
-      }
+      await run();
     } catch (error) {
-      logger.error(`Failed to ${action} schedule:`, error);
-      showAppError(`Failed to ${action} schedule. Please try again.`);
+      logger.error(`Failed to ${verb} schedule:`, error);
+      showAppError(`Failed to ${verb} schedule. Please try again.`);
     }
   }
 
   async function duplicateSchedule(schedule: Schedule): Promise<void> {
-    const result = await scheduleManagementService.duplicateSchedule(
-      schedule.id,
-      `${schedule.name} (Copy)`,
+    await attempt('duplicate', () =>
+      scheduleManagementService.duplicateSchedule(
+        schedule.id,
+        `${schedule.name} (Copy)`,
+      ),
     );
-    if (!result.success)
-      showAppError(`Duplicate failed: ${result.error || 'Unknown error'}`);
   }
 
   // showConfirm fires onConfirm later, from the modal, by which point
-  // handleAction's try/catch is off the stack -- so each confirm handler has to
-  // surface its own failure.
+  // menuAction's try/catch is off the stack, so each confirm handler surfaces
+  // its own failure (attempt does).
   async function confirmDelete(schedule: Schedule): Promise<void> {
-    try {
-      const result = await scheduleManagementService.deleteSchedule(
-        schedule.id,
-      );
-      if (!result.success)
-        showAppError(`Delete failed: ${result.error || 'Unknown error'}`);
-    } catch (error) {
-      logger.error('Failed to delete schedule:', error);
-      showAppError('Failed to delete schedule. Please try again.');
-    }
+    await attempt('delete', () =>
+      scheduleManagementService.deleteSchedule(schedule.id),
+    );
   }
 
   function deleteSchedule(schedule: Schedule): void {
@@ -313,14 +283,9 @@
 
   async function confirmCreate(name?: string): Promise<void> {
     if (!name) return;
-    try {
-      const result = await scheduleManagementService.createNewSchedule(name);
-      if (!result.success)
-        showAppError(`Create failed: ${result.error || 'Unknown error'}`);
-    } catch (error) {
-      logger.error('Failed to create schedule:', error);
-      showAppError('Failed to create schedule. Please try again.');
-    }
+    await attempt('create', () =>
+      scheduleManagementService.createNewSchedule(name),
+    );
   }
 
   function createNewSchedule(): void {
@@ -532,14 +497,17 @@
                 <button
                   class="btn-link inline-action-btn"
                   aria-label="Rename {schedule.name}"
-                  onclick={() => void handleAction('rename', schedule)}
+                  onclick={() =>
+                    void menuAction('rename', () => startEdit(schedule))}
                   >Rename</button
                 >
                 <button
                   class="btn-link inline-action-btn"
                   aria-label="Duplicate {schedule.name}"
-                  onclick={() => void handleAction('duplicate', schedule)}
-                  >Duplicate</button
+                  onclick={() =>
+                    void menuAction('duplicate', () =>
+                      duplicateSchedule(schedule),
+                    )}>Duplicate</button
                 >
                 <button
                   class="btn-link {styles['menuBtn']}"
@@ -574,46 +542,55 @@
               <button
                 class="{styles['menuAction']} {styles['inlineAbove']}"
                 role="menuitem"
-                onclick={() => void handleAction('rename', schedule)}
+                onclick={() =>
+                  void menuAction('rename', () => startEdit(schedule))}
                 >Rename</button
               >
               <button
                 class="{styles['menuAction']} {styles['inlineAbove']}"
                 role="menuitem"
-                onclick={() => void handleAction('duplicate', schedule)}
-                >Duplicate</button
+                onclick={() =>
+                  void menuAction('duplicate', () =>
+                    duplicateSchedule(schedule),
+                  )}>Duplicate</button
               >
               {#if schedules.length > 1}
                 <button
                   class={styles['menuAction']}
                   role="menuitem"
-                  onclick={() => void handleAction('copy-into', schedule)}
+                  onclick={() =>
+                    void menuAction('copy-into', () => startCopy(schedule))}
                   >Copy Into</button
                 >
               {/if}
               <button
                 class={styles['menuAction']}
                 role="menuitem"
-                onclick={() => void handleAction('export', schedule)}
+                onclick={() =>
+                  void menuAction('export', () => exportSchedule(schedule.id))}
                 >Export</button
               >
               <button
                 class={styles['menuAction']}
                 role="menuitem"
-                onclick={() => void handleAction('export-ics', schedule)}
-                >Export ICS</button
+                onclick={() =>
+                  void menuAction('export-ics', () =>
+                    exportScheduleICS(schedule.id),
+                  )}>Export ICS</button
               >
               <button
                 class={styles['menuAction']}
                 role="menuitem"
-                onclick={() => void handleAction('import', schedule)}
+                onclick={() =>
+                  void menuAction('import', () => importSchedule(schedule.id))}
                 >Import</button
               >
               {#if schedules.length > 1}
                 <button
                   class="{styles['menuAction']} {styles['danger']}"
                   role="menuitem"
-                  onclick={() => void handleAction('delete', schedule)}
+                  onclick={() =>
+                    void menuAction('delete', () => deleteSchedule(schedule))}
                   >Delete</button
                 >
               {/if}
