@@ -4,10 +4,7 @@
   import { degreeState } from '../degree/degreeState.svelte';
   import { degreeSheetService } from '../../services/degree/degreeSheetService';
   import { degreePlanService } from '../../services/degree/degreePlanService';
-  import {
-    bestEmptySlot,
-    hasFittingEmptySlot,
-  } from '../../services/degree/sheet/sectionSlots';
+  import { sectionChoices } from '../../services/degree/sheet/sectionSlots';
   import { entryControl, refocusAfter } from '../degree/focusHelpers';
 
   /**
@@ -29,27 +26,17 @@
     entryKey ? degreeState.pins[entryKey] !== undefined : false,
   );
 
-  const sections = $derived.by(() => {
-    const sheet = degreeState.activeSheet;
-    const fill = degreeState.fill;
-    const refs = degreeState.slotRefs;
-    if (!sheet || !fill || !refs || !entry) return [];
-    return sheet.sections.flatMap(section => {
-      const slots = refs.get(section.id);
-      if (!slots?.length) return [];
-      const current = slotKey !== null && slots.some(r => r.key === slotKey);
-      const open = bestEmptySlot(slots, fill.placed, entry) !== null;
-      return [
-        {
-          section,
-          progress: fill.progress[section.id],
-          current,
-          full: !open,
-          fits: open && hasFittingEmptySlot(slots, fill.placed, entry),
-        },
-      ];
-    });
-  });
+  const sections = $derived(
+    degreeState.activeSheet && degreeState.fill && degreeState.slotRefs && entry
+      ? sectionChoices(
+          degreeState.activeSheet,
+          degreeState.fill,
+          degreeState.slotRefs,
+          entry,
+          slotKey,
+        )
+      : [],
+  );
 
   /**
    * The sheet was opened from the course's own row, which moves or goes away

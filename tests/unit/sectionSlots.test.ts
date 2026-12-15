@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   bestEmptySlot,
-  hasFittingEmptySlot,
+  sectionChoices,
   slotsBySection,
 } from '../../src/services/degree/sheet/sectionSlots';
 import type { SheetSlotRef } from '../../src/services/degree/sheet/sheetAccepts';
@@ -75,17 +75,34 @@ describe('bestEmptySlot', () => {
   });
 });
 
-describe('hasFittingEmptySlot', () => {
-  it('is true only while an empty slot fits by rule', () => {
-    expect(hasFittingEmptySlot(slots, taken(), { codes: ['CS 3013'] })).toBe(
-      true,
-    );
-    expect(hasFittingEmptySlot(slots, taken(), { codes: ['PH 1110'] })).toBe(
-      false,
-    );
-    expect(
-      hasFittingEmptySlot(slots, taken('2', '3'), { codes: ['CS 3013'] }),
-    ).toBe(false);
+describe('sectionChoices', () => {
+  const choices = (
+    placed: SheetFill['placed'],
+    codes: string[],
+    slotKey: string | null = null,
+  ) =>
+    sectionChoices(
+      sheet,
+      { placed, rail: [], progress: {} },
+      slotsBySection(sheet),
+      { codes },
+      slotKey,
+    )[0];
+
+  it('fits only while an empty slot fits by rule', () => {
+    expect(choices(taken(), ['CS 3013']).fits).toBe(true);
+    expect(choices(taken(), ['PH 1110']).fits).toBe(false);
+    expect(choices(taken('2', '3'), ['CS 3013']).fits).toBe(false);
+  });
+
+  it('is full when every slot is taken', () => {
+    expect(choices(taken(), ['CS 3013']).full).toBe(false);
+    expect(choices(taken('1', '2', '3', '4'), ['CS 3013']).full).toBe(true);
+  });
+
+  it('marks the section holding the course as current', () => {
+    expect(choices(taken('1'), ['CS 3013'], '1').current).toBe(true);
+    expect(choices(taken('1'), ['CS 3013']).current).toBe(false);
   });
 });
 

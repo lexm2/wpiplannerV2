@@ -1,10 +1,7 @@
 <script lang="ts">
   import { degreeState, openMoveSheet } from './degreeState.svelte';
   import { degreeSheetService } from '../../services/degree/degreeSheetService';
-  import {
-    bestEmptySlot,
-    hasFittingEmptySlot,
-  } from '../../services/degree/sheet/sectionSlots';
+  import { sectionChoices } from '../../services/degree/sheet/sectionSlots';
   import { placesBySheet } from '../phoneLayout.svelte';
   import { scaleFade } from '../transitions';
   import { clickOutside } from '../clickOutside';
@@ -37,38 +34,20 @@
   const entry = $derived(degreeState.entryByKey.get(entryKey));
   const sheet = $derived(degreeState.activeSheet);
   const slotKey = $derived(degreeSheetService.slotOf(entryKey));
-  const here = $derived(
-    slotKey ? degreeState.fill?.placed[slotKey]?.entry.key === entryKey : false,
-  );
-  const placedIn = $derived.by(() => {
-    if (!slotKey || !degreeState.slotRefs) return null;
-    for (const [id, refs] of degreeState.slotRefs)
-      if (refs.some(r => r.key === slotKey)) return id;
-    return null;
-  });
   const pinned = $derived(degreeState.pins[entryKey] !== undefined);
 
   /** The sections a course can go in, with room and fit worked out once. */
-  const sections = $derived.by(() => {
-    const fill = degreeState.fill;
-    const refs = degreeState.slotRefs;
-    if (!sheet || !fill || !refs || !entry) return [];
-    return sheet.sections.flatMap(section => {
-      const slots = refs.get(section.id);
-      if (!slots?.length) return [];
-      const p = fill.progress[section.id];
-      const open = bestEmptySlot(slots, fill.placed, entry) !== null;
-      return [
-        {
-          section,
-          progress: p,
-          full: !open,
-          fits: open && hasFittingEmptySlot(slots, fill.placed, entry),
-          current: placedIn === section.id,
-        },
-      ];
-    });
-  });
+  const sections = $derived(
+    sheet && degreeState.fill && degreeState.slotRefs && entry
+      ? sectionChoices(
+          sheet,
+          degreeState.fill,
+          degreeState.slotRefs,
+          entry,
+          slotKey,
+        )
+      : [],
+  );
 
   /** The popup's tallest (its max-height), plus the gap to the trigger. */
   const POPUP_ROOM = 15 * 16 + 8;
@@ -191,10 +170,10 @@
       {:else}
         <p class="assign-menu-empty">No sections to place in.</p>
       {/each}
-      {#if here || (pinned && entry?.source !== 'schedule')}
+      {#if slotKey !== null || (pinned && entry?.source !== 'schedule')}
         <div class="assign-menu-rule" role="separator"></div>
       {/if}
-      {#if here}
+      {#if slotKey !== null}
         <button
           type="button"
           class="assign-menu-item"

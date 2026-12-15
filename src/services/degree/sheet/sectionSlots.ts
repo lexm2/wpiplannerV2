@@ -2,7 +2,7 @@
  * Slots grouped by section, and which empty slot of a section a course should
  * take when it is placed by section (the Assign menu and the Move sheet).
  */
-import type { TrackingSheet } from '../../../types/trackingSheet';
+import type { SheetSection, TrackingSheet } from '../../../types/trackingSheet';
 import {
   compareSlotFit,
   effectiveAccepts,
@@ -49,15 +49,40 @@ export function bestEmptySlot(
   return best?.ref ?? null;
 }
 
-/** Whether a section has an empty slot the course fits by a rule. */
-export function hasFittingEmptySlot(
-  slots: readonly SheetSlotRef[],
-  placed: SheetFill['placed'],
+export interface SectionChoice {
+  section: SheetSection;
+  progress: SheetFill['progress'][string] | undefined;
+  current: boolean;
+  full: boolean;
+  fits: boolean;
+}
+
+/**
+ * The sections a course can be placed in by section (the Place menu and the
+ * Move sheet), each with whether it has room and a slot the course fits.
+ */
+export function sectionChoices(
+  sheet: TrackingSheet,
+  fill: SheetFill,
+  slotRefs: SheetSlotRefs,
   entry: Pick<SheetEntry, 'codes'>,
-): boolean {
-  return slots.some(
-    ref =>
-      !placed[ref.key] &&
-      fitTier(entry.codes, effectiveAccepts(ref.section, ref.slot)) !== null,
-  );
+  slotKey: string | null,
+): SectionChoice[] {
+  return sheet.sections.flatMap(section => {
+    const slots = slotRefs.get(section.id);
+    if (!slots?.length) return [];
+    const best = bestEmptySlot(slots, fill.placed, entry);
+    return [
+      {
+        section,
+        progress: fill.progress[section.id],
+        current: slotKey !== null && slots.some(r => r.key === slotKey),
+        full: best === null,
+        fits:
+          best !== null &&
+          fitTier(entry.codes, effectiveAccepts(best.section, best.slot)) !==
+            null,
+      },
+    ];
+  });
 }
