@@ -155,23 +155,6 @@
   flex-shrink: 0;
 }
 
-.header-controls .btn {
-  color: var(--color-primary);
-}
-
-.header-controls .btn:hover {
-  color: var(--color-text-inverse);
-}
-
-.header-controls .btn svg {
-  stroke: currentColor;
-  fill: none;
-}
-
-.header-controls .btn:hover svg {
-  stroke: var(--color-text-inverse);
-}
-
 #schedule-picker-btn {
   display: flex;
   align-items: center;
@@ -265,8 +248,7 @@
   display: block;
   width: 20px;
   height: 20px;
-  stroke: var(--color-primary) !important;
-  fill: var(--color-primary);
+  stroke: var(--color-primary);
 }
 
 /* While its menu is open, the gear reads as pressed. */
@@ -502,8 +484,7 @@
   }
 
   .app-header .settings-menu-btn svg {
-    stroke: var(--color-text) !important;
-    fill: none;
+    stroke: var(--color-text);
   }
 
   .app-header .settings-menu-btn svg,

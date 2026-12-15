@@ -126,7 +126,7 @@
   }
 
   .theme-wpi-classic .app-header .settings-menu-btn svg {
-    stroke: var(--color-text-inverse) !important;
+    stroke: var(--color-text-inverse);
   }
 
   .theme-wpi-classic .app-header .settings-menu-btn.open {
