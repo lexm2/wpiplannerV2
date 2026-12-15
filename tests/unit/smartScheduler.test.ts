@@ -292,6 +292,43 @@ describe('SmartScheduler.buildCandidateData locked courses', () => {
   });
 });
 
+describe('SmartScheduler.buildCandidateData with mixed lectures', () => {
+  function mixedCourse() {
+    const l1 = section(AcademicTerm.A, [M], '10:00', '10:50', 'A01');
+    const l2 = section(AcademicTerm.A, [T], '10:00', '10:50', 'A02');
+    const disc = section(AcademicTerm.A, [W], '10:00', '10:50', 'AD01');
+    const interest = {
+      ...section(AcademicTerm.A, [], '12:00', '12:00', 'A03'),
+      isInterestList: true,
+      periods: [{ ...period([], '12:00', '12:00'), isAsync: true } as Period],
+    };
+    const c = course('BB2920', [l1, l2, interest]);
+    c.lectures![1].compatibleDiscussions = [disc];
+    return { c, l1, l2, disc, interest };
+  }
+
+  function build(c: Course) {
+    const result = new SmartScheduler(filterServiceWith()).buildCandidateData(
+      [picked(c, null)],
+      DEFAULTS,
+    );
+    if (!result.ok) throw new Error('expected candidates');
+    return result.input.candidatesPerCourse[0];
+  }
+
+  it('offers a lecture without discussions beside one that has them', () => {
+    const { c, l1, l2, disc } = mixedCourse();
+    const combos = build(c).map(x => x.combination);
+    expect(combos).toContainEqual({ lecture: l1 });
+    expect(combos).toContainEqual({ lecture: l2, discussion: disc });
+  });
+
+  it('never offers an interest-list lecture', () => {
+    const { c, interest } = mixedCourse();
+    expect(build(c).some(x => x.combination.lecture === interest)).toBe(false);
+  });
+});
+
 describe('SmartScheduler.buildCandidateData with "avoid conflicts" on', () => {
   it("never blocks a course with its own current sections from the filter's snapshot", () => {
     // The filter was switched on after a generation, so its snapshot holds
