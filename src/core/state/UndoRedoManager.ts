@@ -1,12 +1,12 @@
 import { setReplacer, setReviver } from '../../utils/jsonSerializer';
-import type { Schedule, SchedulePreferences } from '../../types/schedule';
+import type { Schedule } from '../../types/schedule';
 import { appState } from './appState.svelte';
 
 export interface StateSnapshot {
   timestamp: number;
   activeScheduleId: string | null;
   schedules: Map<string, Schedule>;
-  preferences: SchedulePreferences;
+  bookmarks: string[];
   /** Whatever the registered slice captured alongside the schedules. */
   extra?: unknown;
 }
@@ -16,7 +16,7 @@ interface HistoryEntry {
   activeScheduleId: string | null;
   /** One serialized schedule per id, shared with every entry that holds it unchanged. */
   schedules: Array<[string, string]>;
-  /** Preferences and the undo slice's capture, serialized together. */
+  /** Bookmarks and the undo slice's capture, serialized together. */
   rest: string;
 }
 
@@ -60,7 +60,7 @@ export class UndoRedoManager {
   captureSnapshot(
     activeScheduleId: string | null,
     schedules: Map<string, Schedule>,
-    preferences: SchedulePreferences,
+    bookmarks: readonly string[],
     extra?: unknown,
   ): void {
     const entry: HistoryEntry = {
@@ -70,7 +70,7 @@ export class UndoRedoManager {
         id,
         this.serializeSchedule(schedule),
       ]),
-      rest: JSON.stringify([preferences, extra], setReplacer),
+      rest: JSON.stringify([bookmarks, extra], setReplacer),
     };
     // One action can reach save() more than once (a no-op edit, or several
     // steps that each save). An unchanged state is not a new step, and must
@@ -102,12 +102,12 @@ export class UndoRedoManager {
   captureBaseline(
     activeScheduleId: string | null,
     schedules: Map<string, Schedule>,
-    preferences: SchedulePreferences,
+    bookmarks: readonly string[],
     extra?: unknown,
   ): void {
     this.history = [];
     this.currentIndex = -1;
-    this.captureSnapshot(activeScheduleId, schedules, preferences, extra);
+    this.captureSnapshot(activeScheduleId, schedules, bookmarks, extra);
   }
 
   /**
@@ -154,8 +154,8 @@ export class UndoRedoManager {
   ): StateSnapshot {
     const entry = this.history[index];
     const live = new Map(present.map(schedule => [schedule.id, schedule]));
-    const [preferences, extra] = JSON.parse(entry.rest, setReviver) as [
-      SchedulePreferences,
+    const [bookmarks, extra] = JSON.parse(entry.rest, setReviver) as [
+      string[],
       unknown,
     ];
     return {
@@ -171,7 +171,7 @@ export class UndoRedoManager {
           return [id, schedule];
         }),
       ),
-      preferences,
+      bookmarks,
       extra,
     };
   }

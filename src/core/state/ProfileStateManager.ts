@@ -28,7 +28,7 @@ import { logger } from '../../utils/logger';
 import { deepClone, setReplacer } from '../../utils/jsonSerializer';
 import { errorMessage } from '../../utils/errorMessage';
 import { ExportDataSchema } from '../../types/export';
-import { UndoRedoManager } from './UndoRedoManager';
+import { UndoRedoManager, type StateSnapshot } from './UndoRedoManager';
 import { appState } from './appState.svelte';
 import { TermBoundsService } from '../../utils/termBounds';
 import { isYearPublished } from '../../utils/yearPublished';
@@ -760,16 +760,12 @@ export class ProfileStateManager {
     this.undoRedoManager.captureSnapshot(
       this.state.activeScheduleId,
       new Map(this.state.schedules.map(s => [s.id, s])),
-      this.state.preferences,
+      this.state.preferences.bookmarkedCourseIds ?? [],
       this.undoSlice?.capture(),
     );
   }
 
-  private restoreFromSnapshot(snapshot: {
-    activeScheduleId: string | null;
-    schedules: Map<string, Schedule>;
-    preferences: SchedulePreferences;
-  }): void {
+  private restoreFromSnapshot(snapshot: StateSnapshot): void {
     this.state.activeScheduleId = snapshot.activeScheduleId;
 
     // A schedule the snapshot shares with the present keeps its object (and
@@ -790,7 +786,10 @@ export class ProfileStateManager {
         selectedCourses: this.resolveCourseReferences(cloned.selectedCourses),
       };
     });
-    this.state.preferences = deepClone(snapshot.preferences);
+    this.state.preferences = {
+      ...this.state.preferences,
+      bookmarkedCourseIds: snapshot.bookmarks,
+    };
 
     if (this.state.activeScheduleId) {
       const activeSchedule = this.state.schedules.find(
@@ -818,7 +817,7 @@ export class ProfileStateManager {
     this.undoRedoManager.captureBaseline(
       this.state.activeScheduleId,
       new Map(this.state.schedules.map(s => [s.id, s])),
-      this.state.preferences,
+      this.state.preferences.bookmarkedCourseIds ?? [],
       this.undoSlice?.capture(),
     );
   }
@@ -852,7 +851,7 @@ export class ProfileStateManager {
       this.undoRedoManager.captureSnapshot(
         this.state.activeScheduleId,
         schedulesMap,
-        this.state.preferences,
+        this.state.preferences.bookmarkedCourseIds ?? [],
         this.undoSlice?.capture(),
       );
     }
