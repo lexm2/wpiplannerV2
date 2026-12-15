@@ -2,6 +2,7 @@
   import FilterSection from './FilterSection.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { Course } from '../../types/types';
+  import { getAllSections } from '../../utils/courseUtils';
   import type { AcademicTerm } from '../../types/schedule';
   import type { TermFilterCriteria } from '../../types/filters';
 
@@ -11,7 +12,13 @@
   }: { filterService: FilterService; allCourses: Course[] } = $props();
 
   const terms = $derived(
-    filterService.getFilterOptions('term', allCourses) as AcademicTerm[],
+    [
+      ...new Set(
+        allCourses.flatMap(c => getAllSections(c).map(s => s.computedTerm)),
+      ),
+    ]
+      .filter(t => !!t)
+      .sort(),
   );
 
   const activeTerms = $derived<AcademicTerm[]>(

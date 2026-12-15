@@ -11,7 +11,7 @@
     onFilter: () => void;
   } = $props();
 
-  // getFilterCount / hasFilter read the SvelteMap-backed FilterState (and
+  // getFilterCount / hasFilter read the FilterService's SvelteMap (and
   // appState.activeSchedule is a rune), so these $derived recompute on their
   // own - no dependency trick needed.
   const filterCount = $derived(

@@ -1,6 +1,6 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { Course } from '../../types/types';
 import { ActiveFilter, SearchTextFilterCriteria } from '../../types/filters';
-import { FilterState } from '../../core/filtering/FilterState';
 import {
   SectionBasedFilter,
   acceptsCriteria,
@@ -10,13 +10,11 @@ import {
 } from '../../core/filtering/SectionFilterPipeline';
 import { SearchTextFilter } from '../../core/filtering/filters/SearchTextFilter';
 import { FilterableSection } from '../../types/filterableUnit';
-import { getAllSections } from '../../utils/courseUtils';
-import type { FilterOption } from '../../types/common';
 import { logger } from '../../utils/logger';
 import { countActiveFilters } from './advancedFilterCount';
 
 export class FilterService {
-  private filterState = new FilterState();
+  private active = new SvelteMap<string, ActiveFilter>();
   private registeredFilters: Map<string, SectionBasedFilter> = new Map();
 
   registerFilter(filter: SectionBasedFilter): void {
@@ -36,59 +34,41 @@ export class FilterService {
     }
 
     const displayValue = filter.getDisplayValue(criteria);
-    this.filterState.addFilter(filterId, filter.name, criteria, displayValue);
+    this.active.set(filterId, {
+      id: filterId,
+      name: filter.name,
+      criteria,
+      displayValue,
+    });
     return true;
   }
 
-  updateFilter(filterId: string, criteria: unknown): boolean {
-    const filter = this.registeredFilters.get(filterId);
-    if (!filter) {
-      return false;
-    }
-
-    if (!acceptsCriteria(filter, criteria)) {
-      return false;
-    }
-
-    const displayValue = filter.getDisplayValue(criteria);
-    return this.filterState.updateFilter(filterId, criteria, displayValue);
-  }
-
   removeFilter(filterId: string): boolean {
-    return this.filterState.removeFilter(filterId);
-  }
-
-  clearFilters(): void {
-    this.filterState.clearFilters();
+    return this.active.delete(filterId);
   }
 
   resetFilters(year?: number): void {
-    this.filterState.clearFilters();
+    this.active.clear();
     if (year !== undefined) {
       this.addFilter('academicYear', { year });
     }
   }
 
-  /** Whether the student has set any filter beyond the default academic year. */
-  hasNonDefaultFilters(scheduleYear: number | undefined): boolean {
-    return this.getFilterCount(scheduleYear) > 0;
-  }
-
   hasFilter(filterId: string): boolean {
-    return this.filterState.hasFilter(filterId);
+    return this.active.has(filterId);
   }
 
   getActiveFilters(): ActiveFilter[] {
-    return this.filterState.getActiveFilters();
+    return Array.from(this.active.values());
   }
 
   /**
    * Reactive, typed accessor for a single filter's criteria. Reads the
-   * SvelteMap-backed FilterState, so it stays reactive inside
+   * SvelteMap, so it stays reactive inside
    * `$derived`/templates.
    */
   getCriteria<T>(filterId: string): T | undefined {
-    return this.filterState.getFilter(filterId)?.criteria as T | undefined;
+    return this.active.get(filterId)?.criteria as T | undefined;
   }
 
   /** Filters the student set; the default academic year is not counted. */
@@ -97,7 +77,7 @@ export class FilterService {
   }
 
   isEmpty(): boolean {
-    return this.filterState.isEmpty();
+    return this.active.size === 0;
   }
 
   /** Flattens `courses` and runs every active filter not in `exclude`. */
@@ -151,38 +131,5 @@ export class FilterService {
   /** Like apply(), but skipping the given filters. */
   applyExcluding(courses: Course[], excludeIds: string[]): FilterableSection[] {
     return this.run(courses, excludeIds);
-  }
-
-  getFilterOptions(
-    filterId: string,
-    courses: Course[],
-  ): string[] | FilterOption[] | null {
-    switch (filterId) {
-      case 'department':
-        return this.getDepartmentOptions(courses);
-      case 'term':
-        return this.getTermOptions(courses);
-      default:
-        return null;
-    }
-  }
-
-  private getDepartmentOptions(courses: Course[]): string[] {
-    const departments = new Set<string>();
-    courses.forEach(course => departments.add(course.departmentAbbr));
-    return Array.from(departments).sort();
-  }
-
-  private getTermOptions(courses: Course[]): string[] {
-    const terms = new Set<string>();
-    courses.forEach(course => {
-      const sections = getAllSections(course);
-      sections.forEach(section => {
-        if (section.computedTerm) {
-          terms.add(section.computedTerm);
-        }
-      });
-    });
-    return Array.from(terms).sort();
   }
 }

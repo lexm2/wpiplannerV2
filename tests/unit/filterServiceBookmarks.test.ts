@@ -63,7 +63,7 @@ describe('FilterService bookmark-only filtering', () => {
   });
 
   it('drops only section-less courses when bookmarks are not limiting', () => {
-    service.updateFilter('bookmark', { showBookmarkedOnly: false });
+    service.addFilter('bookmark', { showBookmarkedOnly: false });
     expect(service.filterCourses(courses).map(c => c.id)).toEqual([
       'CS1101',
       'MA1021',
@@ -72,7 +72,7 @@ describe('FilterService bookmark-only filtering', () => {
   });
 
   it('still lets search narrow and rank alongside bookmarks', () => {
-    service.updateFilter('bookmark', { showBookmarkedOnly: true });
+    service.addFilter('bookmark', { showBookmarkedOnly: true });
     service.addFilter('searchText', { query: 'MA', professorOnly: false });
     expect(service.filterCourses(courses).map(c => c.id)).toEqual(['MA1022']);
   });
