@@ -187,11 +187,6 @@
   white-space: nowrap;
 }
 
-.course-item-controls .course-clear-sections-btn:hover .eraser-icon {
-  color: var(--color-text) !important;
-  opacity: 1;
-}
-
 .undo-redo-controls {
   display: flex;
   gap: 0.25rem;
