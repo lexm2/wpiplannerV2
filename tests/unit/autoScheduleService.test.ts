@@ -69,6 +69,7 @@ describe('autoScheduleService error reporting', () => {
           { departmentAbbr: 'CS', number: '2102' },
           { departmentAbbr: 'MA', number: '1022' },
         ],
+        blockedByEvents: [],
       }),
     );
 

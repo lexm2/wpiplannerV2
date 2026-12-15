@@ -197,7 +197,7 @@ function failureMessage(
     case 'nothing-to-schedule':
       return 'No courses are included in auto-scheduling: every course is locked to its current sections.\n\nRestart and click the courses you want rescheduled.';
     case 'no-candidates': {
-      const byEvents = outcome.blockedByEvents ?? [];
+      const byEvents = outcome.blockedByEvents;
       if (byEvents.length === outcome.courses.length) {
         return `Could not generate a schedule: every usable section of ${listCourses(byEvents)} meets during your calendar events.\n\nEdit your events under Calendar Events, or turn off "Keep classes clear of my calendar events" in Auto-Schedule settings.`;
       }

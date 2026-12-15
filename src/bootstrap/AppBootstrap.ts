@@ -17,7 +17,7 @@ import { AutoScheduleOrchestrator } from '../services/scheduling/AutoScheduleOrc
 import { DegreeImportService } from '../services/degree/degreeImportService';
 import { TransactionalStorageManager } from '../core/storage/TransactionalStorageManager';
 import { setCalendarSlotSource } from '../core/filtering/filters/ConflictFilter';
-import { calendarEventProvider } from '../services/scheduling/calendarEventProvider';
+import { calendarBlockedSlots } from '../services/scheduling/calendarEventProvider';
 import { componentWizardService } from '../services/scheduling/componentWizardService';
 import { localEventService } from '../services/scheduling/localEventService';
 import { sectionInfoService } from '../services/scheduling/sectionInfoService';
@@ -219,21 +219,16 @@ export class AppBootstrap {
     });
   }
 
-  // Async app startup, run after the component shell is mounted. Wires the
-  // auto-scheduler's calendar provider and registers the unload handler first,
-  // so a failed load cannot skip them; then loads data + storage, applies the
+  // Async app startup, run after the component shell is mounted. Registers
+  // the calendar slot source and the unload handler first, so a failed load
+  // cannot skip them; then loads data + storage, applies the
   // saved theme, and auto-starts the welcome tutorial on first visit. Views
   // show loading states until appState.loadedDepartments populates
   // (App.svelte's $effect drives the sync).
   static async startApp(services: ServiceContainer): Promise<void> {
-    services.autoScheduleOrchestrator.setCalendarEventProvider(
-      calendarEventProvider,
-    );
     // Calendar-event filtering reads the events live, so adding or deleting
     // one re-filters the course list with no copy to go stale.
-    setCalendarSlotSource(() =>
-      calendarEventProvider.getAllLocalEventBlockedTimes(),
-    );
+    setCalendarSlotSource(calendarBlockedSlots);
     AppBootstrap.setupWindowUnloadHandler();
 
     try {
