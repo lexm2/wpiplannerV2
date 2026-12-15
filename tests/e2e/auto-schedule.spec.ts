@@ -172,40 +172,6 @@ test('the course list follows calendar events added and deleted while the toggle
   ).toBeChecked();
 });
 
-test('"avoid conflicts" follows the selection made after it was switched on', async ({
-  page,
-}) => {
-  await loadApp(page);
-  await page.click('#filter-btn');
-  await page.check('#avoid-conflicts-filter');
-  await page.keyboard.press('Escape');
-
-  const picked = await page.evaluate(async () => {
-    const services = (window as any).services;
-    const course = services.courseDataService
-      .getAllDepartments()
-      .find((d: any) => d.abbreviation === 'CS')
-      .courses.find((c: any) => c.lectures?.length);
-    await services.courseSelectionService.selectCourse(course);
-    await services.courseSelectionService.setSelectedSection(
-      course,
-      course.lectures[0].section.number,
-    );
-    return course.id;
-  });
-
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as any).services.filterService
-            .getCriteria('periodConflict')
-            ?.selectedCourses?.map((sc: any) => sc.course.id) ?? [],
-      ),
-    )
-    .toEqual([picked]);
-});
-
 /** Selects courses by code (no sections picked) and opens the schedule page. */
 async function selectCourses(page: Page, codes: string[]): Promise<void> {
   await page.evaluate(async codes => {
@@ -812,7 +778,6 @@ test('the folded Filters badge counts only what Auto-Schedule honours', async ({
     f.addFilter('periodConflict', {
       avoidConflicts: false,
       blockedSlots: [],
-      selectedCourses: [],
       semesterSpansQuarters: true,
     });
   });

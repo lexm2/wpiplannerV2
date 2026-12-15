@@ -4,15 +4,7 @@ import {
 } from '../../../types/filters';
 import { SectionBasedFilter } from '../SectionFilterPipeline';
 import type { FilterableSection } from '../../../types/filterableUnit';
-
-/**
- * A course's level: its number's leading digit x 1000 (`174X` is 1000, `3010`
- * is 3000). Null when the number does not start with a digit.
- */
-export function courseLevelOf(course: { number: string }): number | null {
-  const digit = /^\d/.exec(course.number.trim());
-  return digit ? Number(digit[0]) * 1000 : null;
-}
+import { courseLevel } from '../../../utils/searchUtils';
 
 export class GraduateLevelFilter implements SectionBasedFilter {
   static readonly id = 'graduateLevel';
@@ -40,7 +32,7 @@ export class GraduateLevelFilter implements SectionBasedFilter {
         if (isGraduate) return false;
         return (
           criteria.undergradLevel === undefined ||
-          courseLevelOf(fs.course) === criteria.undergradLevel
+          courseLevel(fs.course) === criteria.undergradLevel / 1000
         );
       }
 

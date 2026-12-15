@@ -12,11 +12,13 @@ import { rateMyProfessorService } from '../services/external/RateMyProfessorServ
 import { StorageWorkerManager } from '../workers/StorageWorkerManager';
 import { TermBoundsService } from '../utils/termBounds';
 import { createFilters } from '../core/filtering/filters';
+import { BookmarkFilter } from '../core/filtering/filters/BookmarkFilter';
 import { CourseColorService } from '../services/scheduling/CourseColorService';
 import { AutoScheduleOrchestrator } from '../services/scheduling/AutoScheduleOrchestrator';
 import { DegreeImportService } from '../services/degree/degreeImportService';
 import { TransactionalStorageManager } from '../core/storage/TransactionalStorageManager';
-import { setCalendarSlotSource } from '../core/filtering/filters/ConflictFilter';
+import { appState } from '../core/state/appState.svelte';
+import { setActiveScheduleSource } from '../core/filtering/filters/ConflictFilter';
 import { calendarBlockedSlots } from '../services/scheduling/calendarEventProvider';
 import { componentWizardService } from '../services/scheduling/componentWizardService';
 import { localEventService } from '../services/scheduling/localEventService';
@@ -55,10 +57,7 @@ export class AppBootstrap {
       profileStateManager,
     );
 
-    const filterService = new FilterService({
-      getBookmarkedCourseIds: () =>
-        profileStateManager.getBookmarkedCourseIds(),
-    });
+    const filterService = new FilterService();
 
     const scheduleManagementService = new ScheduleManagementService(
       profileStateManager,
@@ -141,6 +140,11 @@ export class AppBootstrap {
     for (const filter of createFilters(deps)) {
       filterService.registerFilter(filter);
     }
+    filterService.registerFilter(
+      new BookmarkFilter(() =>
+        services.profileStateManager.getBookmarkedCourseIds(),
+      ),
+    );
   }
 
   static async initializeAsyncServices(
@@ -203,15 +207,18 @@ export class AppBootstrap {
   }
 
   // Async app startup, run after the component shell is mounted. Registers
-  // the calendar slot source first, so a failed load cannot skip it; then
-  // loads data + storage, applies the saved theme, and auto-starts the
-  // welcome tutorial on first visit. Views show loading states until
+  // the conflict filter's schedule source first, so a failed load cannot skip
+  // it; then loads data + storage, applies the saved theme, and auto-starts
+  // the welcome tutorial on first visit. Views show loading states until
   // appState.loadedDepartments populates (App.svelte's $effect drives the
   // sync).
   static async startApp(services: ServiceContainer): Promise<void> {
-    // Calendar-event filtering reads the events live, so adding or deleting
-    // one re-filters the course list with no copy to go stale.
-    setCalendarSlotSource(calendarBlockedSlots);
+    // Conflict filtering reads the calendar events and the selection live, so
+    // neither is copied into the criteria.
+    setActiveScheduleSource({
+      calendarSlots: calendarBlockedSlots,
+      selectedCourses: () => appState.selectedCourses,
+    });
 
     try {
       await AppBootstrap.initializeAsyncServices(services);

@@ -1,7 +1,7 @@
 import type { Tutorial, TutorialPicks } from '../../types/tutorial';
 
 // What the avoid-conflicts toggle itself sets, so the panel reads the same
-// either way. The sections it blocks against are filled in from the selection.
+// either way.
 const AVOID_CONFLICTS = {
   avoidConflicts: true,
   blockedSlots: [],

@@ -11,7 +11,7 @@ import { parseCatalog } from '../services/data/parseCatalog';
 import { RateMyProfessorService } from '../services/external/RateMyProfessorService';
 import { TermBoundsService } from '../utils/termBounds';
 import type { FilterableSection } from '../types/filterableUnit';
-import { SectionFilterPipeline } from '../core/filtering/SectionFilterPipeline';
+import { flattenCoursesToSections } from '../core/filtering/SectionFilterPipeline';
 import { logger } from '../utils/logger';
 import { SearchIndex } from '../utils/searchUtils';
 
@@ -63,9 +63,7 @@ async function readJson(path: string): Promise<unknown> {
 function indexSections(courses: Course[]): Map<number, CrnEntry> {
   const index = new Map<number, CrnEntry>();
   // A lab compatible with several lectures appears once per lecture group.
-  for (const fs of new SectionFilterPipeline().flattenCoursesToSections(
-    courses,
-  )) {
+  for (const fs of flattenCoursesToSections(courses)) {
     const entry = index.get(fs.section.crn);
     if (!entry) {
       index.set(fs.section.crn, {

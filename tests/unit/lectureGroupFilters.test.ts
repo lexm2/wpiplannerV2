@@ -4,7 +4,12 @@
  * needs one of each companion kind stays intact for the per-section filters.
  */
 import { describe, it, expect } from 'vitest';
-import { SectionFilterPipeline } from '../../src/core/filtering/SectionFilterPipeline';
+import {
+  applyFilters,
+  flattenCoursesToSections,
+  reconstructCourses,
+  type SectionBasedFilter,
+} from '../../src/core/filtering/SectionFilterPipeline';
 import { SearchTextFilter } from '../../src/core/filtering/filters/SearchTextFilter';
 import { SearchIndex } from '../../src/utils/searchUtils';
 import { RMPRatingFilter } from '../../src/core/filtering/filters/RMPRatingFilter';
@@ -99,17 +104,23 @@ const rmp = {
       : null,
 } as unknown as RateMyProfessorService;
 
-const pipeline = new SectionFilterPipeline();
-pipeline.registerFilter(
-  new SearchTextFilter({ searchIndex: () => searchIndex }),
+const filters = new Map<string, SectionBasedFilter>(
+  [
+    new SearchTextFilter({ searchIndex: () => searchIndex }),
+    new RMPRatingFilter({ rmp }),
+    new AvailabilityFilter(),
+  ].map(f => [f.id, f]),
 );
-pipeline.registerFilter(new RMPRatingFilter({ rmp }));
-pipeline.registerFilter(new AvailabilityFilter());
 
-function run(filters: Record<string, unknown>): Course[] {
-  const sections = pipeline.flattenCoursesToSections([calculus]);
-  return pipeline.reconstructCourses(
-    pipeline.applyFilters(sections, new Map(Object.entries(filters))),
+function run(criteria: Record<string, unknown>): Course[] {
+  return reconstructCourses(
+    applyFilters(
+      flattenCoursesToSections([calculus]),
+      Object.entries(criteria).map(([id, c]) => ({
+        filter: filters.get(id)!,
+        criteria: c,
+      })),
+    ),
   );
 }
 

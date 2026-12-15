@@ -1,7 +1,6 @@
 <script lang="ts">
   import FilterSection from './FilterSection.svelte';
   import { openModal } from '../../services/ui/uiState.svelte';
-  import { describeWindows } from '../../utils/timeWindows';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { TimesFilterCriteria } from '../../types/filters';
   import styles from '../../styles/components/time-grid.module.css';
@@ -13,17 +12,8 @@
   );
 
   const summary = $derived(
-    [
-      criteria?.windows?.length
-        ? describeWindows(criteria.windows, criteria.mode)
-        : 'Any time',
-      // Avoid mode keeps sections with no set times anyway.
-      criteria?.includeAsync && criteria.mode !== 'avoid'
-        ? 'async included'
-        : null,
-    ]
-      .filter(Boolean)
-      .join(' • '),
+    filterService.getActiveFilters().find(f => f.id === 'times')
+      ?.displayValue ?? 'Any time',
   );
 
   function clear(): void {

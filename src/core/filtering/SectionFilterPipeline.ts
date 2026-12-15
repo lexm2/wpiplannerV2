@@ -2,7 +2,6 @@ import type * as z from 'zod';
 import type { Course, Section, LectureGroup } from '../../types/types';
 import { SectionType } from '../../types/types';
 import type { FilterableSection } from '../../types/filterableUnit';
-import { FilterPriorityQueue } from './FilterPriorityQueue';
 import { noteCourseCopy } from '../../utils/searchUtils';
 
 export interface SectionBasedFilter {
@@ -29,247 +28,128 @@ export function acceptsCriteria(
   return filter.criteria.safeParse(criteria).success;
 }
 
-type ActiveSectionFilter = {
-  id: string;
-  filter: SectionBasedFilter;
-  criteria: unknown;
-};
+export function flattenCoursesToSections(
+  courses: Course[],
+): FilterableSection[] {
+  const sections: FilterableSection[] = [];
 
-interface ReconstructedLectureGroup {
-  section: Section;
-  discussions: Section[];
-  labs: Section[];
-}
+  for (const course of courses) {
+    if (course.lectures && course.lectures.length > 0) {
+      for (const lectureGroup of course.lectures) {
+        sections.push({
+          course,
+          section: lectureGroup.section,
+          lectureGroup,
+          sectionType: SectionType.LECTURE,
+        });
 
-interface ReconstructedCourse {
-  course: Course;
-  lectureGroups: Map<string, ReconstructedLectureGroup>;
-  standaloneLabs: Section[];
-}
-
-export class SectionFilterPipeline {
-  private registeredFilters = new Map<string, SectionBasedFilter>();
-
-  registerFilter(filter: SectionBasedFilter): void {
-    this.registeredFilters.set(filter.id, filter);
-  }
-
-  flattenCoursesToSections(courses: Course[]): FilterableSection[] {
-    const sections: FilterableSection[] = [];
-
-    for (const course of courses) {
-      if (course.lectures && course.lectures.length > 0) {
-        for (const lectureGroup of course.lectures) {
+        for (const discussion of lectureGroup.compatibleDiscussions) {
           sections.push({
             course,
-            section: lectureGroup.section,
+            section: discussion,
             lectureGroup,
-            sectionType: SectionType.LECTURE,
+            sectionType: SectionType.DISCUSSION,
           });
-
-          for (const discussion of lectureGroup.compatibleDiscussions) {
-            sections.push({
-              course,
-              section: discussion,
-              lectureGroup,
-              sectionType: SectionType.DISCUSSION,
-            });
-          }
-
-          for (const lab of lectureGroup.compatibleLabs) {
-            sections.push({
-              course,
-              section: lab,
-              lectureGroup,
-              sectionType: SectionType.LAB,
-            });
-          }
         }
-      }
 
-      if (course.standaloneLabs && course.standaloneLabs.length > 0) {
-        for (const lab of course.standaloneLabs) {
+        for (const lab of lectureGroup.compatibleLabs) {
           sections.push({
             course,
             section: lab,
-            sectionType: SectionType.STANDALONE_LAB,
+            lectureGroup,
+            sectionType: SectionType.LAB,
           });
         }
       }
     }
 
-    return sections;
-  }
-
-  reconstructCourses(filteredSections: FilterableSection[]): Course[] {
-    const survivingLectureCrns = new Set<string>();
-    const courseMap = new Map<string, ReconstructedCourse>();
-
-    for (const fs of filteredSections) {
-      const courseId = fs.course.id;
-
-      if (!courseMap.has(courseId)) {
-        courseMap.set(courseId, {
-          course: fs.course,
-          lectureGroups: new Map(),
-          standaloneLabs: [],
+    if (course.standaloneLabs && course.standaloneLabs.length > 0) {
+      for (const lab of course.standaloneLabs) {
+        sections.push({
+          course,
+          section: lab,
+          sectionType: SectionType.STANDALONE_LAB,
         });
       }
-
-      const courseData = courseMap.get(courseId);
-      if (!courseData) continue;
-
-      if (fs.sectionType === SectionType.LECTURE) {
-        const lectureCrn = String(fs.section.crn);
-        survivingLectureCrns.add(lectureCrn);
-        if (!courseData.lectureGroups.has(lectureCrn)) {
-          courseData.lectureGroups.set(lectureCrn, {
-            section: fs.section,
-            discussions: [],
-            labs: [],
-          });
-        }
-      } else if (fs.sectionType === SectionType.DISCUSSION && fs.lectureGroup) {
-        const lectureCrn = String(fs.lectureGroup.section.crn);
-        if (!courseData.lectureGroups.has(lectureCrn)) {
-          courseData.lectureGroups.set(lectureCrn, {
-            section: fs.lectureGroup.section,
-            discussions: [],
-            labs: [],
-          });
-        }
-        const lectureData = courseData.lectureGroups.get(lectureCrn);
-        if (
-          lectureData &&
-          !lectureData.discussions.find(d => d.crn === fs.section.crn)
-        ) {
-          lectureData.discussions.push(fs.section);
-        }
-      } else if (fs.sectionType === SectionType.LAB && fs.lectureGroup) {
-        const lectureCrn = String(fs.lectureGroup.section.crn);
-        if (!courseData.lectureGroups.has(lectureCrn)) {
-          courseData.lectureGroups.set(lectureCrn, {
-            section: fs.lectureGroup.section,
-            discussions: [],
-            labs: [],
-          });
-        }
-        const lectureData = courseData.lectureGroups.get(lectureCrn);
-        if (
-          lectureData &&
-          !lectureData.labs.find(l => l.crn === fs.section.crn)
-        ) {
-          lectureData.labs.push(fs.section);
-        }
-      } else if (fs.sectionType === SectionType.STANDALONE_LAB) {
-        if (!courseData.standaloneLabs.find(l => l.crn === fs.section.crn)) {
-          courseData.standaloneLabs.push(fs.section);
-        }
-      }
     }
-
-    // Prune lecture groups where required components are missing
-    for (const courseData of courseMap.values()) {
-      const originalCourse = courseData.course;
-      const prunedKeys: string[] = [];
-
-      for (const [lectureCrn, lg] of courseData.lectureGroups) {
-        if (!survivingLectureCrns.has(lectureCrn)) {
-          prunedKeys.push(lectureCrn);
-          continue;
-        }
-
-        const originalLg = originalCourse.lectures?.find(
-          ol => String(ol.section.crn) === lectureCrn,
-        );
-        if (!originalLg) continue;
-
-        if (originalLg.compatibleLabs.length > 0 && lg.labs.length === 0) {
-          prunedKeys.push(lectureCrn);
-          continue;
-        }
-        if (
-          originalLg.compatibleDiscussions.length > 0 &&
-          lg.discussions.length === 0
-        ) {
-          prunedKeys.push(lectureCrn);
-        }
-      }
-
-      for (const key of prunedKeys) {
-        courseData.lectureGroups.delete(key);
-      }
-    }
-
-    const reconstructedCourses: Course[] = [];
-
-    for (const courseData of courseMap.values()) {
-      const originalCourse = courseData.course;
-      const hadLectures =
-        originalCourse.lectures && originalCourse.lectures.length > 0;
-      const hadStandaloneLabs =
-        originalCourse.standaloneLabs &&
-        originalCourse.standaloneLabs.length > 0;
-
-      const hasLectures = courseData.lectureGroups.size > 0;
-      const hasStandaloneLabs = courseData.standaloneLabs.length > 0;
-
-      // Skip course if all required component types were filtered out
-      if (hadLectures && !hasLectures && !hasStandaloneLabs) continue;
-      if (hadStandaloneLabs && !hasStandaloneLabs && !hasLectures) continue;
-
-      const lectures: LectureGroup[] = Array.from(
-        courseData.lectureGroups.values(),
-      ).map(lg => ({
-        section: lg.section,
-        compatibleDiscussions: lg.discussions,
-        compatibleLabs: lg.labs,
-      }));
-
-      const copy: Course = {
-        ...courseData.course,
-        lectures: lectures.length > 0 ? lectures : undefined,
-        standaloneLabs:
-          courseData.standaloneLabs.length > 0
-            ? courseData.standaloneLabs
-            : undefined,
-      };
-      noteCourseCopy(copy, courseData.course);
-      reconstructedCourses.push(copy);
-    }
-
-    return reconstructedCourses;
   }
 
-  applyFilters(
-    sections: FilterableSection[],
-    activeFilters: Map<string, unknown>,
-  ): FilterableSection[] {
-    const filtersToApply: ActiveSectionFilter[] = [];
+  return sections;
+}
 
-    for (const [filterId, criteria] of activeFilters.entries()) {
-      const filter = this.registeredFilters.get(filterId);
-      if (filter && acceptsCriteria(filter, criteria)) {
-        filtersToApply.push({ id: filterId, filter, criteria });
+export function reconstructCourses(kept: FilterableSection[]): Course[] {
+  // Groups are matched by identity, because cross-listed courses share CRNs and
+  // a lab can sit in several groups.
+  const byCourse = new Map<
+    Course,
+    { groups: Map<LectureGroup, Set<Section>>; labs: Set<Section> }
+  >();
+  for (const fs of kept) {
+    let entry = byCourse.get(fs.course);
+    if (!entry) {
+      entry = { groups: new Map(), labs: new Set() };
+      byCourse.set(fs.course, entry);
+    }
+    if (fs.lectureGroup) {
+      let sections = entry.groups.get(fs.lectureGroup);
+      if (!sections) {
+        sections = new Set();
+        entry.groups.set(fs.lectureGroup, sections);
       }
+      sections.add(fs.section);
+    } else {
+      entry.labs.add(fs.section);
     }
+  }
 
-    const priorityQueue = new FilterPriorityQueue<ActiveSectionFilter>();
-    for (const activeFilter of filtersToApply) {
-      priorityQueue.insert(activeFilter, activeFilter.filter.priority);
-    }
-
-    let filteredSections = sections;
-
-    while (!priorityQueue.isEmpty()) {
-      const activeFilter = priorityQueue.extractMin();
-      if (!activeFilter) break;
-      filteredSections = activeFilter.filter.apply(
-        filteredSections,
-        activeFilter.criteria,
+  const courses: Course[] = [];
+  for (const [course, { groups, labs }] of byCourse) {
+    const lectures = (course.lectures ?? []).flatMap((lg): LectureGroup[] => {
+      const keptSections = groups.get(lg);
+      if (!keptSections?.has(lg.section)) return [];
+      const compatibleDiscussions = lg.compatibleDiscussions.filter(s =>
+        keptSections.has(s),
       );
-    }
+      const compatibleLabs = lg.compatibleLabs.filter(s => keptSections.has(s));
+      if (
+        (lg.compatibleDiscussions.length > 0 &&
+          compatibleDiscussions.length === 0) ||
+        (lg.compatibleLabs.length > 0 && compatibleLabs.length === 0)
+      ) {
+        return [];
+      }
+      return [{ section: lg.section, compatibleDiscussions, compatibleLabs }];
+    });
+    const standaloneLabs = (course.standaloneLabs ?? []).filter(s =>
+      labs.has(s),
+    );
+    if (lectures.length === 0 && standaloneLabs.length === 0) continue;
 
-    return filteredSections;
+    const copy: Course = {
+      ...course,
+      lectures: lectures.length > 0 ? lectures : undefined,
+      standaloneLabs: standaloneLabs.length > 0 ? standaloneLabs : undefined,
+    };
+    noteCourseCopy(copy, course);
+    courses.push(copy);
   }
+  return courses;
+}
+
+/**
+ * Runs the filters in priority order, lowest first; filters of equal priority
+ * keep their given order. Entries whose criteria the filter does not accept are
+ * skipped.
+ */
+export function applyFilters(
+  sections: FilterableSection[],
+  active: readonly { filter: SectionBasedFilter; criteria: unknown }[],
+): FilterableSection[] {
+  return active
+    .filter(({ filter, criteria }) => acceptsCriteria(filter, criteria))
+    .sort((a, b) => a.filter.priority - b.filter.priority)
+    .reduce(
+      (current, { filter, criteria }) => filter.apply(current, criteria),
+      sections,
+    );
 }

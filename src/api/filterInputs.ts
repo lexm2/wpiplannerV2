@@ -803,11 +803,10 @@ const INPUTS = {
           'Default true: an F section conflicts with A and B, S with C and D. False compares terms exactly.',
         ),
     }),
-    // toCriteria derives the first three from the CRNs.
+    // toCriteria derives the first two from the CRNs.
     omit: [
       'avoidConflicts',
       'blockedSlots',
-      'selectedCourses',
       // The app's calendar import; a search has no calendar to avoid.
       'avoidCalendarEvents',
     ],

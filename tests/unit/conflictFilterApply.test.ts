@@ -3,7 +3,10 @@
  * hidden because of its own chosen sections.
  */
 import { describe, it, expect } from 'vitest';
-import { ConflictFilter } from '../../src/core/filtering/filters/ConflictFilter';
+import {
+  ConflictFilter,
+  setActiveScheduleSource,
+} from '../../src/core/filtering/filters/ConflictFilter';
 import {
   DayOfWeek,
   PeriodType,
@@ -83,14 +86,19 @@ describe('ConflictFilter.apply with selected sections', () => {
       lockedSections: new Set(),
     },
   ];
+  setActiveScheduleSource({
+    calendarSlots: () => [],
+    selectedCourses: () => selection,
+  });
   const result = new ConflictFilter().apply(
     [
       unit(cs2102, chosen),
       unit(cs2102, alternative),
       unit(ma1022, otherSection),
     ],
-    { avoidConflicts: true, blockedSlots: [], selectedCourses: selection },
+    { avoidConflicts: true, blockedSlots: [] },
   );
+  setActiveScheduleSource(null);
   const kept = result.map(fs => `${fs.course.id} ${fs.section.number}`);
 
   it('hides other courses that clash with a selected section', () => {
