@@ -48,8 +48,9 @@ export function transformSection(
     .split('/')
     .map(s => parseInt(s.trim()));
 
-  const clusterId = workdaySection.CF_LRV_Cluster_Ref_ID || null;
-  const note = isInterestList ? 'IntList' : clusterId || null;
+  const cluster = isInterestList
+    ? 'IntList'
+    : workdaySection.CF_LRV_Cluster_Ref_ID || null;
 
   // Graduate courses keep F/S, undergraduate use A/B/C/D
   const computedTerm = isInterestList
@@ -96,7 +97,7 @@ export function transformSection(
       seatsAvailable: seatsAvailable,
       actualWaitlist: waitlistActual,
       maxWaitlist: waitlistMax,
-      note,
+      cluster,
       computedTerm,
       isGps: isGPS,
       isInterestList: isInterestList,

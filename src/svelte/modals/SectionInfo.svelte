@@ -234,20 +234,6 @@
               </div>
             </div>
           </div>
-
-          {#if data.section.note}
-            <div
-              class="section-card section-card--note"
-              in:scaleFade|global={{ duration: 300 }}
-            >
-              <div class="section-card-header">
-                <span class="section-card-header-label">Section Note</span>
-              </div>
-              <div class="section-card-content">
-                <p class="section-note-text">{data.section.note}</p>
-              </div>
-            </div>
-          {/if}
         </div>
       </div>
       <div class="modal-footer">

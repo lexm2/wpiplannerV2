@@ -87,7 +87,7 @@ describe('section numbers', () => {
     );
     expect(s.number).toBe('Interest List-A Term');
     expect(s.isInterestList).toBe(true);
-    expect(s.note).toBe('IntList');
+    expect(s.cluster).toBe('IntList');
   });
 });
 

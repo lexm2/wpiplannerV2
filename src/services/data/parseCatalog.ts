@@ -188,7 +188,6 @@ function parseSections(sections: RawSection[]): Section[] {
       seatsAvailable: sectionData.seatsAvailable || 0,
       actualWaitlist: sectionData.actualWaitlist || 0,
       maxWaitlist: sectionData.maxWaitlist || 0,
-      note: sectionData.note,
       computedTerm: sectionData.computedTerm as AcademicTerm,
       isInterestList: sectionData.isInterestList,
       isOnlineGrad: sectionData.isOnlineGrad ?? false,

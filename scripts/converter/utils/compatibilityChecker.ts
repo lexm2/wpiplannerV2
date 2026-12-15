@@ -40,8 +40,8 @@ function checkClusterCompatibility(
   section1: PlannerSection,
   section2: PlannerSection,
 ): boolean {
-  const cluster1 = section1.note;
-  const cluster2 = section2.note;
+  const cluster1 = section1.cluster;
+  const cluster2 = section2.cluster;
 
   if (section1.isGps || section2.isGps) {
     if (!cluster1 || !cluster2) {
