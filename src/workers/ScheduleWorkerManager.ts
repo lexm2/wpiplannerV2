@@ -147,10 +147,4 @@ export class ScheduleWorkerManager {
   ): ScheduleResult[][] {
     return SmartScheduler.findSchedules(input, maxResults);
   }
-
-  terminate(): void {
-    this.worker?.terminate();
-    this.worker = null;
-    this.pendingTasks.clear();
-  }
 }
