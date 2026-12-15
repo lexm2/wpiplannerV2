@@ -29,7 +29,6 @@ export class CourseSelectionService {
   private profileStateManager: ProfileStateManager;
   private dataValidator: DataValidator;
   private isInitialized = false;
-  private initializationPromise: Promise<boolean> | null = null;
   // Built after this service (it needs the schedule service, which needs this).
   private yearSwitcher: YearScheduleSwitcher | null = null;
 
@@ -46,35 +45,11 @@ export class CourseSelectionService {
     this.yearSwitcher = switcher;
   }
 
-  async initialize(): Promise<boolean> {
-    if (this.isInitialized) return true;
-    if (this.initializationPromise) return this.initializationPromise;
-
-    this.initializationPromise = this.performInitialization();
-    return this.initializationPromise;
-  }
-
-  private async performInitialization(): Promise<boolean> {
-    try {
-      // NOTE: ProfileStateManager is already loaded by AppBootstrap before this
-      // service; loading from storage again here races and creates duplicate schedules.
-
-      this.isInitialized = true;
-
-      const healthCheck = await this.performHealthCheck();
-      if (!healthCheck.healthy) {
-        logger.warn('Health check found issues:', healthCheck.issues);
-        await this.attemptDataRepair();
-      }
-
-      return true;
-    } catch (error) {
-      logger.error('Failed to initialize CourseSelectionService:', error);
-      this.isInitialized = false;
-      return false;
-    } finally {
-      this.initializationPromise = null;
-    }
+  // NOTE: ProfileStateManager is already loaded by AppBootstrap before this
+  // service; loading from storage again here races and creates duplicate schedules.
+  initialize(): Promise<boolean> {
+    this.isInitialized = true;
+    return Promise.resolve(true);
   }
 
   async selectCourse(
@@ -361,69 +336,9 @@ export class CourseSelectionService {
     return this.profileStateManager.getSelectedCourses();
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await -- awaited by performInitialization
-  async performHealthCheck(): Promise<{ healthy: boolean; issues: string[] }> {
-    const issues: string[] = [];
-
-    try {
-      if (!this.isInitialized) {
-        issues.push('Service not initialized');
-      }
-
-      const stateHealth = this.profileStateManager.isHealthy();
-      if (!stateHealth.healthy) {
-        issues.push(...stateHealth.issues.map(issue => `State: ${issue}`));
-      }
-
-      const selectedCourses = this.getSelectedCourses();
-      const validation = this.dataValidator.validateBatch(
-        selectedCourses,
-        course => this.dataValidator.validateSelectedCourse(course),
-      );
-
-      if (!validation.valid) {
-        issues.push(
-          `Data validation: ${validation.errors.length} errors found`,
-        );
-      }
-    } catch (error) {
-      issues.push(`Health check error: ${errorMessage(error)}`);
-    }
-
-    return {
-      healthy: issues.length === 0,
-      issues,
-    };
-  }
-
   private async ensureInitialized(): Promise<void> {
     if (!this.isInitialized) {
       await this.initialize();
-    }
-  }
-
-  // eslint-disable-next-line @typescript-eslint/require-await -- awaited by performHealthCheck
-  private async attemptDataRepair(): Promise<boolean> {
-    try {
-      const selectedCourses = this.getSelectedCourses();
-      // Count a course only if the repair actually changed it, so a health
-      // issue elsewhere (storage, say) does not trigger a pointless save.
-      const repairedCount = selectedCourses.filter(selectedCourse =>
-        this.dataValidator.repairSelectedCourse(selectedCourse),
-      ).length;
-
-      if (repairedCount > 0) {
-        logger.warn(`Repaired ${repairedCount} selected courses`);
-        // The repair edited the courses in place, so the schedules holding
-        // them look unchanged to save().
-        this.profileStateManager.markActiveScheduleChanged();
-        this.profileStateManager.save();
-      }
-
-      return true;
-    } catch (error) {
-      logger.error('Data repair failed:', error);
-      return false;
     }
   }
 }

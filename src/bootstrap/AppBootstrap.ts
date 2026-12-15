@@ -206,28 +206,12 @@ export class AppBootstrap {
     services.profileStateManager.seedUndoBaseline();
   }
 
-  static setupWindowUnloadHandler(): void {
-    // Not async: a returned Promise is truthy, which is the legacy signal for
-    // forcing the browser's unload dialog.
-    window.addEventListener('beforeunload', e => {
-      const profileStateManager = ProfileStateManager.getInstance();
-
-      if (profileStateManager.hasPendingSaves()) {
-        // preventDefault() triggers the browser's unload confirmation.
-        e.preventDefault();
-        return;
-      }
-
-      StorageWorkerManager.getInstance().terminate();
-    });
-  }
-
   // Async app startup, run after the component shell is mounted. Wires the
-  // auto-scheduler's calendar provider and registers the unload handler first,
-  // so a failed load cannot skip them; then loads data + storage, applies the
-  // saved theme, and auto-starts the welcome tutorial on first visit. Views
-  // show loading states until appState.loadedDepartments populates
-  // (App.svelte's $effect drives the sync).
+  // auto-scheduler's calendar provider first, so a failed load cannot skip
+  // it; then loads data + storage, applies the saved theme, and auto-starts
+  // the welcome tutorial on first visit. Views show loading states until
+  // appState.loadedDepartments populates (App.svelte's $effect drives the
+  // sync).
   static async startApp(services: ServiceContainer): Promise<void> {
     services.autoScheduleOrchestrator.setCalendarEventProvider(
       calendarEventProvider,
@@ -237,7 +221,6 @@ export class AppBootstrap {
     setCalendarSlotSource(() =>
       calendarEventProvider.getAllLocalEventBlockedTimes(),
     );
-    AppBootstrap.setupWindowUnloadHandler();
 
     try {
       await AppBootstrap.initializeAsyncServices(services);

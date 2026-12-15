@@ -14,7 +14,6 @@ import {
 } from './storageValidation';
 import LZString from 'lz-string';
 import { StorageWorkerManager } from '../../workers/StorageWorkerManager';
-import { WorkerTaskType } from '../../workers/protocol';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errorMessage';
 
@@ -192,10 +191,8 @@ export class IndexedDBStorageManager {
         timestamp: Date.now(),
       };
 
-      const workerPool = StorageWorkerManager.getInstance();
-      const compressed = await workerPool.executeTask<string>(
-        WorkerTaskType.COMPRESS_DATA,
-        { data: scheduleWithTimestamp },
+      const compressed = await StorageWorkerManager.getInstance().compress(
+        scheduleWithTimestamp,
       );
 
       return new Promise(resolve => {
@@ -395,17 +392,19 @@ export class IndexedDBStorageManager {
         const store = transaction.objectStore(
           IndexedDBStorageManager.STORE_NAMES.SCHEDULES,
         );
-        const request = store.delete(scheduleId);
+        store.delete(scheduleId);
 
-        request.onsuccess = () => {
+        // Settle on the transaction, not the request, as writeSchedule does: a
+        // commit can still abort after the request succeeded.
+        transaction.oncomplete = () => {
           this.known.delete(scheduleId);
           resolve({ success: true });
         };
 
-        request.onerror = () => {
+        transaction.onabort = () => {
           resolve({
             success: false,
-            error: `Failed to delete schedule: ${request.error?.message}`,
+            error: `Failed to delete schedule: ${transaction.error?.message}`,
           });
         };
       });
@@ -496,17 +495,17 @@ export class IndexedDBStorageManager {
         const store = transaction.objectStore(
           IndexedDBStorageManager.STORE_NAMES.SCHEDULES,
         );
-        const request = store.clear();
+        store.clear();
 
-        request.onsuccess = () => {
+        transaction.oncomplete = () => {
           this.known.clear();
           resolve({ success: true });
         };
 
-        request.onerror = () => {
+        transaction.onabort = () => {
           resolve({
             success: false,
-            error: `Failed to clear schedules: ${request.error?.message}`,
+            error: `Failed to clear schedules: ${transaction.error?.message}`,
           });
         };
       });
@@ -515,21 +514,6 @@ export class IndexedDBStorageManager {
         success: false,
         error: `Exception clearing schedules: ${errorMessage(error)}`,
       };
-    }
-  }
-
-  async checkCompatibility(): Promise<boolean> {
-    if (!window.indexedDB) {
-      logger.warn('IndexedDB is not supported in this browser');
-      return false;
-    }
-
-    try {
-      await this.initialize();
-      return this.db !== null;
-    } catch (error) {
-      logger.error('IndexedDB compatibility check failed:', error);
-      return false;
     }
   }
 

@@ -361,9 +361,9 @@ export class ScheduleManagementService {
         };
       }
 
-      // Saves on its own, once activeScheduleId has moved off the deleted
-      // schedule (which happens only after storage resolves).
-      const deleted = await this.profileStateManager.deleteSchedule(
+      // The edit saves through the normal flush, which also removes the row
+      // from storage and retries if that fails.
+      const deleted = this.profileStateManager.deleteSchedule(
         scheduleId,
         'api',
       );

@@ -1,5 +1,5 @@
 /**
- * The localStorage half of TransactionalStorageManager, including rollback.
+ * The localStorage half of TransactionalStorageManager.
  * Schedules live in IndexedDB and need a real IDB, so they are not covered here.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -102,58 +102,6 @@ describe('degree record', () => {
   });
 });
 
-describe('rollback', () => {
-  it('restores every touched key when an operation throws mid-transaction', () => {
-    const m = mgr();
-    m.savePreferences({ theme: 'wpi-light', bookmarkedCourseIds: [] });
-    m.saveActiveScheduleId('before');
-
-    const before = {
-      prefs: localStorage.getItem(STORAGE_KEYS.PREFERENCES),
-      active: localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID),
-    };
-
-    // Reach the private transaction runner the same way the public methods do,
-    // but with an operation that mutates several keys and then fails.
-    const result = (
-      m as unknown as {
-        executeSyncTransaction: (op: () => void) => {
-          success: boolean;
-          rolledBack?: boolean;
-        };
-      }
-    ).executeSyncTransaction(() => {
-      localStorage.setItem(
-        STORAGE_KEYS.PREFERENCES,
-        JSON.stringify({ theme: 'CORRUPT' }),
-      );
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID, 'after');
-      throw new Error('boom');
-    });
-
-    expect(result.success).toBe(false);
-    expect(localStorage.getItem(STORAGE_KEYS.PREFERENCES)).toBe(before.prefs);
-    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID)).toBe(
-      before.active,
-    );
-  });
-
-  it('leaves a successful transaction committed', () => {
-    const m = mgr();
-    const result = (
-      m as unknown as {
-        executeSyncTransaction: (op: () => void) => { success: boolean };
-      }
-    ).executeSyncTransaction(() => {
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID, 'committed');
-    });
-    expect(result.success).toBe(true);
-    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID)).toBe(
-      'committed',
-    );
-  });
-});
-
 describe('clearAllData', () => {
   it('removes every registry key, including the legacy schedules key', () => {
     const m = mgr();
@@ -187,27 +135,6 @@ describe('write scoping', () => {
     // ...and the corrupt preferences were left for their own owner to fix.
     expect(localStorage.getItem(STORAGE_KEYS.PREFERENCES)).toBe(
       '{not valid json',
-    );
-  });
-
-  it('rolls back only the keys its write touches', () => {
-    const m = mgr();
-    m.saveActiveScheduleId('before');
-    const result = (
-      m as unknown as {
-        executeSyncTransaction: (
-          op: () => void,
-          keys: string[],
-        ) => { success: boolean };
-      }
-    ).executeSyncTransaction(() => {
-      // Another writer's key changes mid-transaction; it must survive.
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID, 'other-writer');
-      throw new Error('boom');
-    }, [STORAGE_KEYS.PREFERENCES]);
-    expect(result.success).toBe(false);
-    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID)).toBe(
-      'other-writer',
     );
   });
 });

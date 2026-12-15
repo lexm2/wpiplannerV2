@@ -1,24 +1,12 @@
-import LZString from 'lz-string';
-import { WorkerRequest, WorkerResponse, WorkerTaskType } from './protocol';
-import { setReplacer } from '../utils/jsonSerializer';
+import { WorkerRequest, WorkerResponse } from './protocol';
+import { compressSchedule } from './compress';
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   const { id, type, payload } = event.data;
   const typedPayload = payload as { data?: unknown };
 
   try {
-    let result: string | null;
-
-    switch (type) {
-      case WorkerTaskType.COMPRESS_DATA: {
-        const serialized = JSON.stringify(typedPayload.data, setReplacer);
-        result = LZString.compress(serialized);
-        break;
-      }
-
-      default:
-        throw new Error(`Unknown task type: ${type}`);
-    }
+    const result = compressSchedule(typedPayload.data);
 
     const response: WorkerResponse = {
       id,

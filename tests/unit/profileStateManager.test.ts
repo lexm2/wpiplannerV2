@@ -9,7 +9,7 @@ import { appState } from '../../src/core/state/appState.svelte';
 import type { TransactionalStorageManager } from '../../src/core/storage/TransactionalStorageManager';
 import type { Schedule } from '../../src/types/schedule';
 
-const ok = { success: true, transactionId: 't' };
+const ok = { success: true };
 
 function fakeStorage() {
   const writes: string[] = [];
@@ -55,7 +55,6 @@ async function settled(psm: ProfileStateManager): Promise<void> {
 
 beforeEach(() => {
   appState.schedules = [];
-  appState.selectedCourses = [];
   appState.activeScheduleId = null;
 });
 
@@ -111,7 +110,7 @@ describe('ProfileStateManager save', () => {
     await settled(psm);
 
     const restored = appState.schedules.find(s => s.id === b.id)!;
-    await psm.deleteSchedule(b.id);
+    psm.deleteSchedule(b.id);
     await settled(psm);
     writes.length = 0;
 
@@ -121,20 +120,5 @@ describe('ProfileStateManager save', () => {
     psm.save();
     await settled(psm);
     expect(writes).toEqual([b.id]);
-  });
-
-  it('writes the active schedule after markActiveScheduleChanged()', async () => {
-    const { storage, writes } = fakeStorage();
-    const psm = makePsm(storage);
-    const a = psm.createSchedule('A');
-    psm.createSchedule('B');
-    psm.setActiveSchedule(a.id);
-    await settled(psm);
-    writes.length = 0;
-
-    psm.markActiveScheduleChanged();
-    psm.save();
-    await settled(psm);
-    expect(writes).toEqual([a.id]);
   });
 });
