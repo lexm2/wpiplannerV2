@@ -1,5 +1,5 @@
 /**
- * Hybrid storage layer with IndexedDB for schedules and localStorage for preferences, providing atomic transactions
+ * Hybrid storage layer with IndexedDB for schedules and localStorage for preferences
  */
 import { Schedule, SchedulePreferences } from '../../types/schedule';
 import {
@@ -16,16 +16,9 @@ import type { DegreeBucketConfig, StudentRecord } from '../../types/degree';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errorMessage';
 
-interface StorageTransaction {
-  id: string;
-  backupData: Map<string, string | null>;
-}
-
 export interface TransactionResult {
   success: boolean;
-  transactionId: string;
   error?: Error;
-  rolledBack?: boolean;
   /** Set when a schedule write was refused because another tab changed it. */
   conflict?: WriteConflict;
 }
@@ -44,7 +37,6 @@ export class TransactionalStorageManager {
   /** Shared registry; see utils/storageKeys.ts. */
   private static readonly STORAGE_KEYS = STORAGE_KEYS;
 
-  private transactionCounter = 0;
   private indexedDBStorage: IndexedDBStorageManager;
   private channel = new CrossTabChannel();
 
@@ -90,7 +82,7 @@ export class TransactionalStorageManager {
   async saveSchedule(schedule: Schedule): Promise<TransactionResult> {
     // Scratch: a reload mid-tutorial should find no trace of it.
     if (isTutorialId(schedule.id)) {
-      return { success: true, transactionId: `tutorial-${Date.now()}` };
+      return { success: true };
     }
     const result = await this.indexedDBStorage.saveSchedule(schedule);
     if (result.success) {
@@ -98,7 +90,6 @@ export class TransactionalStorageManager {
     }
     return {
       success: result.success,
-      transactionId: `indexeddb-${Date.now()}`,
       error: result.error ? new Error(result.error) : undefined,
       conflict: result.conflict,
     };
@@ -138,7 +129,6 @@ export class TransactionalStorageManager {
     }
     return {
       success: result.success,
-      transactionId: `indexeddb-${Date.now()}`,
       error: result.error ? new Error(result.error) : undefined,
     };
   }
@@ -150,7 +140,7 @@ export class TransactionalStorageManager {
         TransactionalStorageManager.STORAGE_KEYS.PREFERENCES,
         serializedPreferences,
       );
-    }, [TransactionalStorageManager.STORAGE_KEYS.PREFERENCES]);
+    });
   }
 
   loadPreferences(): {
@@ -181,7 +171,7 @@ export class TransactionalStorageManager {
   saveActiveScheduleId(scheduleId: string | null): TransactionResult {
     // Left in place, the saved id still names what a reload should come back to.
     if (scheduleId && isTutorialId(scheduleId)) {
-      return { success: true, transactionId: `tutorial-${Date.now()}` };
+      return { success: true };
     }
     return this.executeSyncTransaction(() => {
       if (scheduleId) {
@@ -194,7 +184,7 @@ export class TransactionalStorageManager {
           TransactionalStorageManager.STORAGE_KEYS.ACTIVE_SCHEDULE_ID,
         );
       }
-    }, [TransactionalStorageManager.STORAGE_KEYS.ACTIVE_SCHEDULE_ID]);
+    });
   }
 
   loadActiveScheduleId(): {
@@ -232,7 +222,7 @@ export class TransactionalStorageManager {
           TransactionalStorageManager.STORAGE_KEYS.DEGREE_RECORD,
         );
       }
-    }, [TransactionalStorageManager.STORAGE_KEYS.DEGREE_RECORD]);
+    });
   }
 
   /** Load the raw persisted degree record. Caller validates the schema. */
@@ -261,7 +251,7 @@ export class TransactionalStorageManager {
           TransactionalStorageManager.STORAGE_KEYS.DEGREE_BUCKET_CONFIG,
         );
       }
-    }, [TransactionalStorageManager.STORAGE_KEYS.DEGREE_BUCKET_CONFIG]);
+    });
   }
 
   /** Load the raw persisted bucket config. Caller validates the schema. */
@@ -295,7 +285,6 @@ export class TransactionalStorageManager {
       if (!cleared.success) {
         return {
           success: false,
-          transactionId: `clear-${Date.now()}`,
           error: new Error(cleared.error),
         };
       }
@@ -303,54 +292,23 @@ export class TransactionalStorageManager {
     } catch (error) {
       return {
         success: false,
-        transactionId: `clear-${Date.now()}`,
         error: error as Error,
       };
     }
   }
 
   /**
-   * Runs one localStorage write, rolling back `keys` if it throws (a full
-   * quota, say). Only the keys the write touches are backed up and checked,
-   * so a failure never restores or blames data some other write owns.
+   * Runs one localStorage write. Each operation is a single setItem or
+   * removeItem, which either applies or throws having written nothing (a full
+   * quota, say), so there is nothing to roll back.
    */
-  private executeSyncTransaction(
-    operation: () => void,
-    keys: string[] = Object.values(TransactionalStorageManager.STORAGE_KEYS),
-  ): TransactionResult {
-    const transactionId = this.generateTransactionId();
-    const transaction: StorageTransaction = {
-      id: transactionId,
-      backupData: new Map(),
-    };
-
+  private executeSyncTransaction(operation: () => void): TransactionResult {
     try {
-      this.createBackup(transaction, keys);
-
       operation();
-
-      const integrityCheck = this.verifyDataIntegrity(keys);
-      if (!integrityCheck.valid) {
-        throw new Error(`Data integrity check failed: ${integrityCheck.error}`);
-      }
-
-      return {
-        success: true,
-        transactionId,
-      };
+      return { success: true };
     } catch (error) {
-      logger.warn(
-        `Sync transaction ${transactionId} failed, rolling back:`,
-        error,
-      );
-      const rollbackSuccess = this.rollbackTransaction(transaction);
-
-      return {
-        success: false,
-        transactionId,
-        error: error as Error,
-        rolledBack: rollbackSuccess,
-      };
+      logger.warn('localStorage write failed:', error);
+      return { success: false, error: error as Error };
     }
   }
 
@@ -387,70 +345,5 @@ export class TransactionalStorageManager {
       theme: 'wpi-dark',
       bookmarkedCourseIds: [],
     };
-  }
-
-  private generateTransactionId(): string {
-    return `tx_${Date.now()}_${++this.transactionCounter}_${Math.random().toString(36).substring(2, 11)}`;
-  }
-
-  private createBackup(transaction: StorageTransaction, keys: string[]): void {
-    for (const key of keys) {
-      try {
-        const value = localStorage.getItem(key);
-        transaction.backupData.set(key, value);
-      } catch (error) {
-        logger.warn(`Failed to backup key ${key}:`, error);
-      }
-    }
-  }
-
-  private rollbackTransaction(transaction: StorageTransaction): boolean {
-    try {
-      for (const [key, value] of transaction.backupData.entries()) {
-        if (value === null) {
-          localStorage.removeItem(key);
-        } else {
-          localStorage.setItem(key, value);
-        }
-      }
-      return true;
-    } catch (error) {
-      logger.error(`Failed to rollback transaction ${transaction.id}:`, error);
-      return false;
-    }
-  }
-
-  private verifyDataIntegrity(
-    keys: string[] = Object.values(TransactionalStorageManager.STORAGE_KEYS),
-  ): { valid: boolean; error?: string } {
-    try {
-      const testKey = 'wpi-integrity-test';
-      const testValue = 'test';
-      localStorage.setItem(testKey, testValue);
-      const retrieved = localStorage.getItem(testKey);
-      localStorage.removeItem(testKey);
-
-      if (retrieved !== testValue) {
-        return { valid: false, error: 'localStorage read/write test failed' };
-      }
-
-      // Schedules live in IndexedDB and are checked separately
-      if (keys.includes(TransactionalStorageManager.STORAGE_KEYS.PREFERENCES)) {
-        const preferences = this.loadPreferences();
-        if (!preferences.valid) {
-          return {
-            valid: false,
-            error: `Preferences data invalid: ${preferences.error}`,
-          };
-        }
-      }
-
-      return { valid: true };
-    } catch (error) {
-      return {
-        valid: false,
-        error: `Integrity check failed: ${errorMessage(error)}`,
-      };
-    }
   }
 }

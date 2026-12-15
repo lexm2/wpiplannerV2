@@ -8,7 +8,7 @@ import { ScheduleManagementService } from '../../src/services/selection/Schedule
 import { appState } from '../../src/core/state/appState.svelte';
 import type { TransactionalStorageManager } from '../../src/core/storage/TransactionalStorageManager';
 
-const ok = { success: true, transactionId: 't' };
+const ok = { success: true };
 
 function makeService(): {
   sms: ScheduleManagementService;

@@ -9,7 +9,7 @@ import { appState } from '../../src/core/state/appState.svelte';
 import type { TransactionalStorageManager } from '../../src/core/storage/TransactionalStorageManager';
 import type { Schedule } from '../../src/types/schedule';
 
-const ok = { success: true, transactionId: 't' };
+const ok = { success: true };
 
 function fakeStorage() {
   const writes: string[] = [];

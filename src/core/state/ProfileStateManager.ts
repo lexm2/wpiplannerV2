@@ -75,7 +75,7 @@ interface DriftSink {
   into: CatalogDrift[];
 }
 
-const unchanged: TransactionResult = { success: true, transactionId: 'clean' };
+const unchanged: TransactionResult = { success: true };
 
 const courseLabel = (course: Course): string =>
   `${course.departmentAbbr}${course.number}`;
