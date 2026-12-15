@@ -125,7 +125,6 @@ export class AppBootstrap {
     sectionInfoService.init(courseSelectionService, colorService);
     autoScheduleService.init(
       courseSelectionService,
-      filterService,
       colorService,
       autoScheduleOrchestrator,
     );
