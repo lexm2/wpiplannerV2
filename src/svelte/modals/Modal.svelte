@@ -9,35 +9,31 @@
 
   let {
     typeId,
-    closeOnBackdrop = true,
-    closeOnEscape = true,
     title,
     header,
     showHeader = false,
-    hideClose = false,
     extraClass,
     dialogClass,
+    noTransform = false,
     onFileDrop,
     onRequestClose,
     children,
   }: {
     typeId: string;
-    closeOnBackdrop?: boolean;
-    closeOnEscape?: boolean;
     title?: string;
     /**
-     * Custom header content (receives `close`). Overrides the default
+     * Custom header content (receives the close function). Overrides the default
      * title+close header. For modals with tabs/extra controls in the header.
      */
     header?: Snippet<[() => void]>;
     /** Render the built-in `title` + close-button header inside the content. */
     showHeader?: boolean;
-    /** Hide the close button in the built-in header (e.g. forced-acknowledge modals). */
-    hideClose?: boolean;
     /** Extra class(es) on the backdrop, e.g. 'filter-modal' for width/scoping. */
     extraClass?: string;
-    /** Extra class(es) on the dialog, e.g. 'schedule-picker-modal-dialog no-transform'. */
+    /** Extra class(es) on the dialog, e.g. 'schedule-picker-modal-dialog'. */
     dialogClass?: string;
+    /** Keeps the fade but drops the rise, for dialogs with position:fixed descendants (a transform would become their containing block). */
+    noTransform?: boolean;
     /** Makes the whole modal a drop target for a calendar file. */
     onFileDrop?: (file: File) => void;
     onRequestClose: () => void;
@@ -50,19 +46,10 @@
   // there on why this is one `transition:` and not split in:/out:.
   //
   // `|global` because ModalLayer's {#each} unmounts us, so a local outro
-  // would never play. `no-transform` dialogs (position:fixed descendants)
-  // keep the fade but drop the rise, so they never become a containing block
-  // for those children.
-  const noTransform = $derived((dialogClass ?? '').includes('no-transform'));
-
-  function close(): void {
-    onRequestClose();
-  }
+  // would never play.
 
   function backdropClick(event: MouseEvent): void {
-    if (closeOnBackdrop && event.target === event.currentTarget) {
-      close();
-    }
+    if (event.target === event.currentTarget) onRequestClose();
   }
 
   function stop(event: MouseEvent): void {
@@ -78,11 +65,11 @@
 
   function onKeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;
-    if (closeOnEscape && isTop && event.key === 'Escape') {
+    if (isTop && event.key === 'Escape') {
       // Claimed, so window listeners that run after this one (the section
       // wizard) know the key was spent on the modal.
       event.preventDefault();
-      close();
+      onRequestClose();
     }
   }
 </script>
@@ -116,16 +103,14 @@
     {/if}
     <div class="modal-content">
       {#if header}
-        {@render header(close)}
+        {@render header(onRequestClose)}
       {:else if showHeader}
         <div class="modal-header">
           <h2 class="modal-title">{title}</h2>
-          {#if !hideClose}
-            <CloseButton onclick={close} />
-          {/if}
+          <CloseButton onclick={onRequestClose} />
         </div>
       {/if}
-      {@render children(close)}
+      {@render children(onRequestClose)}
     </div>
   </div>
 </div>

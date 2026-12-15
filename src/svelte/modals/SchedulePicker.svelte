@@ -410,7 +410,8 @@
   typeId="schedule-picker"
   title="Schedules"
   showHeader
-  dialogClass="schedule-picker-modal-dialog no-transform"
+  dialogClass="schedule-picker-modal-dialog"
+  noTransform
   {onRequestClose}
 >
   <div class="modal-body schedule-picker-body">

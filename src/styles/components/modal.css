@@ -23,7 +23,7 @@
 }
 
 /* Modal Dialog - enter/exit lives in Modal.svelte (backdrop darken + dialog
-   fade/rise; a `no-transform` dialog class keeps the fade, drops the rise). */
+   fade/rise; Modal's `noTransform` keeps the fade, drops the rise). */
 .modal-dialog {
   background: var(--color-surface);
   border-radius: var(--effect-border-radius-large);
