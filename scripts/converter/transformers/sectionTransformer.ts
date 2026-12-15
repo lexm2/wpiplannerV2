@@ -11,17 +11,12 @@ export interface CategorizedSections {
   other: PlannerSection[];
 }
 
-/** Empty for a canceled section; otherwise the one section. */
 export function transformSection(
   workdaySection: WorkdaySection,
   config: ConverterConfig,
-): PlannerSection[] {
+): PlannerSection {
   const courseSectionFull = workdaySection.Course_Section;
   const instructionalFormat = workdaySection.Instructional_Format;
-
-  if (isCanceledSection(courseSectionFull)) {
-    return [];
-  }
 
   const dashIndex = courseSectionFull.indexOf('-');
   const subjectAndNumber = courseSectionFull.substring(0, dashIndex);
@@ -89,40 +84,28 @@ export function transformSection(
     };
   });
 
-  return [
-    {
-      crn,
-      number: sectionNumber,
-      seats: capacity,
-      seatsAvailable: seatsAvailable,
-      actualWaitlist: waitlistActual,
-      maxWaitlist: waitlistMax,
-      cluster,
-      computedTerm,
-      isGps: isGPS,
-      isInterestList: isInterestList,
-      isOnlineGrad: tagValues(
-        workdaySection.Course_Tags,
-        'Graduate Studies Online',
-      ).includes('Online Grad Course'),
-      meetsWith: coLocatedSections(
-        workdaySection['Co-Located_Course_Sections'],
-      ),
-      deliveryMode: workdaySection.Delivery_Mode,
-      status: workdaySection.Section_Status,
-      startDate: workdaySection.Course_Section_Start_Date,
-      endDate: workdaySection.Course_Section_End_Date,
-      periods,
-    },
-  ];
-}
-
-/**
- * Sections Workday has canceled by renaming them rather than by status:
- * "X Cancel - 03/17/2026 - ...", "X-Cancel-Draft ...", "X-Canceled-...".
- */
-export function isCanceledSection(courseSectionFull: string): boolean {
-  return /\bX[\s-]+Cancel(l?ed)?\b/i.test(courseSectionFull);
+  return {
+    crn,
+    number: sectionNumber,
+    seats: capacity,
+    seatsAvailable: seatsAvailable,
+    actualWaitlist: waitlistActual,
+    maxWaitlist: waitlistMax,
+    cluster,
+    computedTerm,
+    isGps: isGPS,
+    isInterestList: isInterestList,
+    isOnlineGrad: tagValues(
+      workdaySection.Course_Tags,
+      'Graduate Studies Online',
+    ).includes('Online Grad Course'),
+    meetsWith: coLocatedSections(workdaySection['Co-Located_Course_Sections']),
+    deliveryMode: workdaySection.Delivery_Mode,
+    status: workdaySection.Section_Status,
+    startDate: workdaySection.Course_Section_Start_Date,
+    endDate: workdaySection.Course_Section_End_Date,
+    periods,
+  };
 }
 
 /** The CRN, from "COURSE_SECTION_DEFINITION-3-348909". */

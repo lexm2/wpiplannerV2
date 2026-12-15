@@ -3,7 +3,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { WorkdayFeed, WorkdaySection } from './types/workdayTypes.js';
 import { PlannerOutput } from './types/outputTypes.js';
-import { ConverterConfig, isValidAcademicPeriod } from './ConverterConfig.js';
+import { ConverterConfig } from './ConverterConfig.js';
 import { transformCourse } from './transformers/courseTransformer.js';
 import {
   initializeDepartments,
@@ -11,6 +11,7 @@ import {
 } from './transformers/departmentTransformer.js';
 import type { TermBoundsData, TermBoundInfo } from '../../src/utils/termBounds';
 import { indexCrossListings } from './utils/crossListings.js';
+import { isListedRow } from './utils/workdayRow.js';
 
 export class WorkdayConverter {
   constructor(private config: ConverterConfig) {}
@@ -26,7 +27,7 @@ export class WorkdayConverter {
       `Read ${workdayData.Report_Entry.length} sections from Workday`,
     );
 
-    const validSections = this.preFilterSections(workdayData.Report_Entry);
+    const validSections = workdayData.Report_Entry.filter(isListedRow);
     console.log(
       `${validSections.length} sections after filtering canceled courses`,
     );
@@ -85,26 +86,6 @@ export class WorkdayConverter {
   private async readWorkdayData(inputPath: string): Promise<WorkdayFeed> {
     const content = await readFile(inputPath, 'utf-8');
     return JSON.parse(content) as WorkdayFeed;
-  }
-
-  private preFilterSections(sections: WorkdaySection[]): WorkdaySection[] {
-    return sections.filter(section => {
-      if (section.Section_Status === 'Canceled: Preliminary') {
-        return false;
-      }
-
-      if (
-        !isValidAcademicPeriod(
-          section.Offering_Period,
-          section.Course_Section,
-          section.Instructional_Format,
-        )
-      ) {
-        return false;
-      }
-
-      return true;
-    });
   }
 
   /**

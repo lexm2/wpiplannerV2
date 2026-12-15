@@ -9,6 +9,7 @@ import {
   transformSection,
   isSpecialSection,
 } from '../../scripts/converter/transformers/sectionTransformer';
+import { isListedRow } from '../../scripts/converter/utils/workdayRow';
 import { converterConfig } from '../../scripts/converter.config';
 import type { WorkdaySection } from '../../scripts/converter/types/workdayTypes';
 
@@ -25,8 +26,7 @@ function row(courseSection: string): WorkdaySection {
 }
 
 function parse(courseSection: string) {
-  const [section] = transformSection(row(courseSection), converterConfig);
-  return section;
+  return transformSection(row(courseSection), converterConfig);
 }
 
 const numberOf = (cs: string) => parse(cs).number;
@@ -91,14 +91,25 @@ describe('section numbers', () => {
   });
 });
 
-describe('cancelled sections', () => {
+describe('renamed cancellations', () => {
+  const listed = (cs: string) =>
+    isListedRow({
+      ...row(cs),
+      Offering_Period: '2026 Fall A Term',
+      Section_Status: 'Open',
+    });
+
   it.each([
     'AB 2531-X-Cancel-Draft submission for AY 26-27 - Intermediate Arabic I',
     'AE 5093-X cancel 2.12.26 - ST: AE System Design',
     'AE 5233-X Cancel - 2/17/2026 - Combustion',
     'AE 6531-X-Canceled-1/28/26 - Scientific Deep Learning for Engineers',
   ])('drops %s', cs => {
-    expect(transformSection(row(cs), converterConfig)).toEqual([]);
+    expect(listed(cs)).toBe(false);
+  });
+
+  it('keeps an ordinary row', () => {
+    expect(listed('AB 1531-A01 - Elementary Arabic I')).toBe(true);
   });
 });
 

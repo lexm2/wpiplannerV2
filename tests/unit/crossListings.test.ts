@@ -30,21 +30,14 @@ describe('indexCrossListings', () => {
   const ma = row('MA 543-F01 - Statistical Methods', 350380);
   const maSpring = row('MA 543-S02 - Statistical Methods', 350902);
   const other = row('CS 1101-A01 - Intro', 348909);
-  const canceled = row('CS 1101-X Cancel - 1/1/26 - Intro', 350380);
-  const crossListedWith = indexCrossListings([
-    ds,
-    ma,
-    maSpring,
-    other,
-    canceled,
-  ]);
+  const crossListedWith = indexCrossListings([ds, ma, maSpring, other]);
 
   it('names the other codes sharing a CRN', () => {
     expect(crossListedWith([ds])).toEqual(['MA 543']);
     expect(crossListedWith([ma, maSpring])).toEqual(['DS 502']);
   });
 
-  it('ignores canceled rows and unshared CRNs', () => {
+  it('ignores unshared CRNs', () => {
     expect(crossListedWith([other])).toEqual([]);
   });
 });
@@ -56,7 +49,7 @@ describe('meetsWith', () => {
         'Co-Located_Course_Sections': coLocated,
       }),
       converterConfig,
-    )[0].meetsWith;
+    ).meetsWith;
 
   it('lists each co-located section by code', () => {
     expect(

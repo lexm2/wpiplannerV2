@@ -1,8 +1,5 @@
 import { WorkdaySection } from '../types/workdayTypes.js';
-import {
-  crnOf,
-  isCanceledSection,
-} from '../transformers/sectionTransformer.js';
+import { crnOf } from '../transformers/sectionTransformer.js';
 
 /** "CS 1101" from "CS 1101-AL01 - Introduction To Program Design". */
 export function courseCodeOf(section: WorkdaySection): string {
@@ -27,7 +24,6 @@ export function indexCrossListings(
 ): (courseSections: WorkdaySection[]) => string[] {
   const codesByCrn = new Map<number, Set<string>>();
   for (const section of sections) {
-    if (isCanceledSection(section.Course_Section)) continue;
     const crn = crnOf(section);
     let codes = codesByCrn.get(crn);
     if (!codes) codesByCrn.set(crn, (codes = new Set()));
