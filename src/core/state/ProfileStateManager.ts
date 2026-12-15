@@ -989,6 +989,9 @@ export class ProfileStateManager {
       }
 
       const schedulesResult = await this.storageManager.loadAllSchedules();
+      if (!schedulesResult.valid) {
+        logger.error('Could not load saved schedules:', schedulesResult.error);
+      }
 
       const drift: CatalogDrift[] = [];
       if (schedulesResult.valid && schedulesResult.data) {

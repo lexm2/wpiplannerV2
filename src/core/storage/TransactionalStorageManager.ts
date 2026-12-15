@@ -46,7 +46,6 @@ export class TransactionalStorageManager {
 
   private transactionCounter = 0;
   private indexedDBStorage: IndexedDBStorageManager;
-  private indexedDBInitialized = false;
   private channel = new CrossTabChannel();
 
   constructor() {
@@ -88,28 +87,7 @@ export class TransactionalStorageManager {
     this.channel.post({ type: 'cleared' });
   }
 
-  private async ensureInitialized(): Promise<void> {
-    if (this.indexedDBInitialized) {
-      return;
-    }
-
-    try {
-      const isCompatible = await this.indexedDBStorage.checkCompatibility();
-      if (!isCompatible) {
-        throw new Error('IndexedDB not available in this browser');
-      }
-      this.indexedDBInitialized = true;
-    } catch (error) {
-      logger.error('Failed to initialize IndexedDB:', error);
-      throw new Error(
-        'IndexedDB initialization failed - schedule operations unavailable',
-        { cause: error },
-      );
-    }
-  }
-
   async saveSchedule(schedule: Schedule): Promise<TransactionResult> {
-    await this.ensureInitialized();
     // Scratch: a reload mid-tutorial should find no trace of it.
     if (isTutorialId(schedule.id)) {
       return { success: true, transactionId: `tutorial-${Date.now()}` };
@@ -132,7 +110,6 @@ export class TransactionalStorageManager {
     error?: string;
     report: LoadReport;
   }> {
-    await this.ensureInitialized();
     const result = await this.indexedDBStorage.loadAllSchedules();
     return {
       data: result.data ?? [],
@@ -146,7 +123,6 @@ export class TransactionalStorageManager {
   async loadSchedule(
     scheduleId: string,
   ): Promise<{ data: Schedule | null; valid: boolean; error?: string }> {
-    await this.ensureInitialized();
     const result = await this.indexedDBStorage.loadSchedule(scheduleId);
     return {
       data: result.data ?? null,
@@ -156,7 +132,6 @@ export class TransactionalStorageManager {
   }
 
   async deleteSchedule(scheduleId: string): Promise<TransactionResult> {
-    await this.ensureInitialized();
     const result = await this.indexedDBStorage.deleteSchedule(scheduleId);
     if (result.success && !isTutorialId(scheduleId)) {
       this.channel.post({ type: 'deleted', id: scheduleId });

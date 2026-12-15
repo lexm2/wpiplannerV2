@@ -518,21 +518,6 @@ export class IndexedDBStorageManager {
     }
   }
 
-  async checkCompatibility(): Promise<boolean> {
-    if (!window.indexedDB) {
-      logger.warn('IndexedDB is not supported in this browser');
-      return false;
-    }
-
-    try {
-      await this.initialize();
-      return this.db !== null;
-    } catch (error) {
-      logger.error('IndexedDB compatibility check failed:', error);
-      return false;
-    }
-  }
-
   private ensureDbInitialized(): IDBDatabase {
     if (!this.db) {
       throw new Error('Database not initialized');
