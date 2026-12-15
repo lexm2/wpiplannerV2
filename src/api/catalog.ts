@@ -162,7 +162,7 @@ export class CatalogSource {
   private async load(): Promise<Catalog> {
     const catalogPath = await this.resolve(CATALOG_FILE);
     const { mtimeMs } = await stat(catalogPath);
-    const db = parseCatalog(await readJson(catalogPath));
+    const departments = parseCatalog(await readJson(catalogPath));
 
     // Ratings, term bounds and the timestamp are optional: without them the
     // catalog still serves, with no ratings and the newest year as current.
@@ -191,7 +191,7 @@ export class CatalogSource {
       // No timestamp file; meta reports null.
     }
 
-    const courses = db.departments.flatMap(d => d.courses);
+    const courses = departments.flatMap(d => d.courses);
     const years = [
       ...new Set(
         courses
@@ -206,7 +206,7 @@ export class CatalogSource {
     // learns code reading ("CS2" as every CS 2xxx) and acronyms from course
     // text, so its index reads every course now, not on the first search.
     const catalog: Catalog = {
-      departments: db.departments,
+      departments,
       courses,
       lastUpdated,
       years,

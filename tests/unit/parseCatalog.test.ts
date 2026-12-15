@@ -33,8 +33,7 @@ const lecture = {
 
 describe('parseCatalog', () => {
   it('parses departments, sections, times and days', () => {
-    const db = parseCatalog({
-      generated: '2026-01-01T00:00:00Z',
+    const departments = parseCatalog({
       departments: [
         {
           abbreviation: 'CS',
@@ -53,8 +52,7 @@ describe('parseCatalog', () => {
       ],
     });
 
-    expect(db.generated).toBe('2026-01-01T00:00:00Z');
-    const course = db.departments[0].courses[0];
+    const course = departments[0].courses[0];
     expect(course.departmentAbbr).toBe('CS');
     expect(course.description).toBe('Loops & recursion – R&D');
     expect(course.minCredits).toBe(0);
@@ -74,14 +72,12 @@ describe('parseCatalog', () => {
   });
 
   it('rejects data without a departments array', () => {
-    expect(() => parseCatalog({ generated: 'x' })).toThrow(
-      'missing departments array',
-    );
+    expect(() => parseCatalog({})).toThrow();
     expect(() => parseCatalog('nope')).toThrow();
   });
 
   it('carries the catalog fields, with defaults for older data', () => {
-    const db = parseCatalog({
+    const departments = parseCatalog({
       departments: [
         {
           abbreviation: 'DS',
@@ -121,7 +117,7 @@ describe('parseCatalog', () => {
       ],
     });
 
-    const [current, older] = db.departments[0].courses;
+    const [current, older] = departments[0].courses;
     expect(current).toMatchObject({
       degreeAttributes: ['Social Sciences'],
       courseTypes: ['Special Topic'],

@@ -158,8 +158,3 @@ export enum DayOfWeek {
   SATURDAY = 'S',
   SUNDAY = 'U',
 }
-
-export interface ScheduleDB {
-  departments: Department[];
-  generated: string;
-}

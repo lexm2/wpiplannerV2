@@ -1,10 +1,9 @@
 /**
- * Turns course-data-constructed.json into a ScheduleDB. Pure, with no browser
+ * Turns course-data-constructed.json into departments. Pure, with no browser
  * or rune dependencies, so the web app (CourseDataService) and the course API
  * server parse the catalog through the same code.
  */
 import type {
-  ScheduleDB,
   Department,
   Course,
   Section,
@@ -28,8 +27,7 @@ import * as z from 'zod';
 // Envelope only: the payload is ~1275 departments of nested records, and
 // parseDepartments below already parses each one defensively.
 const CourseDataEnvelopeSchema = z.object({
-  departments: z.array(z.custom<RawDepartment>()).optional(),
-  generated: z.string().optional(),
+  departments: z.array(z.custom<RawDepartment>()),
 });
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -51,19 +49,9 @@ function decodeEntity(body: string): string {
   return NAMED_ENTITIES[body.toLowerCase()] ?? ' ';
 }
 
-/** Parses the catalog JSON, as fetched or read from disk, into a ScheduleDB. */
-export function parseCatalog(raw: unknown): ScheduleDB {
-  const jsonData = CourseDataEnvelopeSchema.parse(raw);
-
-  if (!jsonData.departments || !Array.isArray(jsonData.departments)) {
-    logger.error('Invalid JSON data structure:', jsonData);
-    throw new Error('Invalid JSON data structure - missing departments array');
-  }
-
-  return {
-    departments: parseDepartments(jsonData.departments),
-    generated: jsonData.generated || new Date().toISOString(),
-  };
+/** Parses the catalog JSON, as fetched or read from disk, into departments. */
+export function parseCatalog(raw: unknown): Department[] {
+  return parseDepartments(CourseDataEnvelopeSchema.parse(raw).departments);
 }
 
 function parseDepartments(departments: RawDepartment[]): Department[] {
