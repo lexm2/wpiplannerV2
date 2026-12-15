@@ -193,8 +193,9 @@ test('places a course through the Place menu, keyboard only', async ({
     await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
 
-  // MA 2071 fits "MA 1000 or higher", the first of which is slot 34.
-  await expect(slotCode(page, '34')).toHaveText('MA 2071');
+  // MA 2071 fits both "MA 1000 or higher" and "MA 2000 or higher", and takes
+  // the 2000-level slot that only an advanced course can fill.
+  await expect(slotCode(page, '38')).toHaveText('MA 2071');
   await expect(railCount(page)).toHaveText('1');
   await expect(
     page.locator('.degree-rail .assign-menu-trigger').first(),

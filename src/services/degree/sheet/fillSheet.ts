@@ -17,11 +17,13 @@ import type { RequirementCategory } from '../../../types/degree';
 import {
   effectiveAccepts,
   projectSlotKind,
+  compareSlotFit,
   fitTier,
   hasRule,
   sheetSlots,
-  type FitTier,
+  slotFit,
   type SheetSlotRef,
+  type SlotFit,
 } from './sheetAccepts';
 import type { SheetEntry } from './sheetEntries';
 
@@ -74,13 +76,6 @@ const KIND_FOR_CATEGORY: Partial<Record<RequirementCategory, SectionKind>> = {
   free_electives: 'free_electives',
 };
 
-const TIER_RANK: Record<FitTier | 'open', number> = {
-  course: 0,
-  level: 1,
-  department: 2,
-  open: 3,
-};
-
 /**
  * Where the entry could go on Workday's evidence, best fit first, or null if
  * the evidence is only umbrella totals (or absent).
@@ -103,12 +98,7 @@ function candidateSlots(
   }
   if (!kinds.size && !major) return null;
 
-  const ranked: {
-    ref: SheetSlotRef;
-    rank: number;
-    level: number;
-    order: number;
-  }[] = [];
+  const ranked: { ref: SheetSlotRef; fit: SlotFit; order: number }[] = [];
   slots.forEach((ref, order) => {
     if (taken.has(ref.key)) return;
     const accepts = effectiveAccepts(ref.section, ref.slot);
@@ -132,17 +122,11 @@ function candidateSlots(
     if (!eligible) return;
     ranked.push({
       ref,
-      rank: TIER_RANK[tier ?? 'open'],
-      // A 4000-level course fits "CS 2000 or higher" too, but only the
-      // 4000-level slot needs it; filling the general one first would leave
-      // the sheet asking for an advanced course Workday says is done.
-      level: tier === 'level' ? (accepts?.minLevel ?? 0) : 0,
+      fit: slotFit(tier, accepts),
       order,
     });
   });
-  ranked.sort(
-    (a, b) => a.rank - b.rank || b.level - a.level || a.order - b.order,
-  );
+  ranked.sort((a, b) => compareSlotFit(a.fit, b.fit) || a.order - b.order);
   return ranked.map(r => r.ref);
 }
 
