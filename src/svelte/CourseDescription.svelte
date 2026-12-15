@@ -6,7 +6,7 @@
   import { instructorsOf } from '../core/filtering/filters/RMPRatingFilter';
   import { courseListState } from './courseListState.svelte';
   import { formatCredits } from './selectedCourseUtils';
-  import { isAsyncPeriod } from './wizardLogic';
+  import { isAsyncPeriod, sectionMeetings } from './wizardLogic';
   import { effectiveCategory } from '../utils/alternatingYears';
   import type { CourseDataService } from '../services/data/courseDataService';
   import type { Course, Section } from '../types/types';
@@ -150,19 +150,6 @@
     course ? sectionsForTab(course, activeTab) : null,
   );
 
-  function sectionDays(section: Section): string {
-    const period = section.periods[0];
-    return period ? Array.from(period.days).join(', ').toUpperCase() : 'TBA';
-  }
-  function sectionTime(section: Section): string {
-    const period = section.periods[0];
-    return period
-      ? `${period.startTime.displayTime} - ${period.endTime.displayTime}`
-      : 'TBA';
-  }
-  function sectionLocation(section: Section): string {
-    return section.periods[0]?.location || 'TBA';
-  }
   // Each instructor on their own, with the Rate My Professor link and ratings
   // where it has them.
   function sectionProfessors(section: Section) {
@@ -237,7 +224,6 @@
             <div class={styles['sections-list']}>
               {#each activeGroup.sections as section (section.crn)}
                 {@const interest = section.isInterestList}
-                {@const async = isAsyncPeriod(section.periods[0])}
                 {@const professors = sectionProfessors(section)}
                 <div class={styles['section-list-item']}>
                   <div class={styles['section-header']}>
@@ -253,19 +239,33 @@
                   <div class={styles['section-details']}>
                     {#if interest}
                       <!-- interest lists have no time/location -->
-                    {:else if async}
-                      <div class="section-card-async-badge">
-                        {@html getInlineSVG('CLOCK', 'async-icon')}
-                        Asynchronous
-                      </div>
                     {:else}
-                      <div class={styles['section-time']}>
-                        <strong>{sectionDays(section)}</strong>
-                        {sectionTime(section)}
-                      </div>
-                      <div class={styles['section-location']}>
-                        {sectionLocation(section)}
-                      </div>
+                      {#each sectionMeetings(section) as period, m (m)}
+                        {#if isAsyncPeriod(period)}
+                          <div class="section-card-async-badge">
+                            {@html getInlineSVG('CLOCK', 'async-icon')}
+                            Asynchronous
+                          </div>
+                        {:else}
+                          <div class={styles['section-time']}>
+                            <strong
+                              >{Array.from(period.days)
+                                .join(', ')
+                                .toUpperCase()}</strong
+                            >
+                            {period.startTime.displayTime} - {period.endTime
+                              .displayTime}
+                          </div>
+                          <div class={styles['section-location']}>
+                            {period.location || 'TBA'}
+                          </div>
+                        {/if}
+                      {:else}
+                        <div class={styles['section-time']}>
+                          <strong>TBA</strong> TBA
+                        </div>
+                        <div class={styles['section-location']}>TBA</div>
+                      {/each}
                     {/if}
                     {#if !interest}
                       <div class={styles['section-professor']}>
