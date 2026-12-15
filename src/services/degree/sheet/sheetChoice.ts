@@ -29,7 +29,12 @@ export type SheetChoice =
       why:
         | { kind: 'chosen' }
         | { kind: 'choices'; entries: TrackingSheetIndexEntry[] }
-        | { kind: 'unmatched'; reason: NoMatch; availableYears: number[] };
+        | {
+            kind: 'unmatched';
+            reason: NoMatch;
+            availableYears: number[];
+            unreadable: TrackingSheetIndexEntry | null;
+          };
     };
 
 export function chooseSheet(
@@ -66,6 +71,7 @@ export function chooseSheet(
       kind: 'unmatched',
       reason: match.reason,
       availableYears: match.availableYears,
+      unreadable: match.unreadable,
     },
   };
 }

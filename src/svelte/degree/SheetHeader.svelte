@@ -7,7 +7,6 @@
   import {
     classYearFromRecord,
     programsForMajor,
-    unparsedEntryFor,
   } from '../../services/degree/sheet/sheetSelection';
   import {
     concentrationLabel,
@@ -69,15 +68,7 @@
       ? choice.why
       : null,
   );
-  const unreadable = $derived(
-    unmatched?.reason === 'unparsed' && record && degreeState.index
-      ? unparsedEntryFor(
-          degreeState.index,
-          record.major,
-          classYearFromRecord(record),
-        )
-      : null,
-  );
+  const unreadable = $derived(unmatched?.unreadable ?? null);
   const classYear = $derived(record ? classYearFromRecord(record) : null);
   const majorPrograms = $derived(
     record && degreeState.index

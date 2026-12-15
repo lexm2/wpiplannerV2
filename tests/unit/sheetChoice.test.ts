@@ -83,7 +83,12 @@ describe('chooseSheet', () => {
     });
     expect(chooseSheet(null, other, index)).toEqual({
       kind: 'workday',
-      why: { kind: 'unmatched', reason: 'no_program', availableYears: [] },
+      why: {
+        kind: 'unmatched',
+        reason: 'no_program',
+        availableYears: [],
+        unreadable: null,
+      },
     });
   });
 

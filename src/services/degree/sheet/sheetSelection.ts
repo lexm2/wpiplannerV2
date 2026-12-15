@@ -60,6 +60,11 @@ export type SheetMatch =
       reason: 'no_program' | 'no_year' | 'unparsed' | 'no_class_year';
       /** Class years that do have a readable sheet for the major. */
       availableYears: number[];
+      /**
+       * The year's sheet that could not be read, for a link to its PDF; set
+       * only for `unparsed`.
+       */
+      unreadable: TrackingSheetIndexEntry | null;
     };
 
 export function matchSheets(
@@ -76,9 +81,19 @@ export function matchSheets(
   ].sort((a, b) => a - b);
 
   if (!ofProgram.length)
-    return { kind: 'none', reason: 'no_program', availableYears };
+    return {
+      kind: 'none',
+      reason: 'no_program',
+      availableYears,
+      unreadable: null,
+    };
   if (classYear === null)
-    return { kind: 'none', reason: 'no_class_year', availableYears };
+    return {
+      kind: 'none',
+      reason: 'no_class_year',
+      availableYears,
+      unreadable: null,
+    };
 
   const ofYear = ofProgram.filter(s => s.classYear === classYear);
   const ok = ofYear.filter(s => s.status === 'ok');
@@ -88,28 +103,8 @@ export function matchSheets(
     kind: 'none',
     reason: ofYear.length ? 'unparsed' : 'no_year',
     availableYears,
+    unreadable: ofYear[0] ?? null,
   };
-}
-
-/**
- * The unreadable sheet WPI publishes for this major and class year, for a link
- * to its PDF when the automatic choice found nothing readable.
- */
-export function unparsedEntryFor(
-  index: TrackingSheetIndex,
-  major: string,
-  classYear: number | null,
-): TrackingSheetIndexEntry | null {
-  if (classYear === null) return null;
-  const wanted = normalizeName(major);
-  return (
-    index.sheets.find(
-      s =>
-        s.status === 'unparsed' &&
-        s.classYear === classYear &&
-        programMatches(normalizeName(s.program), wanted),
-    ) ?? null
-  );
 }
 
 /** The index's program names that a Workday major refers to, for preselecting one in a picker. */
