@@ -17,7 +17,7 @@ import type { ConflictCheck } from '../api/conflicts';
 import type { GeneratedSchedule, ScheduleSet } from '../api/autoSchedule';
 import type { CoursePlan, catalogMeta, listDepartments } from '../api/lookup';
 import type { DateSpan, TermLetter, TermNow, YearInfo } from '../api/calendar';
-import { yearLabel } from '../api/calendar';
+import { termPhase, yearLabel } from '../api/calendar';
 import { echo } from '../api/errors';
 import type { Notice } from '../api/notices';
 import { one, plural } from '../api/text';
@@ -698,15 +698,13 @@ function termBlock(
   tentative: boolean,
 ): string[] {
   const span = dates ? ` (${dates.start} to ${dates.end})` : '';
-  const ended =
-    dates && dates.end < today ? ', ENDED: can no longer be taken' : '';
+  const phase = dates && termPhase(dates, today);
+  const ended = phase === 'ended' ? ', ENDED: can no longer be taken' : '';
   const early = tentative
     ? ', TENTATIVE: early entry, not yet published or registrable'
     : '';
   const running =
-    !tentative && dates && dates.start <= today && today <= dates.end
-      ? `, ${inProgress(dates)}`
-      : '';
+    !tentative && phase === 'inProgress' ? `, ${inProgress(dates!)}` : '';
   const lines = [`${term} term${span}${ended}${running}${early}:`];
   const lectures = sections.filter(s => s.kind === 'lecture');
   for (const kind of Object.keys(KIND_HEADING) as SectionView['kind'][]) {
@@ -1091,17 +1089,17 @@ export function renderCatalogInfo(
   ];
   for (const [year, dates] of Object.entries(meta.termDates)) {
     const state = (k: TermLetter) =>
-      dates[k].end < meta.today
-        ? ' (ended)'
-        : dates[k].start <= meta.today
-          ? ' (in progress)'
-          : '';
+      ({ ended: ' (ended)', inProgress: ' (in progress)', upcoming: '' })[
+        termPhase(dates[k], meta.today)
+      ];
     const t = (k: TermLetter) =>
       `${k} ${dates[k].start} to ${dates[k].end}${state(k)}`;
     lines.push(
       `${yearLabel(Number(year))} terms: ${QUARTERS.map(t).join(', ')}. Semesters: F (fall, A+B) ${dates.F.start} to ${dates.F.end}${state('F')}; S (spring, C+D) ${dates.S.start} to ${dates.S.end}${state('S')}.`,
     );
-    const running = TERMS.filter(k => state(k) === ' (in progress)');
+    const running = TERMS.filter(
+      k => termPhase(dates[k], meta.today) === 'inProgress',
+    );
     if (running.length) {
       lines.push(
         `${running.join(' and ')} ${one(running.length, 'is', 'are')} in progress: adding a section late may need instructor or registrar approval.`,

@@ -365,9 +365,9 @@ const INPUTS = {
     // Terms named are kept even when they have ended, with a word that
     // their sections can no longer be taken.
     toCriteria: (term, ctx) => {
+      const dates = termDates(ctx.catalog, ctx.current);
       const named = term.terms.filter(t => ctx.ended.includes(t));
       if (named.length) {
-        const dates = termDates(ctx.catalog, ctx.current);
         ctx.notices.push(
           notice(
             'endedTermsListed',
@@ -380,7 +380,6 @@ const INPUTS = {
         const running = termsInProgress(ctx.catalog, ctx.current).filter(t =>
           (term.terms as string[]).includes(t),
         );
-        const dates = termDates(ctx.catalog, ctx.current);
         if (running.length && dates) {
           ctx.notices.push(
             notice(
