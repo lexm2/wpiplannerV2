@@ -250,9 +250,6 @@
           {/if}
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="modal-btn btn-primary" onclick={close}>Close</button>
-      </div>
     {/snippet}
   </Modal>
 {/if}
