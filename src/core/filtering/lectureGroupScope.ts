@@ -15,7 +15,7 @@ function groupOf(fs: FilterableSection): object {
  * Filters that ask about a course or its instructor go through this rather
  * than judging each section alone. A section-by-section test fails a group's
  * labs whenever the match is on the lecture (MA 1021's Kidwell lectures have
- * TA-run labs), and SectionFilterPipeline.reconstructCourses then drops the
+ * TA-run labs), and reconstructCourses (SectionFilterPipeline.ts) then drops the
  * lecture for having no labs left. Filters on something each attended
  * section must satisfy (times, seats, term, conflicts) stay per section.
  */

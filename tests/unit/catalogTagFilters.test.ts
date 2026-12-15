@@ -6,7 +6,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   acceptsCriteria,
-  SectionFilterPipeline,
+  applyFilters,
+  flattenCoursesToSections,
 } from '../../src/core/filtering/SectionFilterPipeline';
 import { DegreeAttributeFilter } from '../../src/core/filtering/filters/DegreeAttributeFilter';
 import { DeliveryModeFilter } from '../../src/core/filtering/filters/DeliveryModeFilter';
@@ -101,12 +102,9 @@ function run(
   criteria: unknown,
 ) {
   expect(acceptsCriteria(filter, criteria)).toBe(true);
-  const pipeline = new SectionFilterPipeline();
-  pipeline.registerFilter(filter);
-  const kept = pipeline.applyFilters(
-    pipeline.flattenCoursesToSections(courses),
-    new Map([[filter.id, criteria]]),
-  );
+  const kept = applyFilters(flattenCoursesToSections(courses), [
+    { filter, criteria },
+  ]);
   return kept.map(fs => fs.section.crn);
 }
 
@@ -141,8 +139,6 @@ describe('CourseLevelRangeFilter', () => {
 describe('OfferingPatternFilter', () => {
   it('files an alternating-years Cat. I course under Cat. II', () => {
     const filter = new OfferingPatternFilter();
-    const pipeline = new SectionFilterPipeline();
-    pipeline.registerFilter(filter);
     const alternating = course(
       'BME 4023',
       {
@@ -155,12 +151,9 @@ describe('OfferingPatternFilter', () => {
       [section(99)],
     );
     const kept = (categories: number[]) =>
-      pipeline
-        .applyFilters(
-          pipeline.flattenCoursesToSections([alternating]),
-          new Map([[filter.id, { categories }]]),
-        )
-        .map(fs => fs.section.crn);
+      applyFilters(flattenCoursesToSections([alternating]), [
+        { filter, criteria: { categories } },
+      ]).map(fs => fs.section.crn);
     expect(kept([1])).toEqual([]);
     expect(kept([2])).toEqual([99]);
   });

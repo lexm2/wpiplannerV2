@@ -6,9 +6,11 @@ import {
 } from '../../types/filters';
 import { FilterState } from '../../core/filtering/FilterState';
 import {
-  SectionFilterPipeline,
   SectionBasedFilter,
   acceptsCriteria,
+  applyFilters,
+  flattenCoursesToSections,
+  reconstructCourses,
 } from '../../core/filtering/SectionFilterPipeline';
 import { SearchTextFilter } from '../../core/filtering/filters/SearchTextFilter';
 import { FilterableSection } from '../../types/filterableUnit';
@@ -20,18 +22,15 @@ import { countActiveFilters } from './advancedFilterCount';
 export class FilterService {
   private filterState: FilterState;
   private registeredFilters: Map<string, SectionBasedFilter> = new Map();
-  private sectionPipeline: SectionFilterPipeline;
   private getBookmarkedCourseIds: (() => string[]) | null;
 
   constructor(config?: { getBookmarkedCourseIds?: () => string[] }) {
     this.filterState = new FilterState();
-    this.sectionPipeline = new SectionFilterPipeline();
     this.getBookmarkedCourseIds = config?.getBookmarkedCourseIds ?? null;
   }
 
   registerFilter(filter: SectionBasedFilter): void {
     this.registeredFilters.set(filter.id, filter);
-    this.sectionPipeline.registerFilter(filter);
   }
 
   addFilter(filterId: string, criteria: unknown): boolean {
@@ -131,7 +130,7 @@ export class FilterService {
 
   apply(courses: Course[]): FilterableSection[] {
     if (this.isEmpty()) {
-      return this.sectionPipeline.flattenCoursesToSections(courses);
+      return flattenCoursesToSections(courses);
     }
 
     const criteriaMap = this.getCriteriaMap();
@@ -139,15 +138,15 @@ export class FilterService {
     // Remove bookmark from criteriaMap - it's handled post-pipeline in filterCourses()
     criteriaMap.delete('bookmark');
 
-    const sections = this.sectionPipeline.flattenCoursesToSections(courses);
+    const sections = flattenCoursesToSections(courses);
     if (criteriaMap.size === 0) {
       return sections;
     }
-    return this.sectionPipeline.applyFilters(sections, criteriaMap);
+    return applyFilters(sections, this.activeFilterPairs(criteriaMap));
   }
 
   resolveToCourses(sections: FilterableSection[]): Course[] {
-    return this.sectionPipeline.reconstructCourses(sections);
+    return reconstructCourses(sections);
   }
 
   filterCourses(courses: Course[]): Course[] {
@@ -170,9 +169,9 @@ export class FilterService {
         c => !!c.lectures?.length || !!c.standaloneLabs?.length,
       );
     } else {
-      const sections = this.sectionPipeline.flattenCoursesToSections(courses);
+      const sections = flattenCoursesToSections(courses);
       filteredCourses = this.resolveToCourses(
-        this.sectionPipeline.applyFilters(sections, criteriaMap),
+        applyFilters(sections, this.activeFilterPairs(criteriaMap)),
       );
     }
 
@@ -203,9 +202,9 @@ export class FilterService {
 
     let filtered = courses;
     if (criteriaMap.size > 0) {
-      const sections = this.sectionPipeline.flattenCoursesToSections(courses);
-      filtered = this.sectionPipeline.reconstructCourses(
-        this.sectionPipeline.applyFilters(sections, criteriaMap),
+      const sections = flattenCoursesToSections(courses);
+      filtered = reconstructCourses(
+        applyFilters(sections, this.activeFilterPairs(criteriaMap)),
       );
     }
     return excludeIds.includes('bookmark')
@@ -233,9 +232,9 @@ export class FilterService {
       criteriaMap.delete(id);
     }
 
-    const sections = this.sectionPipeline.flattenCoursesToSections(courses);
+    const sections = flattenCoursesToSections(courses);
     if (criteriaMap.size === 0) return sections;
-    return this.sectionPipeline.applyFilters(sections, criteriaMap);
+    return applyFilters(sections, this.activeFilterPairs(criteriaMap));
   }
 
   getFilterOptions(
@@ -250,6 +249,18 @@ export class FilterService {
       default:
         return null;
     }
+  }
+
+  /** The registered filters among `criteriaMap`, paired with their criteria. */
+  private activeFilterPairs(
+    criteriaMap: Map<string, unknown>,
+  ): { filter: SectionBasedFilter; criteria: unknown }[] {
+    const pairs: { filter: SectionBasedFilter; criteria: unknown }[] = [];
+    for (const [id, criteria] of criteriaMap) {
+      const filter = this.registeredFilters.get(id);
+      if (filter) pairs.push({ filter, criteria });
+    }
+    return pairs;
   }
 
   private getCriteriaMap(): Map<string, unknown> {
