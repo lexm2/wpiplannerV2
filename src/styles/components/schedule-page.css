@@ -490,8 +490,8 @@
   overflow: hidden;
   min-height: 200px;
   cursor: pointer;
-  /* Deliberately not --effect-transition (`all 0.5s ease`): that would tween
-     the box on every focus change and fight the WAAPI zoom. */
+  /* Deliberately not --effect-transition: its `all` would tween the box on
+     every focus change and fight the WAAPI zoom. */
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
