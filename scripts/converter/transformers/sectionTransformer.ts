@@ -3,6 +3,7 @@ import { PlannerSection, PlannerPeriod } from '../types/outputTypes.js';
 import { parseSectionDetails } from '../utils/timeParser.js';
 import { ConverterConfig } from '../ConverterConfig.js';
 import { tagValues } from '../utils/courseTags.js';
+import { courseCodeOf, crnOf } from '../utils/workdayRow.js';
 
 export interface CategorizedSections {
   lectures: PlannerSection[];
@@ -18,8 +19,7 @@ export function transformSection(
   const courseSectionFull = workdaySection.Course_Section;
   const instructionalFormat = workdaySection.Instructional_Format;
 
-  const dashIndex = courseSectionFull.indexOf('-');
-  const subjectAndNumber = courseSectionFull.substring(0, dashIndex);
+  const subjectAndNumber = courseCodeOf(workdaySection);
 
   const sectionNumber = extractSectionNumber(
     courseSectionFull,
@@ -106,11 +106,6 @@ export function transformSection(
     endDate: workdaySection.Course_Section_End_Date,
     periods,
   };
-}
-
-/** The CRN, from "COURSE_SECTION_DEFINITION-3-348909". */
-export function crnOf(workdaySection: WorkdaySection): number {
-  return parseInt(workdaySection.cour_sec_def_referenceID.substring(28, 34));
 }
 
 /**

@@ -1,13 +1,5 @@
 import { WorkdaySection } from '../types/workdayTypes.js';
-import { crnOf } from '../transformers/sectionTransformer.js';
-
-/** "CS 1101" from "CS 1101-AL01 - Introduction To Program Design". */
-export function courseCodeOf(section: WorkdaySection): string {
-  return section.Course_Section.substring(
-    0,
-    section.Course_Section.indexOf('-'),
-  );
-}
+import { courseCodeOf, crnOf } from './workdayRow.js';
 
 /**
  * Workday lists a cross-listed section once per course code under the same

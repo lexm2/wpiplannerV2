@@ -14,6 +14,7 @@ import {
 import { extractPrerequisites } from '../utils/prerequisites.js';
 import { ConverterConfig } from '../ConverterConfig.js';
 import { offeringCategory, unionTagValues } from '../utils/courseTags.js';
+import { courseCodeOf } from '../utils/workdayRow.js';
 
 const COMPANION_FORMATS = new Set(['Laboratory', 'Discussion']);
 
@@ -33,8 +34,7 @@ export function transformCourse(
   const firstSection = workdaySections[0];
 
   const courseSection = firstSection.Course_Section;
-  const dashIndex = courseSection.indexOf('-');
-  const subjectAndNumber = courseSection.substring(0, dashIndex);
+  const subjectAndNumber = courseCodeOf(firstSection);
   const courseNumber = subjectAndNumber.substring(
     subjectAndNumber.indexOf(' ') + 1,
   );

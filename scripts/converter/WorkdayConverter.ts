@@ -11,7 +11,7 @@ import {
 } from './transformers/departmentTransformer.js';
 import type { TermBoundsData, TermBoundInfo } from '../../src/utils/termBounds';
 import { indexCrossListings } from './utils/crossListings.js';
-import { isListedRow } from './utils/workdayRow.js';
+import { courseCodeOf, isListedRow } from './utils/workdayRow.js';
 
 export class WorkdayConverter {
   constructor(private config: ConverterConfig) {}
@@ -45,13 +45,8 @@ export class WorkdayConverter {
     let coursesProcessed = 0;
     for (const group of courseGroups) {
       const firstSection = group[0];
-      const courseSection = firstSection.Course_Section;
-      const dashIndex = courseSection.indexOf('-');
-      const subjectAndNumber = courseSection.substring(0, dashIndex);
-      const departmentAbbrev = subjectAndNumber.substring(
-        0,
-        subjectAndNumber.indexOf(' '),
-      );
+      const code = courseCodeOf(firstSection);
+      const departmentAbbrev = code.substring(0, code.indexOf(' '));
 
       const course = transformCourse(
         group,
@@ -100,11 +95,7 @@ export class WorkdayConverter {
     const groupMap = new Map<string, WorkdaySection[]>();
 
     for (const section of sections) {
-      const courseSection = section.Course_Section;
-      const dashIndex = courseSection.indexOf('-');
-      const courseId = courseSection.substring(0, dashIndex); // e.g., "CS 1101"
-      const academicYear = parseInt(section.Academic_Year);
-      const key = `${courseId}|${academicYear}`;
+      const key = `${courseCodeOf(section)}|${parseInt(section.Academic_Year)}`;
 
       if (!groupMap.has(key)) {
         groupMap.set(key, []);
