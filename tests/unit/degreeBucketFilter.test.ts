@@ -67,9 +67,9 @@ describe('DegreeBucketFilter', () => {
     expect(codes(filter.apply(sample, c))).toEqual(['CS 3013']);
   });
 
-  it('applies exclusions with no department restriction', () => {
+  it('drops an excluded course from several allowed departments', () => {
     const c: DegreeBucketFilterCriteria = {
-      allowedDepartments: [],
+      allowedDepartments: ['CS', 'MA', 'BME'],
       excludedCourses: ['BME 1004'],
     };
     expect(codes(filter.apply(sample, c))).toEqual([
@@ -82,7 +82,7 @@ describe('DegreeBucketFilter', () => {
   it('expands cross-listed excluded entries to both identities', () => {
     const sections = [fs('CS', '2022'), fs('MA', '2201'), fs('CS', '3013')];
     const c: DegreeBucketFilterCriteria = {
-      allowedDepartments: [],
+      allowedDepartments: ['CS', 'MA'],
       excludedCourses: ['CS 2022/ MA 2201'],
     };
     expect(codes(filter.apply(sections, c))).toEqual(['CS 3013']);
@@ -103,7 +103,7 @@ describe('DegreeBucketFilter', () => {
     const other = fs('RE', '2000');
     other.course.crossListedWith = ['PY 2000'];
     const c: DegreeBucketFilterCriteria = {
-      allowedDepartments: [],
+      allowedDepartments: ['RE'],
       excludedCourses: ['PY 1731'],
     };
     expect(codes(filter.apply([twin, other], c))).toEqual(['RE 2000']);

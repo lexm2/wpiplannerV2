@@ -4,12 +4,15 @@ import {
 } from '../../../types/filters';
 import { SectionBasedFilter } from '../SectionFilterPipeline';
 import type { FilterableSection } from '../../../types/filterableUnit';
-import { candidateCodes } from '../../../services/degree/catalogLookup';
+import { fitTier, hasRule } from '../../../services/degree/sheet/sheetAccepts';
+import type { SlotAccepts } from '../../../types/trackingSheet';
 
 /**
  * Backend-only filter that restricts the course list to what a tracking-sheet
- * slot takes: courses in its departments (at or above its level, if it names
- * one) and courses it names, minus any specifically-excluded course codes.
+ * slot takes: it keeps a course when it fits the slot's rule the same way the
+ * sheet judges a placement (fitTier), so Browse lists what the sheet accepts.
+ * Criteria that name no department or course pass everything; the Degree page
+ * only sets criteria from a slot's rule, which always names something.
  *
  * Registered like SearchTextFilter (no FilterPanel component), so it never appears
  * in the UI; it is applied programmatically from the Degree page when an empty
@@ -37,59 +40,23 @@ export class DegreeBucketFilter implements SectionBasedFilter {
     sections: FilterableSection[],
     criteria: DegreeBucketFilterCriteria,
   ): FilterableSection[] {
-    const hasDeptRestriction = (criteria.allowedDepartments?.length ?? 0) > 0;
-    const hasCourseRestriction = (criteria.allowedCourses?.length ?? 0) > 0;
-    const hasExclusions = (criteria.excludedCourses?.length ?? 0) > 0;
-    if (!hasDeptRestriction && !hasCourseRestriction && !hasExclusions)
-      return sections;
-
-    const allowed = new Set(
-      criteria.allowedDepartments.map(d => d.toUpperCase()),
+    const accepts: SlotAccepts = {
+      departments: criteria.allowedDepartments,
+      courses: criteria.allowedCourses,
+      minLevel: criteria.minLevel,
+      exclude: criteria.excludedCourses,
+    };
+    if (!hasRule(accepts)) return sections;
+    return sections.filter(
+      fs =>
+        fitTier(
+          [
+            `${fs.course.departmentAbbr} ${fs.course.number}`,
+            ...fs.course.crossListedWith,
+          ],
+          accepts,
+        ) !== null,
     );
-    const minLevel = criteria.minLevel;
-    const canonical = (codes: string[] | undefined) => {
-      const out = new Set<string>();
-      for (const code of codes ?? []) {
-        for (const { dept, number } of candidateCodes(code)) {
-          out.add(`${dept} ${number}`);
-        }
-      }
-      return out;
-    };
-    // Expand via candidateCodes so cross-listed ("CS 2022/ MA 2201") and
-    // unspaced ("CS2119") forms all resolve to canonical "DEPT NUMBER" keys.
-    const excluded = canonical(criteria.excludedCourses);
-    const allowedCourses = canonical(criteria.allowedCourses);
-
-    const passesAllowlist = (fs: FilterableSection): boolean => {
-      if (!hasDeptRestriction && !hasCourseRestriction) return true;
-      // A cross-listed class is the same class under each of its codes, so any
-      // code can be the one that is named or sits in an allowed department.
-      const codes = [
-        {
-          dept: fs.course.departmentAbbr.toUpperCase(),
-          number: fs.course.number,
-        },
-        ...fs.course.crossListedWith.flatMap(candidateCodes),
-      ];
-      return codes.some(({ dept, number }) => {
-        if (allowedCourses.has(`${dept} ${number}`)) return true;
-        if (!allowed.has(dept)) return false;
-        if (minLevel === undefined) return true;
-        const level = /^\d+/.exec(number);
-        return level !== null && parseInt(level[0], 10) >= minLevel;
-      });
-    };
-
-    return sections.filter(fs => {
-      if (!passesAllowlist(fs)) return false;
-      if (!hasExclusions) return true;
-      const dept = fs.course.departmentAbbr.toUpperCase();
-      if (excluded.has(`${dept} ${fs.course.number}`)) return false;
-      return !fs.course.crossListedWith.some(listed =>
-        candidateCodes(listed).some(c => excluded.has(`${c.dept} ${c.number}`)),
-      );
-    });
   }
 
   getDisplayValue(criteria: DegreeBucketFilterCriteria): string {
