@@ -31,9 +31,6 @@ class AppState {
     theme: 'wpi-dark',
     bookmarkedCourseIds: [],
   });
-  isLoading = $state(false);
-  lastSaved = $state(0);
-  hasUnsavedChanges = $state(false);
 
   /**
    * The most recent active-schedule (re)activation event.

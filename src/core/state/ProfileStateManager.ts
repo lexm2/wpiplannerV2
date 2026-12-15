@@ -40,9 +40,6 @@ export interface ProfileState {
   schedules: Schedule[];
   selectedCourses: SelectedCourse[];
   preferences: SchedulePreferences;
-  isLoading: boolean;
-  lastSaved: number;
-  hasUnsavedChanges: boolean;
 }
 
 /**
@@ -101,7 +98,6 @@ function sameSchedule(a: Schedule, b: Schedule): boolean {
 export class ProfileStateManager {
   private static instance: ProfileStateManager | null = null;
   private storageManager: TransactionalStorageManager;
-  private isLoadingFlag = false;
   private allDepartments: Department[] = [];
   private undoRedoManager: UndoRedoManager;
   private undoSlice: UndoSlice | null = null;
@@ -122,7 +118,7 @@ export class ProfileStateManager {
   // pending is moot and must not be written, and the leave-page prompt would
   // only nag.
   private discardingState = false;
-  public isBatchUpdate = false;
+  private isBatchUpdate = false;
   private driftReported = false;
 
   private constructor(storageManager?: TransactionalStorageManager) {
@@ -236,20 +232,6 @@ export class ProfileStateManager {
     });
   }
 
-  getState(): Readonly<ProfileState> {
-    // Explicit copy (not `{...this.state}`): appState is a runes class whose
-    // fields are accessors, so spreading would not capture values reliably.
-    return {
-      activeScheduleId: appState.activeScheduleId,
-      schedules: appState.schedules,
-      selectedCourses: appState.selectedCourses,
-      preferences: appState.preferences,
-      isLoading: appState.isLoading,
-      lastSaved: appState.lastSaved,
-      hasUnsavedChanges: appState.hasUnsavedChanges,
-    };
-  }
-
   getActiveSchedule(): Schedule | null {
     if (!this.state.activeScheduleId) return null;
     return (
@@ -327,7 +309,7 @@ export class ProfileStateManager {
     isRequired: boolean = false,
     _source: string = 'user',
   ): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const existing = this.state.selectedCourses.find(
         sc => sc.course.id === course.id,
       );
@@ -373,7 +355,7 @@ export class ProfileStateManager {
   }
 
   unselectCourse(course: Course, _source: string = 'user'): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const index = this.state.selectedCourses.findIndex(
         sc => sc.course.id === course.id,
       );
@@ -391,7 +373,7 @@ export class ProfileStateManager {
     sectionNumber: string | null,
     _source: string = 'user',
   ): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const selectedCourse = this.state.selectedCourses.find(
         sc => sc.course.id === course.id,
       );
@@ -457,7 +439,7 @@ export class ProfileStateManager {
     selected: SectionsByKind,
     _source: string = 'user',
   ): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const found = this.patchSelectedCourse(course.id, sc => ({
         ...sc,
         selected,
@@ -473,7 +455,7 @@ export class ProfileStateManager {
     color: string,
     _source: string = 'user',
   ): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const found = this.patchSelectedCourse(courseId, sc => ({
         ...sc,
         customColor: color,
@@ -516,7 +498,7 @@ export class ProfileStateManager {
     id?: string,
     year?: number,
   ): Schedule {
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const schedule: Schedule = {
         id: id ?? this.generateScheduleId(),
         name,
@@ -532,7 +514,7 @@ export class ProfileStateManager {
 
   /** Adds a schedule built elsewhere (an import) under a fresh id. */
   createScheduleFrom(content: Omit<Schedule, 'id'>): Schedule {
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const schedule: Schedule = {
         ...content,
         id: this.generateScheduleId(),
@@ -544,11 +526,10 @@ export class ProfileStateManager {
   }
 
   setActiveSchedule(scheduleId: string, source: string = 'user'): boolean {
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const schedule = this.state.schedules.find(s => s.id === scheduleId);
       if (!schedule) return false;
 
-      this.isLoadingFlag = true;
       this.state.activeScheduleId = scheduleId;
 
       this.undoRedoManager.clear();
@@ -557,8 +538,6 @@ export class ProfileStateManager {
       this.state.selectedCourses = this.resolveCourseReferences(loadedCourses);
 
       this.signalActivation(source);
-
-      this.isLoadingFlag = false;
       return true;
     });
   }
@@ -568,8 +547,7 @@ export class ProfileStateManager {
     updates: Partial<Schedule>,
     source: string = 'user',
   ): boolean {
-    const isAutomated = source === 'storage-service';
-    const update = () => {
+    return this.update(() => {
       const index = this.state.schedules.findIndex(s => s.id === scheduleId);
       if (index < 0) return false;
 
@@ -590,14 +568,11 @@ export class ProfileStateManager {
         this.signalActivation(source);
       }
       return true;
-    };
-    return isAutomated
-      ? this.withPersistSync(update)
-      : this.withStateUpdateSync(update);
+    });
   }
 
   deleteSchedule(scheduleId: string, source: string = 'user'): boolean {
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       if (!this.state.schedules.some(s => s.id === scheduleId)) return false;
 
       if (this.state.schedules.length <= 1) {
@@ -640,7 +615,7 @@ export class ProfileStateManager {
     );
     if (!originalSchedule) return null;
 
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const duplicatedSchedule: Schedule = {
         id: this.generateScheduleId(),
         name: newName,
@@ -663,13 +638,13 @@ export class ProfileStateManager {
     updates: Partial<SchedulePreferences>,
     _source: string = 'user',
   ): void {
-    this.withPersist(() => {
+    this.update(() => {
       this.state.preferences = { ...this.state.preferences, ...updates };
-    });
+    }, false);
   }
 
   bookmarkCourse(courseId: string, _source: string = 'user'): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const bookmarks = this.state.preferences.bookmarkedCourseIds ?? [];
       if (!bookmarks.includes(courseId)) {
         this.state.preferences = {
@@ -681,7 +656,7 @@ export class ProfileStateManager {
   }
 
   unbookmarkCourse(courseId: string, _source: string = 'user'): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const bookmarks = this.state.preferences.bookmarkedCourseIds ?? [];
       const index = bookmarks.indexOf(courseId);
       if (index >= 0) {
@@ -691,12 +666,6 @@ export class ProfileStateManager {
         };
       }
     });
-  }
-
-  isBookmarked(courseId: string): boolean {
-    return (
-      this.state.preferences.bookmarkedCourseIds?.includes(courseId) ?? false
-    );
   }
 
   getBookmarkedCourseIds(): string[] {
@@ -812,10 +781,6 @@ export class ProfileStateManager {
 
   canUndo(): boolean {
     return this.undoRedoManager.canUndo();
-  }
-
-  canRedo(): boolean {
-    return this.undoRedoManager.canRedo();
   }
 
   /**
@@ -948,26 +913,13 @@ export class ProfileStateManager {
         );
         return;
       }
-
-      this.state.hasUnsavedChanges = false;
-      this.state.lastSaved = Date.now();
     } catch (error) {
       logger.error('Save failed:', error);
     }
   }
 
   async loadFromStorage(): Promise<boolean> {
-    if (this.isLoadingFlag) {
-      return false;
-    }
-
-    if (this.state.schedules.length > 0 && !this.state.isLoading) {
-      return true;
-    }
-
     try {
-      this.state.isLoading = true;
-      this.isLoadingFlag = true;
       this.savedSchedules.clear();
 
       const preferencesResult = this.storageManager.loadPreferences();
@@ -1072,15 +1024,10 @@ export class ProfileStateManager {
           this.state.schedules[this.state.schedules.length - 1].id;
       }
 
-      this.state.hasUnsavedChanges = false;
-      this.state.lastSaved = Date.now();
       return true;
     } catch (error) {
       logger.error('Load failed:', error);
       return false;
-    } finally {
-      this.state.isLoading = false;
-      this.isLoadingFlag = false;
     }
   }
 
@@ -1276,41 +1223,9 @@ export class ProfileStateManager {
   }
 
   // In batch mode the trailing save is skipped; withBatch saves once at the end.
-  private withStateUpdate(updateFn: () => void): void {
-    updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save();
-    }
-  }
-
-  private withStateUpdateSync<T>(updateFn: () => T): T {
-    const result = updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save();
-    }
-    return result;
-  }
-
-  private withPersist(updateFn: () => void): void {
-    updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save(true);
-    }
-  }
-
-  private withPersistSync<T>(updateFn: () => T): T {
-    const result = updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save(true);
-    }
+  private update<T>(fn: () => T, undoable = true): T {
+    const result = fn();
+    if (!this.isBatchUpdate) this.save(!undoable);
     return result;
   }
 
