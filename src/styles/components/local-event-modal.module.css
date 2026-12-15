@@ -150,41 +150,6 @@
   user-select: none;
 }
 
-.event-term-toggle {
-  position: relative;
-  width: 44px;
-  height: 22px;
-  appearance: none;
-  background: var(--color-border);
-  border-radius: 11px;
-  outline: none;
-  cursor: pointer;
-  transition: var(--effect-transition);
-  margin: 0;
-}
-
-.event-term-toggle:checked {
-  background: var(--color-primary);
-}
-
-.event-term-toggle::before {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--color-toggle-knob);
-  /* Edges the knob on a light track, where it would otherwise blend in. */
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  transition: var(--effect-transition);
-}
-
-.event-term-toggle:checked::before {
-  transform: translateX(22px);
-}
-
 .time-row {
   display: flex;
   align-items: center;

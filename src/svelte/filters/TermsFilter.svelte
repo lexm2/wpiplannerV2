@@ -39,7 +39,7 @@
       <label class="filter-term-label" data-term-option={term}>
         <input
           type="checkbox"
-          class="filter-toggle"
+          class="filter-toggle filter-toggle--compact"
           data-filter="term"
           value={term}
           checked={activeTerms.includes(term)}

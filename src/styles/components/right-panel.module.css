@@ -462,14 +462,11 @@
   margin-top: 0.25rem;
 }
 
-/* Moved here from header.css for the same reason - `.course-remove-btn` is
-   hashed, while `.course-item-controls` (schedule-page.css) and the icon
-   classes (icons.css) stay global. The sibling
-   `.course-clear-sections-btn`/`.eraser-icon` half of that rule is not owned by
-   this file and stayed behind. */
+/* In the schedule sidebar's rows the remove icon hovers to the text colour,
+   not the danger red used in the Details panel. */
 :global(.course-item-controls) .course-remove-btn:hover :global(.x-icon),
 :global(.course-item-controls) .course-remove-btn:hover :global(.trash-icon) {
-  color: var(--color-text) !important;
+  color: var(--color-text);
   opacity: 1;
 }
 
