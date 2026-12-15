@@ -17,6 +17,8 @@ import {
 } from '../../src/types/types';
 import { AcademicTerm, type WeeklyTimeSlot } from '../../src/types/schedule';
 import type { FilterableSection } from '../../src/types/filterableUnit';
+import { AutoScheduler } from '../../src/services/scheduling/AutoScheduler';
+import type { FilterService } from '../../src/services/filtering/FilterService';
 
 function mondaySection(number: string, hour: number): Section {
   return {
@@ -126,14 +128,14 @@ describe('ConflictFilter avoidCalendarEvents', () => {
     expect(numbers(result)).toEqual([]);
   });
 
-  it('includes the calendar in the blocked masks', () => {
-    setCalendarSlotSource(() => [eventSlot(9, 10)]);
-    const masks = new ConflictFilter().getBlockedMasksByTerm({
-      avoidConflicts: true,
-      blockedSlots: [],
-      avoidCalendarEvents: true,
-    });
-    expect(masks.get('A')).not.toBe(0n);
+  it("includes the calendar in the scheduler's blocked masks", () => {
+    const masks = new AutoScheduler({
+      getActiveFilters: () => [],
+    } as unknown as FilterService).getBlockedMasksByTerm(
+      [],
+      [eventSlot(9, 10)],
+    );
     expect(masks.get('A')).toBeDefined();
+    expect(masks.get('A')).not.toBe(0n);
   });
 });

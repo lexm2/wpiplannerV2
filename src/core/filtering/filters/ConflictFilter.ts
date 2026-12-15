@@ -8,10 +8,8 @@ import { FilterableSection } from '../../../types/filterableUnit';
 import {
   scopesOverlap,
   sectionToWeeklySlots,
-  termsCovered,
   type TermScope,
 } from '../../../utils/timeSlotUtils';
-import { weeklySlotToMask } from '../../scheduling/BitMaskEngine';
 import { getSelectedSections } from '../../../utils/courseUtils';
 
 /** A blocked slot parsed once per apply: owning CRN, term scope, minute range. */
@@ -46,16 +44,7 @@ export class ConflictFilter implements SectionBasedFilter {
     'Hide periods that conflict with selected sections or blocked times';
   readonly priority = 65;
 
-  private blockedMasksByTerm: Map<string, bigint> = new Map();
-
-  apply(sections: FilterableSection[], criteria: unknown): FilterableSection[] {
-    return this.applyToFilterableSections(
-      sections,
-      criteria as ConflictCriteria,
-    );
-  }
-
-  private applyToFilterableSections(
+  apply(
     sections: FilterableSection[],
     criteria: ConflictCriteria,
   ): FilterableSection[] {
@@ -161,14 +150,12 @@ export class ConflictFilter implements SectionBasedFilter {
     return slots;
   }
 
-  getDisplayValue(criteria: unknown): string {
-    if (!criteria || typeof criteria !== 'object') return 'Conflicts allowed';
-    const c = criteria as ConflictCriteria;
+  getDisplayValue(criteria: ConflictCriteria): string {
     // The calendar slots are not counted: they change without this being
     // rebuilt, and the display value is stored.
-    if (c.avoidConflicts) {
+    if (criteria.avoidConflicts) {
       const blockedSlots = this.getBlockedSlots({
-        ...c,
+        ...criteria,
         avoidCalendarEvents: false,
       });
       if (blockedSlots.length > 0) {
@@ -176,35 +163,7 @@ export class ConflictFilter implements SectionBasedFilter {
       }
       return 'Avoiding conflicts';
     }
-    if (c.avoidCalendarEvents) return 'Avoiding calendar events';
+    if (criteria.avoidCalendarEvents) return 'Avoiding calendar events';
     return 'Conflicts allowed';
-  }
-
-  private precomputeBlockedMasks(
-    blockedSlots: WeeklyTimeSlot[],
-    spans: boolean,
-  ): Map<string, bigint> {
-    const masks = new Map<string, bigint>();
-
-    for (const slot of blockedSlots) {
-      const mask = weeklySlotToMask(slot);
-      if (mask === 0n) continue;
-
-      for (const term of termsCovered(slot.term, spans)) {
-        masks.set(term, (masks.get(term) || 0n) | mask);
-      }
-    }
-    return masks;
-  }
-
-  getBlockedMasksByTerm(criteria?: ConflictCriteria): Map<string, bigint> {
-    if (criteria) {
-      const blockedSlots = this.getBlockedSlots(criteria);
-      this.blockedMasksByTerm = this.precomputeBlockedMasks(
-        blockedSlots,
-        criteria.semesterSpansQuarters ?? true,
-      );
-    }
-    return new Map(this.blockedMasksByTerm);
   }
 }

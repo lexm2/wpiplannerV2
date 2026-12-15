@@ -137,16 +137,7 @@ function fSlot(): WeeklyTimeSlot {
   };
 }
 
-describe('ConflictFilter blocked masks, semester sections spanning quarters', () => {
-  it('keys an F slot by F alone when turned off', () => {
-    const masks = new ConflictFilter().getBlockedMasksByTerm({
-      avoidConflicts: true,
-      blockedSlots: [fSlot()],
-      semesterSpansQuarters: false,
-    });
-    expect([...masks.keys()]).toEqual(['F']);
-  });
-
+describe('scheduler blocked masks, semester sections spanning quarters', () => {
   it('the auto-scheduler always spreads F across A and B', () => {
     // Even with the course-list toggle off, the scheduler books per quarter.
     const filterService = {

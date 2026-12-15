@@ -1,9 +1,9 @@
 /**
- * ConflictFilter's term expansion into blocked bitmasks: F -> [A,B],
+ * The scheduler's term expansion into blocked bitmasks: F -> [A,B],
  * S -> [C,D], ALL -> [A,B,C,D].
  */
 import { describe, it, expect } from 'vitest';
-import { ConflictFilter } from '../../src/core/filtering/filters/ConflictFilter';
+import { blockedMasksByTerm } from '../../src/services/scheduling/AutoScheduler';
 import { weeklySlotToMask } from '../../src/core/scheduling/BitMaskEngine';
 import { DayOfWeek } from '../../src/types/types';
 import { AcademicTerm, type WeeklyTimeSlot } from '../../src/types/schedule';
@@ -19,10 +19,7 @@ function slot(term: AcademicTerm, day = DayOfWeek.MONDAY): WeeklyTimeSlot {
 }
 
 function masksFor(...slots: WeeklyTimeSlot[]): Map<string, bigint> {
-  return new ConflictFilter().getBlockedMasksByTerm({
-    avoidConflicts: true,
-    blockedSlots: slots,
-  });
+  return blockedMasksByTerm(slots);
 }
 
 describe('ConflictFilter term expansion', () => {
@@ -76,16 +73,5 @@ describe('ConflictFilter term expansion', () => {
 
   it('returns an empty map for no blocked slots', () => {
     expect(masksFor().size).toBe(0);
-  });
-
-  it('returns a copy, so mutating the result does not corrupt the filter', () => {
-    const filter = new ConflictFilter();
-    const criteria = {
-      avoidConflicts: true,
-      blockedSlots: [slot(AcademicTerm.A)],
-    };
-    const first = filter.getBlockedMasksByTerm(criteria);
-    first.set('A', 0n);
-    expect(filter.getBlockedMasksByTerm(criteria).get('A')).not.toBe(0n);
   });
 });
