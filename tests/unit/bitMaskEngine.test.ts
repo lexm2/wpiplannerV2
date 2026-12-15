@@ -7,7 +7,6 @@ import {
   sectionToMask,
   masksConflict,
   weeklySlotToMask,
-  BitMaskEngine,
   buildConflictMatrix,
 } from '../../src/core/scheduling/BitMaskEngine';
 import {
@@ -184,44 +183,25 @@ describe('weeklySlotToMask', () => {
   });
 });
 
-describe('BitMaskEngine', () => {
-  it('caches per section, so getMask returns the same object across calls', () => {
-    const engine = new BitMaskEngine();
-    const s = MON_9_10();
-    const first = engine.getMask(s);
-    expect(engine.getMask(s)).toBe(first);
-    expect(engine.addSection(s)).toBe(first);
-  });
+const conflicts = (a: Section, b: Section) =>
+  buildConflictMatrix([a, b]).get(a.crn)!.has(b.crn);
 
-  it('does not reuse a mask for a different section with the same CRN', () => {
-    // CRNs repeat across academic years, and a catalog refresh rebuilds
-    // every Section, so the cache must not key on the CRN.
-    const engine = new BitMaskEngine();
-    const old = section(7, [period([DayOfWeek.MONDAY], 9, 0, 10, 0)]);
-    const fresh = section(7, [period([DayOfWeek.TUESDAY], 9, 0, 10, 0)]);
-    engine.getMask(old);
-    expect(engine.getMask(fresh).mask).toBe(sectionToMask(fresh));
-    expect(engine.getMask(fresh).section).toBe(fresh);
-  });
-
+describe('section conflicts', () => {
   it('reports conflicts between overlapping sections and not between disjoint ones', () => {
-    const engine = new BitMaskEngine();
-    expect(engine.sectionsConflict(MON_9_10(), MON_930_1030())).toBe(true);
-    expect(engine.sectionsConflict(MON_9_10(), TUE_9_10())).toBe(false);
-    expect(engine.sectionsConflict(MON_9_10(), MON_10_11())).toBe(false);
+    expect(conflicts(MON_9_10(), MON_930_1030())).toBe(true);
+    expect(conflicts(MON_9_10(), TUE_9_10())).toBe(false);
+    expect(conflicts(MON_9_10(), MON_10_11())).toBe(false);
   });
 
   it('does not conflict identical times in disjoint terms', () => {
-    const engine = new BitMaskEngine();
     const a = section(10, [mon9()], AcademicTerm.A);
     const b = section(11, [mon9()], AcademicTerm.B);
     const c = section(12, [mon9()], AcademicTerm.C);
-    expect(engine.sectionsConflict(a, b)).toBe(false);
-    expect(engine.sectionsConflict(a, c)).toBe(false);
+    expect(conflicts(a, b)).toBe(false);
+    expect(conflicts(a, c)).toBe(false);
   });
 
   it('conflicts a semester section with the quarters it spans', () => {
-    const engine = new BitMaskEngine();
     const f = section(13, [mon9()], AcademicTerm.F);
     const s = section(14, [mon9()], AcademicTerm.S);
     for (const [term, hitsF, hitsS] of [
@@ -231,32 +211,29 @@ describe('BitMaskEngine', () => {
       [AcademicTerm.D, false, true],
     ] as const) {
       const q = section(20, [mon9()], term);
-      expect(engine.sectionsConflict(q, f)).toBe(hitsF);
-      expect(engine.sectionsConflict(q, s)).toBe(hitsS);
+      expect(conflicts(q, f)).toBe(hitsF);
+      expect(conflicts(q, s)).toBe(hitsS);
     }
-    expect(engine.sectionsConflict(f, s)).toBe(false);
+    expect(conflicts(f, s)).toBe(false);
   });
 
   it('lets sections with disjoint date ranges share a time', () => {
-    const engine = new BitMaskEngine();
     const early = section(15, [mon9()], AcademicTerm.A);
     const late = section(16, [mon9()], AcademicTerm.A);
     early.startDate = '2026-08-26';
     early.endDate = '2026-09-30';
     late.startDate = '2026-10-01';
     late.endDate = '2026-10-16';
-    expect(engine.sectionsConflict(early, late)).toBe(false);
+    expect(conflicts(early, late)).toBe(false);
     late.startDate = '2026-09-30';
-    // Cached masks are keyed by section, dates are read on every check.
-    expect(engine.sectionsConflict(early, late)).toBe(true);
+    expect(conflicts(early, late)).toBe(true);
   });
 });
 
 describe('buildConflictMatrix', () => {
   it('builds a symmetric adjacency map keyed by CRN', () => {
-    const engine = new BitMaskEngine();
     const sections = [MON_9_10(), MON_930_1030(), TUE_9_10()];
-    const matrix = buildConflictMatrix(sections, engine);
+    const matrix = buildConflictMatrix(sections);
 
     expect([...matrix.keys()].sort()).toEqual([1, 2, 3]);
     expect([...matrix.get(1)!]).toEqual([2]);
@@ -265,13 +242,12 @@ describe('buildConflictMatrix', () => {
   });
 
   it('returns an entry for every section even with no conflicts', () => {
-    const engine = new BitMaskEngine();
-    const matrix = buildConflictMatrix([MON_9_10(), TUE_9_10()], engine);
+    const matrix = buildConflictMatrix([MON_9_10(), TUE_9_10()]);
     expect(matrix.size).toBe(2);
     expect(matrix.get(1)!.size).toBe(0);
   });
 
   it('handles an empty input', () => {
-    expect(buildConflictMatrix([], new BitMaskEngine()).size).toBe(0);
+    expect(buildConflictMatrix([]).size).toBe(0);
   });
 });

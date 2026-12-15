@@ -1,6 +1,5 @@
 import { CourseDataService } from '../services/data/courseDataService';
 import { CourseSelectionService } from '../services/selection/CourseSelectionService';
-import { BitMaskEngine } from '../core/scheduling/BitMaskEngine';
 import { FilterService } from '../services/filtering/FilterService';
 import { ScheduleManagementService } from '../services/selection/ScheduleManagementService';
 import { YearScheduleSwitcher } from '../services/selection/YearScheduleSwitcher';
@@ -55,7 +54,6 @@ export class AppBootstrap {
     const courseSelectionService = new CourseSelectionService(
       profileStateManager,
     );
-    const conflictDetector = new BitMaskEngine();
 
     const filterService = new FilterService({
       getBookmarkedCourseIds: () =>
@@ -93,7 +91,6 @@ export class AppBootstrap {
       profileStateManager,
       courseDataService,
       courseSelectionService,
-      conflictDetector,
       filterService,
       scheduleManagementService,
       yearScheduleSwitcher,

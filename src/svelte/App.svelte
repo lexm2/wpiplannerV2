@@ -379,7 +379,6 @@
       {/if}
       <ScheduleGrids
         colorService={services.colorService}
-        conflictEngine={services.conflictDetector}
         onOpenSectionInfo={(courseId: string, sectionNumber: string) =>
           sectionInfoService.show(courseId, sectionNumber)}
         onOpenEvent={(eventId: string) =>
