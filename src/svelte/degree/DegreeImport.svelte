@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { DegreeImportService } from '../../services/degree/degreeImportService';
   import { degreeState } from './degreeState.svelte';
-  import { openModal } from '../../services/ui/uiState.svelte';
   import { phoneLayout } from '../phoneLayout.svelte';
 
   let { degreeImportService }: { degreeImportService: DegreeImportService } =
@@ -21,14 +20,7 @@
 
   async function handleFile(file: File | undefined): Promise<void> {
     if (!file || parsing) return;
-    try {
-      await degreeImportService.importFromFile(file);
-      // Import succeeded: the placement is best-effort, so make the caveat
-      // unmissable before the student reads anything into the result.
-      openModal('degree-import-warning');
-    } catch {
-      // Error surfaced via degreeState.errorMessage.
-    }
+    await degreeImportService.importFromFile(file);
   }
 
   function onInputChange(e: Event): void {

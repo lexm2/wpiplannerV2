@@ -12,7 +12,6 @@
     concentrationLabel,
     sheetTitle,
   } from '../../services/degree/sheet/sheetFormat';
-  import { openModal } from '../../services/ui/uiState.svelte';
   import { showConfirm } from '../modals/modalState.svelte';
   import { clickOutside } from '../clickOutside';
   import { menuKeys, refocusAfter } from './focusHelpers';
@@ -120,13 +119,7 @@
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    const first = degreeState.record === null;
-    try {
-      await degreeImportService.importFromFile(file);
-      if (first) openModal('degree-import-warning');
-    } catch {
-      /* surfaced in state */
-    }
+    await degreeImportService.importFromFile(file);
   }
 
   function pick(id: string): void {

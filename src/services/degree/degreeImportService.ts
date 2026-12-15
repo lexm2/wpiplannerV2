@@ -3,6 +3,7 @@ import { DEGREE_SCHEMA_VERSION, type StudentRecord } from '../../types/degree';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { degreeSheetService } from './degreeSheetService';
 import { logger } from '../../utils/logger';
+import { openModal } from '../ui/uiState.svelte';
 
 /**
  * Lightweight structural guard for a persisted record. The stored blob is our
@@ -32,7 +33,13 @@ export function isValidStudentRecord(data: unknown): data is StudentRecord {
 export class DegreeImportService {
   constructor(private readonly storage: TransactionalStorageManager) {}
 
-  async importFromFile(file: File): Promise<StudentRecord> {
+  /**
+   * Reads a Workday export into the degree state. The placement is
+   * best-effort, so the first import opens the caveat before the student reads
+   * anything into the result. A failure shows through degreeState.
+   */
+  async importFromFile(file: File): Promise<void> {
+    const first = degreeState.record === null;
     degreeState.status = 'parsing';
     degreeState.errorMessage = null;
     try {
@@ -54,14 +61,13 @@ export class DegreeImportService {
       degreeState.record = record;
       degreeState.status = 'ready';
       this.storage.saveDegreeRecord(record);
-      return record;
+      if (first) openModal('degree-import-warning');
     } catch (error) {
       degreeState.status = 'error';
       degreeState.errorMessage =
         error instanceof Error
           ? error.message
           : 'Failed to read the file. Make sure it is an .xlsx export.';
-      throw error;
     }
   }
 
