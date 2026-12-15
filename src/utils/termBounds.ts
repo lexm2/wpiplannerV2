@@ -3,7 +3,7 @@ import type { DateRange } from '../types/common';
 import { logger } from './logger';
 import { parseLocalDate } from './localDate';
 
-interface TermBoundInfo {
+export interface TermBoundInfo {
   startDate: string;
   endDate: string;
   offeringPeriod: string;
@@ -17,7 +17,7 @@ interface YearTermBounds {
   D: TermBoundInfo;
 }
 
-interface TermBoundsData {
+export interface TermBoundsData {
   generated: string;
   years: Record<string, YearTermBounds>;
 }

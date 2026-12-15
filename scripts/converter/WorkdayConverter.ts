@@ -9,7 +9,7 @@ import {
   initializeDepartments,
   getDepartment,
 } from './transformers/departmentTransformer.js';
-import { TermBoundsOutput } from './types/termBoundsTypes.js';
+import type { TermBoundsData, TermBoundInfo } from '../../src/utils/termBounds';
 import { indexCrossListings } from './utils/crossListings.js';
 
 export class WorkdayConverter {
@@ -183,7 +183,7 @@ export class WorkdayConverter {
     console.log('----------------------------\n');
   }
 
-  private calculateTermBounds(sections: WorkdaySection[]): TermBoundsOutput {
+  private calculateTermBounds(sections: WorkdaySection[]): TermBoundsData {
     const uniqueYears = [
       ...new Set(sections.map(s => parseInt(s.Academic_Year))),
     ].sort((a, b) => a - b);
@@ -191,7 +191,7 @@ export class WorkdayConverter {
       `[TermBounds] Detected academic years: ${uniqueYears.join(', ')}`,
     );
 
-    const result: TermBoundsOutput = {
+    const result: TermBoundsData = {
       generated: new Date().toISOString(),
       years: {},
     };
@@ -225,26 +225,16 @@ export class WorkdayConverter {
         },
       };
 
-      const terms = ['A', 'B', 'C', 'D'] as const;
-      const yearBounds: any = {};
-
-      for (const term of terms) {
+      const boundsFor = (term: 'A' | 'B' | 'C' | 'D'): TermBoundInfo => {
+        const fallback: TermBoundInfo = {
+          startDate: FALLBACK_DATES[term].start,
+          endDate: FALLBACK_DATES[term].end,
+          offeringPeriod: FALLBACK_DATES[term].period,
+          sampleSize: 0,
+        };
         const termSections = yearSections.filter(
           s => this.extractTermFromOfferingPeriod(s.Offering_Period) === term,
         );
-
-        if (termSections.length === 0) {
-          console.warn(
-            `[TermBounds] No sections for year ${fallYear} term ${term}, using fallback`,
-          );
-          yearBounds[term] = {
-            startDate: FALLBACK_DATES[term].start,
-            endDate: FALLBACK_DATES[term].end,
-            offeringPeriod: FALLBACK_DATES[term].period,
-            sampleSize: 0,
-          };
-          continue;
-        }
 
         const datePairs = new Map<string, number>();
         for (const section of termSections) {
@@ -266,13 +256,7 @@ export class WorkdayConverter {
           console.warn(
             `[TermBounds] No valid dates for year ${fallYear} term ${term}, using fallback`,
           );
-          yearBounds[term] = {
-            startDate: FALLBACK_DATES[term].start,
-            endDate: FALLBACK_DATES[term].end,
-            offeringPeriod: FALLBACK_DATES[term].period,
-            sampleSize: 0,
-          };
-          continue;
+          return fallback;
         }
 
         let maxCount = 0;
@@ -291,20 +275,24 @@ export class WorkdayConverter {
             s.Course_Section_End_Date === endDate,
         );
 
-        yearBounds[term] = {
+        console.log(
+          `[TermBounds] Year ${fallYear} Term ${term}: ${startDate} to ${endDate} (${maxCount}/${termSections.length} sections)`,
+        );
+        return {
           startDate,
           endDate,
           offeringPeriod:
             sampleSection?.Offering_Period || FALLBACK_DATES[term].period,
           sampleSize: maxCount,
         };
+      };
 
-        console.log(
-          `[TermBounds] Year ${fallYear} Term ${term}: ${startDate} to ${endDate} (${maxCount}/${termSections.length} sections)`,
-        );
-      }
-
-      result.years[fallYear] = yearBounds;
+      result.years[fallYear] = {
+        A: boundsFor('A'),
+        B: boundsFor('B'),
+        C: boundsFor('C'),
+        D: boundsFor('D'),
+      };
     }
 
     return result;
@@ -320,7 +308,7 @@ export class WorkdayConverter {
   }
 
   private async writeTermBounds(
-    data: TermBoundsOutput,
+    data: TermBoundsData,
     projectRoot: string,
   ): Promise<void> {
     const outputPath = join(projectRoot, 'public', 'term-bounds.json');
