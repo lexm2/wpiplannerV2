@@ -13,6 +13,7 @@ import { rateMyProfessorService } from '../services/external/RateMyProfessorServ
 import { StorageWorkerManager } from '../workers/StorageWorkerManager';
 import { TermBoundsService } from '../utils/termBounds';
 import { createFilters } from '../core/filtering/filters';
+import { BookmarkFilter } from '../core/filtering/filters/BookmarkFilter';
 import { CourseColorService } from '../services/scheduling/CourseColorService';
 import { AutoScheduleOrchestrator } from '../services/scheduling/AutoScheduleOrchestrator';
 import { DegreeImportService } from '../services/degree/degreeImportService';
@@ -58,10 +59,7 @@ export class AppBootstrap {
     );
     const conflictDetector = new BitMaskEngine();
 
-    const filterService = new FilterService({
-      getBookmarkedCourseIds: () =>
-        profileStateManager.getBookmarkedCourseIds(),
-    });
+    const filterService = new FilterService();
 
     const scheduleManagementService = new ScheduleManagementService(
       profileStateManager,
@@ -146,6 +144,11 @@ export class AppBootstrap {
     for (const filter of createFilters(deps)) {
       filterService.registerFilter(filter);
     }
+    filterService.registerFilter(
+      new BookmarkFilter(() =>
+        services.profileStateManager.getBookmarkedCourseIds(),
+      ),
+    );
   }
 
   static async initializeAsyncServices(

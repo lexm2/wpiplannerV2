@@ -182,9 +182,12 @@ export type RMPRatingFilterCriteria = z.output<
   typeof RMPRatingFilterCriteriaSchema
 >;
 
-export interface BookmarkFilterCriteria {
-  showBookmarkedOnly: boolean;
-}
+export const BookmarkFilterCriteriaSchema = z.object({
+  showBookmarkedOnly: z.boolean(),
+});
+export type BookmarkFilterCriteria = z.output<
+  typeof BookmarkFilterCriteriaSchema
+>;
 
 const TimeGridModeSchema = z.enum(['only', 'avoid']);
 export type TimeGridMode = z.output<typeof TimeGridModeSchema>;

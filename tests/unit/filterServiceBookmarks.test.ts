@@ -1,10 +1,11 @@
 /**
- * FilterService.filterCourses with only the bookmark filter active: no
- * section filter runs, but the result matches the section pipeline's -
- * bookmarked courses, without the ones that have no sections.
+ * FilterService.filterCourses with only the bookmark filter active: the
+ * result matches the section pipeline's - bookmarked courses, without the
+ * ones that have no sections.
  */
 import { describe, it, expect } from 'vitest';
 import { FilterService } from '../../src/services/filtering/FilterService';
+import { BookmarkFilter } from '../../src/core/filtering/filters/BookmarkFilter';
 import { SearchTextFilter } from '../../src/core/filtering/filters/SearchTextFilter';
 import { SearchIndex } from '../../src/utils/searchUtils';
 import type { Course } from '../../src/types/types';
@@ -43,11 +44,12 @@ describe('FilterService bookmark-only filtering', () => {
     course('MA1021', 1),
     course('MA1022', 1),
   ];
-  const service = new FilterService({
-    getBookmarkedCourseIds: () => ['CS1101', 'CS2102', 'MA1022'],
-  });
+  const service = new FilterService();
   service.registerFilter(
     new SearchTextFilter({ searchIndex: () => searchIndex }),
+  );
+  service.registerFilter(
+    new BookmarkFilter(() => ['CS1101', 'CS2102', 'MA1022']),
   );
 
   it('keeps bookmarked courses that have sections, in order', () => {
