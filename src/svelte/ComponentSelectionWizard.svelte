@@ -23,8 +23,8 @@
     describeActiveFilters,
     getScheduleYearMismatch,
     sectionMeetings,
-    sectionInstructors,
   } from './wizardLogic';
+  import { instructorsOf } from '../core/filtering/filters/RMPRatingFilter';
   import { componentWizardService } from '../services/scheduling/componentWizardService';
   import { rateMyProfessorService } from '../services/external/RateMyProfessorService';
   import { getInlineSVG } from '../utils/iconPaths';
@@ -36,7 +36,7 @@
   // launch, so this is stable for the component's lifetime and survives the close
   // fade-out (when the store nulls config).
   const cfg = wizardState.config!;
-  const { course, courseDataService, filterService } = cfg;
+  const { course, filterService } = cfg;
 
   const STEP_LABELS: Record<ComponentKind, string> = {
     lecture: 'Lecture',
@@ -54,23 +54,13 @@
 
   // Recomputes when the chosen lecture changes (drives breadcrumbs + navigation).
   const availableSteps = $derived(
-    determineAvailableSteps(
-      course,
-      courseDataService,
-      selections.lecture ?? null,
-    ),
+    determineAvailableSteps(course, selections.lecture ?? null),
   );
 
   // Reads filterService.getActiveFilters() transitively, so it re-runs live when
   // filters change.
   const optionInfo = $derived(
-    getOptionsWithFilterInfo(
-      course,
-      courseDataService,
-      filterService,
-      currentStep,
-      selections,
-    ),
+    getOptionsWithFilterInfo(course, filterService, currentStep, selections),
   );
   const hiddenCount = $derived(
     optionInfo.totalBeforeFilter - optionInfo.filtered.length,
@@ -150,7 +140,7 @@
       wizardState.selections = { ...selections, [step]: section };
     }
 
-    cfg.onSelectionChange?.(wizardState.selections);
+    componentWizardService.previewSelections(course, wizardState.selections);
   }
 
   // The footer swaps Next for Skip/Finish in the same spot, so the second click
@@ -188,15 +178,19 @@
         title: 'Incomplete course',
         message: `You still need to select ${missing.join(' and ')}. Finish anyway?`,
         confirmLabel: 'Finish anyway',
-        onConfirm: () => cfg.onComplete(wizardState.selections),
+        onConfirm: () =>
+          void componentWizardService.completeWizard(
+            course,
+            wizardState.selections,
+          ),
       });
       return;
     }
-    cfg.onComplete(wizardState.selections);
+    void componentWizardService.completeWizard(course, wizardState.selections);
   }
 
   function cancel(): void {
-    cfg.onCancel();
+    componentWizardService.closeComponentWizard();
   }
 
   function clearFilters(): void {
@@ -215,12 +209,13 @@
   }
 
   function hoverPreview(section: Section): void {
-    if (!cfg.onHoverPreview) return;
-    cfg.onHoverPreview({ [currentStep]: section } satisfies SectionsByKind);
+    componentWizardService.previewHover(course, {
+      [currentStep]: section,
+    } satisfies SectionsByKind);
   }
 
   function clearHoverPreview(): void {
-    cfg.onSelectionChange?.(wizardState.selections);
+    componentWizardService.previewSelections(course, wizardState.selections);
   }
 
   function onKeydown(e: KeyboardEvent): void {
@@ -362,7 +357,7 @@
               {#each group.sections as section, i (section.crn)}
                 {@const meetings = sectionMeetings(section)}
                 {@const professor =
-                  sectionInstructors(section).join('; ') || 'Not Assigned'}
+                  instructorsOf(section).join('; ') || 'Not Assigned'}
                 {@const rmp =
                   professor !== 'Not Assigned'
                     ? rateMyProfessorService.getRatingDisplay(professor)

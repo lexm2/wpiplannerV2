@@ -1,10 +1,4 @@
-import type {
-  ScheduleDB,
-  Department,
-  Course,
-  Section,
-  LectureGroup,
-} from '../../types/types';
+import type { ScheduleDB, Department } from '../../types/types';
 import type { RawCourse } from '../../types/rawData';
 import { appState } from '../../core/state/appState.svelte';
 import { logger } from '../../utils/logger';
@@ -87,49 +81,6 @@ export class CourseDataService {
 
   getAllDepartments(): Department[] {
     return this.scheduleDB?.departments || [];
-  }
-
-  /** Empty if the course is lab-only. */
-  getLecturesForCourse(course: Course): LectureGroup[] {
-    return course.lectures || [];
-  }
-
-  getDiscussionsForLecture(course: Course, lectureSection: Section): Section[] {
-    if (!course.lectures) return [];
-
-    const lectureGroup = course.lectures.find(
-      lg => lg.section.crn === lectureSection.crn,
-    );
-    return lectureGroup?.compatibleDiscussions ?? [];
-  }
-
-  getLabsForLecture(course: Course, lectureSection: Section): Section[] {
-    if (!course.lectures) return [];
-
-    const lectureGroup = course.lectures.find(
-      lg => lg.section.crn === lectureSection.crn,
-    );
-    return lectureGroup?.compatibleLabs ?? [];
-  }
-
-  /** Empty if the course has lectures or no standalone labs. */
-  getStandaloneLabs(course: Course): Section[] {
-    return course.standaloneLabs || [];
-  }
-
-  /** True if the course has lecture groups (vs. flat/standalone-lab structure). */
-  isHierarchicalCourse(course: Course): boolean {
-    return (course.lectures && course.lectures.length > 0) || false;
-  }
-
-  /** Lab-only: no lectures, only standalone labs. */
-  isLabOnlyCourse(course: Course): boolean {
-    return (
-      ((!course.lectures || course.lectures.length === 0) &&
-        course.standaloneLabs &&
-        course.standaloneLabs.length > 0) ||
-      false
-    );
   }
 
   filterDepartments(predicate: (d: Department) => boolean): void {

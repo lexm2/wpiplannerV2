@@ -22,16 +22,6 @@ export function compareSelectedCourses(
   return dept !== 0 ? dept : a.course.number.localeCompare(b.course.number);
 }
 
-export const TERM_ORDER: AcademicTerm[] = [
-  AcademicTerm.A,
-  AcademicTerm.B,
-  AcademicTerm.C,
-  AcademicTerm.D,
-  AcademicTerm.F,
-  AcademicTerm.S,
-  AcademicTerm.ALL,
-];
-
 export const TERM_LABELS: Record<AcademicTerm, string> = {
   [AcademicTerm.A]: 'A Term',
   [AcademicTerm.B]: 'B Term',
