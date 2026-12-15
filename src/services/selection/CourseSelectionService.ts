@@ -329,20 +329,15 @@ export class CourseSelectionService {
   }
 
   setCourseColor(courseId: string, color: string): boolean {
-    if (!this.isInitialized) return false;
     this.profileStateManager.setCourseColor(courseId, color, 'service');
     return true;
   }
 
   isCourseSelected(course: Course): boolean {
-    if (!this.isInitialized) return false;
-
     return this.profileStateManager.getSelectedCourse(course) !== undefined;
   }
 
   getSelectedCourses(): SelectedCourse[] {
-    if (!this.isInitialized) return [];
-
     return this.profileStateManager.getSelectedCourses();
   }
 

@@ -348,7 +348,6 @@ export class ScheduleManagementService {
   }
 
   getActiveSchedule(): Schedule | null {
-    if (!this.isInitialized) return null;
     return this.profileStateManager.getActiveSchedule();
   }
 
@@ -358,7 +357,6 @@ export class ScheduleManagementService {
   }
 
   getAllSchedules(): Schedule[] {
-    if (!this.isInitialized) return [];
     return this.profileStateManager.getAllSchedules();
   }
 
@@ -667,9 +665,7 @@ export class ScheduleManagementService {
       );
       this.profileStateManager.setActiveSchedule(defaultSchedule.id, 'system');
     } else if (!this.profileStateManager.getActiveSchedule()) {
-      // No active schedule recorded: fall back to the most recent one. (Asks
-      // ProfileStateManager directly: this.getActiveScheduleId() reads null
-      // until initialization finishes, which is exactly when this runs.)
+      // No active schedule recorded: fall back to the most recent one.
       this.profileStateManager.setActiveSchedule(
         existingSchedules[existingSchedules.length - 1].id,
         'system',
@@ -678,8 +674,6 @@ export class ScheduleManagementService {
   }
 
   private generateUniqueScheduleName(name: string): string {
-    // Straight from ProfileStateManager: getAllSchedules() reads empty until
-    // initialization finishes.
     const existingNames = new Set(
       this.profileStateManager.getAllSchedules().map(s => s.name.trim()),
     );
