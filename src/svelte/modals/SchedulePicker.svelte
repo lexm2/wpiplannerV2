@@ -28,13 +28,6 @@
   const schedules = $derived(appState.schedules);
   const activeScheduleId = $derived(appState.activeSchedule?.id ?? null);
 
-  function courseCount(schedule: Schedule): number {
-    // The active schedule's live selection is ahead of its stored copy.
-    return schedule.id === activeScheduleId
-      ? appState.selectedCourses.length
-      : schedule.selectedCourses.length;
-  }
-
   let listEl = $state<HTMLElement>();
 
   // Per-item ⋮ menu
@@ -477,7 +470,8 @@
                 class="schedule-item-details"
                 id="schedule-details-{schedule.id}"
               >
-                {courseCount(schedule)} course{courseCount(schedule) === 1
+                {schedule.selectedCourses.length} course{schedule
+                  .selectedCourses.length === 1
                   ? ''
                   : 's'}
               </div>
