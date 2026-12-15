@@ -12,7 +12,7 @@ import { scrollParent } from '../../utils/scrollParent';
 import { headerCollapsed } from '../../svelte/phoneLayout.svelte';
 import {
   clickTarget,
-  targetOnScreen,
+  stepOnScreen,
 } from '../../svelte/tutorial/floatingBox.position';
 import { logger } from '../../utils/logger';
 
@@ -152,8 +152,7 @@ export class TutorialService {
     if (
       !force &&
       step.selector === this.currentSelector &&
-      targetOnScreen(clickTarget(step)) &&
-      (!step.about || targetOnScreen(step.about))
+      stepOnScreen(step)
     ) {
       return;
     }

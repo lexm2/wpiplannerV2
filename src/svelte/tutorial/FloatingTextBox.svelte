@@ -10,6 +10,7 @@
     coversTarget,
     layoutKey,
     placeBox,
+    stepOnScreen,
     targetOnScreen,
   } from './floatingBox.position';
   import styles from '../../styles/components/floating-text-box.module.css';
@@ -139,14 +140,12 @@
   let targetLost = $state(false);
   $effect(() => {
     if (!step) return;
-    const { selector, via, about } = step;
+    const current = step;
     const settleUntil = performance.now() + SETTLE_MS;
     targetLost = false;
     const poll = setInterval(() => {
       if (performance.now() > settleUntil) {
-        targetLost =
-          !targetOnScreen(clickTarget({ selector, via })) ||
-          (!!about && !targetOnScreen(about));
+        targetLost = !stepOnScreen(current);
       }
     }, 500);
     return () => clearInterval(poll);
