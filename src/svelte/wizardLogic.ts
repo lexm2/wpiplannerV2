@@ -185,11 +185,6 @@ export function sectionMeetings(section: Section): Period[] {
   });
 }
 
-/** Instructors across every meeting, without repeats. */
-export function sectionInstructors(section: Section): string[] {
-  return [...new Set(section.periods.flatMap(p => p.instructors))];
-}
-
 export function getSeatsInfo(section: Section): string {
   return section.seatsAvailable > 0
     ? `${section.seatsAvailable}/${section.seats} seats remaining`

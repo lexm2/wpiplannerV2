@@ -23,8 +23,8 @@
     describeActiveFilters,
     getScheduleYearMismatch,
     sectionMeetings,
-    sectionInstructors,
   } from './wizardLogic';
+  import { instructorsOf } from '../core/filtering/filters/RMPRatingFilter';
   import { componentWizardService } from '../services/scheduling/componentWizardService';
   import { rateMyProfessorService } from '../services/external/RateMyProfessorService';
   import { getInlineSVG } from '../utils/iconPaths';
@@ -357,7 +357,7 @@
               {#each group.sections as section, i (section.crn)}
                 {@const meetings = sectionMeetings(section)}
                 {@const professor =
-                  sectionInstructors(section).join('; ') || 'Not Assigned'}
+                  instructorsOf(section).join('; ') || 'Not Assigned'}
                 {@const rmp =
                   professor !== 'Not Assigned'
                     ? rateMyProfessorService.getRatingDisplay(professor)

@@ -1,5 +1,6 @@
 import { getAllSections } from '../utils/courseUtils';
 import { QUARTER_TERMS, TERM_ORDER } from '../utils/typeGuards';
+import { instructorsOf } from '../core/filtering/filters/RMPRatingFilter';
 import { rateMyProfessorService } from '../services/external/RateMyProfessorService';
 import type { Course, Section } from '../types/types';
 
@@ -122,11 +123,7 @@ export function buildCourseView(course: Course): CourseView {
     const total = deduped.length;
     const display = deduped.slice(0, MAX_BADGES);
     const badges: SectionBadge[] = display.map((section, i) => {
-      const profSet = new Set<string>();
-      section.periods.forEach(p => {
-        for (const name of p.instructors) profSet.add(name);
-      });
-      const profArray = Array.from(profSet);
+      const profArray = instructorsOf(section);
       const profPlain = profArray.join(', ') || 'TBA';
       const profs: ProfLink[] =
         profArray.length > 0
