@@ -67,78 +67,16 @@ export function parseCatalog(raw: unknown): ScheduleDB {
 }
 
 function parseDepartments(departments: RawDepartment[]): Department[] {
-  const seenIds = new Set<string>();
-  const duplicateIds = new Set<string>();
-  let totalCoursesProcessed = 0;
-  let duplicatesFixed = 0;
-
-  const result = departments.map(deptData => {
-    const department: Department = {
+  return departments.map(deptData => {
+    const department = {
       abbreviation: deptData.abbreviation,
       name: deptData.name,
-      courses: [],
     };
-
-    department.courses = deptData.courses.map((courseData: RawCourse) => {
-      totalCoursesProcessed++;
-      let courseId = courseData.id;
-
-      if (seenIds.has(courseId)) {
-        duplicateIds.add(courseId);
-
-        const STRICT_VALIDATION =
-          import.meta.env.DEV || import.meta.env.MODE === 'development';
-
-        if (STRICT_VALIDATION) {
-          // Fail hard in dev to force fixing bad data at the source
-          throw new Error(
-            `CRITICAL DATA ERROR: Duplicate course ID "${courseId}" detected.\n` +
-              `This indicates a data quality issue in course-data-constructed.json.\n` +
-              `Please fix the backend data generation process.\n` +
-              `Duplicate IDs found so far: ${Array.from(duplicateIds).join(', ')}`,
-          );
-        } else {
-          // Production fallback: derive a synthetic unique ID
-          const originalId = courseId;
-          const fallbackId = `${department.abbreviation}-${courseData.number}`;
-          logger.error(
-            `DUPLICATE ID: "${courseId}" for ${department.abbreviation}${courseData.number}`,
-          );
-          logger.error(`   Using fallback ID: "${fallbackId}"`);
-          courseId = fallbackId;
-          duplicatesFixed++;
-
-          // If fallback is also a duplicate, append a counter
-          let counter = 2;
-          while (seenIds.has(courseId)) {
-            courseId = `${fallbackId}-${counter}`;
-            counter++;
-          }
-
-          logger.error('[Data Quality Issue]', {
-            type: 'duplicate_course_id',
-            originalId,
-            fallbackId: courseId,
-            timestamp: Date.now(),
-          });
-        }
-      }
-
-      seenIds.add(courseId);
-
-      return parseCourse(courseData, department, courseId);
-    });
-
-    return department;
+    return {
+      ...department,
+      courses: deptData.courses.map(course => parseCourse(course, department)),
+    };
   });
-
-  if (duplicatesFixed > 0) {
-    logger.warn(
-      `Course ID deduplication: fixed ${duplicatesFixed} of ${totalCoursesProcessed} courses; affected IDs: [${Array.from(duplicateIds).join(', ')}]`,
-    );
-  }
-
-  return result;
 }
 
 /**
@@ -148,7 +86,6 @@ function parseDepartments(departments: RawDepartment[]): Department[] {
 export function parseCourse(
   courseData: RawCourse,
   department: Pick<Department, 'abbreviation' | 'name'>,
-  courseId = courseData.id,
 ): Course {
   const lectures = parseLectureGroups(courseData.lectures || []);
   const standaloneLabs = courseData.standaloneLabs
@@ -157,7 +94,7 @@ export function parseCourse(
 
   const description = stripHtml(courseData.description || '');
   return {
-    id: courseId,
+    id: courseData.id,
     number: courseData.number,
     name: courseData.name,
     description,
