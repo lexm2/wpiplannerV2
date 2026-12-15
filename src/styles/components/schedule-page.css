@@ -823,9 +823,11 @@
   text-overflow: ellipsis;
 }
 
+/* The schedule sidebar becomes a drawer at this width (drawerState.svelte.ts
+   mirrors the breakpoint), so the grid gives up its column. */
 @media (max-width: 1024px) {
   .schedule-page-layout {
-    grid-template-columns: 20rem 1fr;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -853,21 +855,6 @@ html.is-mobile .term-graph {
 }
 
 @media (max-width: 560px) {
-  .schedule-main {
-    padding: 0;
-  }
-
-  .terms-grid {
-    gap: 0;
-    border-radius: 0;
-    touch-action: none;
-  }
-
-  .term-graph {
-    min-height: 0;
-    border-radius: 0;
-  }
-
   /* The Courses drawer's rows take the drawer bar's 1rem gutter. */
   .schedule-sidebar-header,
   .schedule-sidebar-content,
