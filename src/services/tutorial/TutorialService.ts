@@ -33,7 +33,6 @@ const NEXT_SELECTOR = '[data-tutorial-next]';
 const ABOUT_ATTR = 'data-tutorial-about';
 
 export class TutorialService {
-  private tutorials: Map<string, Tutorial> = new Map();
   private activeTutorial: Tutorial | null = null;
   private currentStepIndex = 0;
   private establishCallback: EstablishCallback | null = null;
@@ -58,7 +57,7 @@ export class TutorialService {
   // can tell it has been overtaken.
   private applyRun = 0;
 
-  constructor() {
+  constructor(private readonly tutorials: readonly Tutorial[]) {
     // The second half of a double-click lands after the step has moved on, where
     // it would undo the first (unpick the section just picked) or hit whatever
     // just opened under the pointer. Registered first, so it also keeps the next
@@ -75,12 +74,8 @@ export class TutorialService {
     );
   }
 
-  register(tutorial: Tutorial): void {
-    this.tutorials.set(tutorial.id, tutorial);
-  }
-
   start(id: string): void {
-    const tutorial = this.tutorials.get(id);
+    const tutorial = this.tutorials.find(t => t.id === id);
     if (!tutorial || tutorial.steps.length === 0) return;
     this.activeTutorial = tutorial;
     this.currentStepIndex = 0;
@@ -90,24 +85,39 @@ export class TutorialService {
   // Abandon the current tutorial and move on to the next one in the chain, as
   // if it had been completed.
   skipToNextTutorial(): void {
-    this.cleanup();
-    this.activeTutorial = null;
-    tutorialOverlayState.set(null, 0, 0);
-    this.completionCallback?.();
+    this.advance();
   }
 
   // Leave the tutorial system entirely - no further tutorial is started.
   exit(): void {
-    this.cleanup();
-    this.activeTutorial = null;
-    tutorialOverlayState.set(null, 0, 0);
+    this.finish();
     this.exitCallback?.();
   }
 
   cancel(): void {
+    this.finish();
+  }
+
+  private finish(): void {
     this.cleanup();
     this.activeTutorial = null;
     tutorialOverlayState.set(null, 0, 0);
+  }
+
+  // Ends the running tutorial and starts the one after it, or reports that the
+  // chain is finished.
+  private advance(): void {
+    const done = this.activeTutorial;
+    if (!done) return;
+    this.finish();
+    const next = this.tutorials[this.tutorials.indexOf(done) + 1];
+    if (next) this.start(next.id);
+    else this.completionCallback?.();
+  }
+
+  hasNextTutorial(): boolean {
+    const t = this.activeTutorial;
+    return !!t && this.tutorials.indexOf(t) < this.tutorials.length - 1;
   }
 
   nextStep(): void {
@@ -115,9 +125,7 @@ export class TutorialService {
     this.cleanup();
     this.currentStepIndex++;
     if (this.currentStepIndex >= this.activeTutorial.steps.length) {
-      this.activeTutorial = null;
-      tutorialOverlayState.set(null, 0, 0);
-      this.completionCallback?.();
+      this.advance();
     } else {
       void this.applyStep();
     }

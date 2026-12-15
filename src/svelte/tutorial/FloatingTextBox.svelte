@@ -39,15 +39,13 @@
 
   const visible = $derived(step !== null);
   const isLastStep = $derived(index + 1 === total);
-  const nextLabel = $derived(
-    isLastStep
-      ? (tutorialService.getActiveTutorial()?.lastStepLabel ?? 'Next Tutorial')
-      : 'Next',
-  );
   const showBack = $derived(index > 0);
   // The last tutorial names its final step's button, and has nothing after it.
   const hasNextTutorial = $derived(
-    step !== null && !tutorialService.getActiveTutorial()?.lastStepLabel,
+    step !== null && tutorialService.hasNextTutorial(),
+  );
+  const nextLabel = $derived(
+    isLastStep ? (hasNextTutorial ? 'Next Tutorial' : 'Finish') : 'Next',
   );
 
   // Set once the student drags the box: from then on their spot stands, unless
