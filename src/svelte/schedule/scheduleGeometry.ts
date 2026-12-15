@@ -231,10 +231,7 @@ function sectionMeetings(section: Section): {
     const startMin = p.startTime.hours * 60 + p.startTime.minutes;
     const endMin = p.endTime.hours * 60 + p.endTime.minutes;
     if (startMin >= endMin) return; // async / no real time slot
-    const timeRange = TimeUtils.formatTimeRange(
-      { ...p.startTime, displayTime: '' },
-      { ...p.endTime, displayTime: '' },
-    );
+    const timeRange = TimeUtils.formatTimeRange(p.startTime, p.endTime);
     WEEKDAYS.forEach((day, dayIndex) => {
       if (p.days.has(day))
         meetings.push({ dayIndex, periodIndex, startMin, endMin, timeRange });
@@ -350,11 +347,7 @@ export function buildTermBlocks(
         kind: 'event',
         label: title,
         title,
-        // An empty displayTime makes TimeUtils format the hours itself.
-        timeRange: TimeUtils.formatTimeRange(
-          { ...ev.startTime, displayTime: '' },
-          { ...ev.endTime, displayTime: '' },
-        ),
+        timeRange: TimeUtils.formatTimeRange(ev.startTime, ev.endTime),
         description: ev.description || undefined,
         eventId: ev.id,
         startMin,

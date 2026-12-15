@@ -1,4 +1,4 @@
-import type { ScheduleDB, Department } from '../../types/types';
+import type { Department } from '../../types/types';
 import type { RawCourse } from '../../types/rawData';
 import { appState } from '../../core/state/appState.svelte';
 import { logger } from '../../utils/logger';
@@ -15,9 +15,9 @@ const courseList = (departments: Department[]) =>
 export class CourseDataService {
   private static readonly WPI_COURSE_DATA_URL =
     './course-data-constructed.json';
-  private scheduleDB: ScheduleDB | null = null;
+  private departments: Department[] | null = null;
   // Started by prefetchCourseData(), consumed by the next loadCourseData().
-  private prefetched: Promise<ScheduleDB> | null = null;
+  private prefetched: Promise<Department[]> | null = null;
   /** Search over the loaded catalog; empty until it loads. */
   private searchIndex = new SearchIndex();
 
@@ -41,27 +41,27 @@ export class CourseDataService {
     this.prefetched = pending;
   }
 
-  async loadCourseData(): Promise<ScheduleDB> {
+  async loadCourseData(): Promise<Department[]> {
     try {
       const pending = this.prefetched ?? this.fetchFreshData();
       this.prefetched = null;
-      const freshData = await pending;
+      const fresh = await pending;
       // Learn the search vocabulary now rather than on the first keystroke,
       // which would otherwise pause to read every course. A new index per
       // load: nothing the old courses taught carries over.
-      const searchIndex = new SearchIndex(courseList(freshData.departments));
-      this.scheduleDB = freshData;
+      const searchIndex = new SearchIndex(courseList(fresh));
+      this.departments = fresh;
       this.searchIndex = searchIndex;
-      appState.loadedDepartments = freshData.departments;
+      appState.loadedDepartments = fresh;
 
-      return freshData;
+      return fresh;
     } catch (error) {
       logger.error('Failed to load course data:', error);
       throw new Error('No course data available', { cause: error });
     }
   }
 
-  private async fetchFreshData(): Promise<ScheduleDB> {
+  private async fetchFreshData(): Promise<Department[]> {
     const response = await fetch(CourseDataService.WPI_COURSE_DATA_URL, {
       method: 'GET',
       headers: {
@@ -80,15 +80,12 @@ export class CourseDataService {
   }
 
   getAllDepartments(): Department[] {
-    return this.scheduleDB?.departments || [];
+    return this.departments ?? [];
   }
 
   filterDepartments(predicate: (d: Department) => boolean): void {
-    if (!this.scheduleDB) return;
-    this.scheduleDB = {
-      ...this.scheduleDB,
-      departments: this.scheduleDB.departments.filter(predicate),
-    };
+    if (!this.departments) return;
+    this.departments = this.departments.filter(predicate);
     this.notifyDataRefreshed();
   }
 
@@ -97,7 +94,7 @@ export class CourseDataService {
    * year filter would hide them all once the catalog moves past the file's.
    */
   async addTutorialDepartment(year?: number): Promise<void> {
-    if (!this.scheduleDB) return;
+    if (!this.departments) return;
     const response = await fetch('./tutorial-courses.json', {
       cache: 'no-cache',
     });
@@ -114,25 +111,22 @@ export class CourseDataService {
       transient: true,
     }));
     const tutDept: Department = { ...tutorial, courses: parsedCourses };
-    this.scheduleDB = {
-      ...this.scheduleDB,
-      departments: [
-        tutDept,
-        ...this.scheduleDB.departments.filter(d => d.abbreviation !== 'TUT'),
-      ],
-    };
+    this.departments = [
+      tutDept,
+      ...this.departments.filter(d => d.abbreviation !== 'TUT'),
+    ];
     this.notifyDataRefreshed();
   }
 
-  notifyDataRefreshed(): void {
-    if (!this.scheduleDB) {
+  private notifyDataRefreshed(): void {
+    if (!this.departments) {
       logger.warn('[CourseDataService] Cannot notify refresh - no data loaded');
       return;
     }
 
     // The same course objects plus any added (the tutorial's): nothing to
     // forget, and only the new courses are read.
-    this.searchIndex.add(courseList(this.scheduleDB.departments));
-    appState.loadedDepartments = this.scheduleDB.departments;
+    this.searchIndex.add(courseList(this.departments));
+    appState.loadedDepartments = this.departments;
   }
 }

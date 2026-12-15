@@ -27,7 +27,6 @@ export interface RawSection {
   seatsAvailable?: number;
   actualWaitlist?: number;
   maxWaitlist?: number;
-  note?: string;
   computedTerm?: string;
   isInterestList?: boolean;
   isOnlineGrad?: boolean;

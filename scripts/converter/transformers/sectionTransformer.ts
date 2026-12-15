@@ -3,6 +3,7 @@ import { PlannerSection, PlannerPeriod } from '../types/outputTypes.js';
 import { parseSectionDetails } from '../utils/timeParser.js';
 import { ConverterConfig } from '../ConverterConfig.js';
 import { tagValues } from '../utils/courseTags.js';
+import { courseCodeOf, crnOf } from '../utils/workdayRow.js';
 
 export interface CategorizedSections {
   lectures: PlannerSection[];
@@ -11,20 +12,14 @@ export interface CategorizedSections {
   other: PlannerSection[];
 }
 
-/** Empty for a canceled section; otherwise the one section. */
 export function transformSection(
   workdaySection: WorkdaySection,
   config: ConverterConfig,
-): PlannerSection[] {
+): PlannerSection {
   const courseSectionFull = workdaySection.Course_Section;
   const instructionalFormat = workdaySection.Instructional_Format;
 
-  if (isCanceledSection(courseSectionFull)) {
-    return [];
-  }
-
-  const dashIndex = courseSectionFull.indexOf('-');
-  const subjectAndNumber = courseSectionFull.substring(0, dashIndex);
+  const subjectAndNumber = courseCodeOf(workdaySection);
 
   const sectionNumber = extractSectionNumber(
     courseSectionFull,
@@ -48,8 +43,9 @@ export function transformSection(
     .split('/')
     .map(s => parseInt(s.trim()));
 
-  const clusterId = workdaySection.CF_LRV_Cluster_Ref_ID || null;
-  const note = isInterestList ? 'IntList' : clusterId || null;
+  const cluster = isInterestList
+    ? 'IntList'
+    : workdaySection.CF_LRV_Cluster_Ref_ID || null;
 
   // Graduate courses keep F/S, undergraduate use A/B/C/D
   const computedTerm = isInterestList
@@ -88,45 +84,28 @@ export function transformSection(
     };
   });
 
-  return [
-    {
-      crn,
-      number: sectionNumber,
-      seats: capacity,
-      seatsAvailable: seatsAvailable,
-      actualWaitlist: waitlistActual,
-      maxWaitlist: waitlistMax,
-      note,
-      computedTerm,
-      isGps: isGPS,
-      isInterestList: isInterestList,
-      isOnlineGrad: tagValues(
-        workdaySection.Course_Tags,
-        'Graduate Studies Online',
-      ).includes('Online Grad Course'),
-      meetsWith: coLocatedSections(
-        workdaySection['Co-Located_Course_Sections'],
-      ),
-      deliveryMode: workdaySection.Delivery_Mode,
-      status: workdaySection.Section_Status,
-      startDate: workdaySection.Course_Section_Start_Date,
-      endDate: workdaySection.Course_Section_End_Date,
-      periods,
-    },
-  ];
-}
-
-/**
- * Sections Workday has canceled by renaming them rather than by status:
- * "X Cancel - 03/17/2026 - ...", "X-Cancel-Draft ...", "X-Canceled-...".
- */
-export function isCanceledSection(courseSectionFull: string): boolean {
-  return /\bX[\s-]+Cancel(l?ed)?\b/i.test(courseSectionFull);
-}
-
-/** The CRN, from "COURSE_SECTION_DEFINITION-3-348909". */
-export function crnOf(workdaySection: WorkdaySection): number {
-  return parseInt(workdaySection.cour_sec_def_referenceID.substring(28, 34));
+  return {
+    crn,
+    number: sectionNumber,
+    seats: capacity,
+    seatsAvailable: seatsAvailable,
+    actualWaitlist: waitlistActual,
+    maxWaitlist: waitlistMax,
+    cluster,
+    computedTerm,
+    isGps: isGPS,
+    isInterestList: isInterestList,
+    isOnlineGrad: tagValues(
+      workdaySection.Course_Tags,
+      'Graduate Studies Online',
+    ).includes('Online Grad Course'),
+    meetsWith: coLocatedSections(workdaySection['Co-Located_Course_Sections']),
+    deliveryMode: workdaySection.Delivery_Mode,
+    status: workdaySection.Section_Status,
+    startDate: workdaySection.Course_Section_Start_Date,
+    endDate: workdaySection.Course_Section_End_Date,
+    periods,
+  };
 }
 
 /**

@@ -1,10 +1,9 @@
 /**
- * Turns course-data-constructed.json into a ScheduleDB. Pure, with no browser
+ * Turns course-data-constructed.json into departments. Pure, with no browser
  * or rune dependencies, so the web app (CourseDataService) and the course API
  * server parse the catalog through the same code.
  */
 import type {
-  ScheduleDB,
   Department,
   Course,
   Section,
@@ -23,13 +22,13 @@ import type {
 } from '../../types/rawData';
 import { logger } from '../../utils/logger';
 import { readAlternatingYears } from '../../utils/alternatingYears';
+import { TimeUtils } from '../../utils/timeUtils';
 import * as z from 'zod';
 
 // Envelope only: the payload is ~1275 departments of nested records, and
 // parseDepartments below already parses each one defensively.
 const CourseDataEnvelopeSchema = z.object({
-  departments: z.array(z.custom<RawDepartment>()).optional(),
-  generated: z.string().optional(),
+  departments: z.array(z.custom<RawDepartment>()),
 });
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -51,94 +50,22 @@ function decodeEntity(body: string): string {
   return NAMED_ENTITIES[body.toLowerCase()] ?? ' ';
 }
 
-/** Parses the catalog JSON, as fetched or read from disk, into a ScheduleDB. */
-export function parseCatalog(raw: unknown): ScheduleDB {
-  const jsonData = CourseDataEnvelopeSchema.parse(raw);
-
-  if (!jsonData.departments || !Array.isArray(jsonData.departments)) {
-    logger.error('Invalid JSON data structure:', jsonData);
-    throw new Error('Invalid JSON data structure - missing departments array');
-  }
-
-  return {
-    departments: parseDepartments(jsonData.departments),
-    generated: jsonData.generated || new Date().toISOString(),
-  };
+/** Parses the catalog JSON, as fetched or read from disk, into departments. */
+export function parseCatalog(raw: unknown): Department[] {
+  return parseDepartments(CourseDataEnvelopeSchema.parse(raw).departments);
 }
 
 function parseDepartments(departments: RawDepartment[]): Department[] {
-  const seenIds = new Set<string>();
-  const duplicateIds = new Set<string>();
-  let totalCoursesProcessed = 0;
-  let duplicatesFixed = 0;
-
-  const result = departments.map(deptData => {
-    const department: Department = {
+  return departments.map(deptData => {
+    const department = {
       abbreviation: deptData.abbreviation,
       name: deptData.name,
-      courses: [],
     };
-
-    department.courses = deptData.courses.map((courseData: RawCourse) => {
-      totalCoursesProcessed++;
-      let courseId = courseData.id;
-
-      if (seenIds.has(courseId)) {
-        duplicateIds.add(courseId);
-
-        const STRICT_VALIDATION =
-          import.meta.env.DEV || import.meta.env.MODE === 'development';
-
-        if (STRICT_VALIDATION) {
-          // Fail hard in dev to force fixing bad data at the source
-          throw new Error(
-            `CRITICAL DATA ERROR: Duplicate course ID "${courseId}" detected.\n` +
-              `This indicates a data quality issue in course-data-constructed.json.\n` +
-              `Please fix the backend data generation process.\n` +
-              `Duplicate IDs found so far: ${Array.from(duplicateIds).join(', ')}`,
-          );
-        } else {
-          // Production fallback: derive a synthetic unique ID
-          const originalId = courseId;
-          const fallbackId = `${department.abbreviation}-${courseData.number}`;
-          logger.error(
-            `DUPLICATE ID: "${courseId}" for ${department.abbreviation}${courseData.number}`,
-          );
-          logger.error(`   Using fallback ID: "${fallbackId}"`);
-          courseId = fallbackId;
-          duplicatesFixed++;
-
-          // If fallback is also a duplicate, append a counter
-          let counter = 2;
-          while (seenIds.has(courseId)) {
-            courseId = `${fallbackId}-${counter}`;
-            counter++;
-          }
-
-          logger.error('[Data Quality Issue]', {
-            type: 'duplicate_course_id',
-            originalId,
-            fallbackId: courseId,
-            timestamp: Date.now(),
-          });
-        }
-      }
-
-      seenIds.add(courseId);
-
-      return parseCourse(courseData, department, courseId);
-    });
-
-    return department;
+    return {
+      ...department,
+      courses: deptData.courses.map(course => parseCourse(course, department)),
+    };
   });
-
-  if (duplicatesFixed > 0) {
-    logger.warn(
-      `Course ID deduplication: fixed ${duplicatesFixed} of ${totalCoursesProcessed} courses; affected IDs: [${Array.from(duplicateIds).join(', ')}]`,
-    );
-  }
-
-  return result;
 }
 
 /**
@@ -148,7 +75,6 @@ function parseDepartments(departments: RawDepartment[]): Department[] {
 export function parseCourse(
   courseData: RawCourse,
   department: Pick<Department, 'abbreviation' | 'name'>,
-  courseId = courseData.id,
 ): Course {
   const lectures = parseLectureGroups(courseData.lectures || []);
   const standaloneLabs = courseData.standaloneLabs
@@ -157,7 +83,7 @@ export function parseCourse(
 
   const description = stripHtml(courseData.description || '');
   return {
-    id: courseId,
+    id: courseData.id,
     number: courseData.number,
     name: courseData.name,
     description,
@@ -188,7 +114,6 @@ function parseSections(sections: RawSection[]): Section[] {
       seatsAvailable: sectionData.seatsAvailable || 0,
       actualWaitlist: sectionData.actualWaitlist || 0,
       maxWaitlist: sectionData.maxWaitlist || 0,
-      note: sectionData.note,
       computedTerm: sectionData.computedTerm as AcademicTerm,
       isInterestList: sectionData.isInterestList,
       isOnlineGrad: sectionData.isOnlineGrad ?? false,
@@ -287,11 +212,11 @@ function parseTime(timeStr: string): Time {
   const hours = parseInt(match[1]);
   const minutes = parseInt(match[2]);
 
-  const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  const displayTime = `${displayHours}:${minutes.toString().padStart(2, '0')} ${ampm}`;
-
-  return { hours, minutes, displayTime };
+  return {
+    hours,
+    minutes,
+    displayTime: TimeUtils.formatTime({ hours, minutes }),
+  };
 }
 
 function parseDays(days: string[]): Set<DayOfWeek> {

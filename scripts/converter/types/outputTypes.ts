@@ -49,7 +49,8 @@ export interface PlannerSection {
   seatsAvailable: number;
   actualWaitlist: number;
   maxWaitlist: number;
-  note: string | null;
+  /** Workday's CF_LRV_Cluster_Ref_ID, which pairs lectures with discussions and labs, or 'IntList' for interest lists. */
+  cluster: string | null;
   computedTerm: string;
   isGps: boolean;
   isInterestList: boolean;

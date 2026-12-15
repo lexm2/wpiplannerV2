@@ -23,10 +23,7 @@ export function daysLabel(days: readonly DayOfWeek[] | undefined): string {
 }
 
 export function timeRangeLabel(start: SimpleTime, end: SimpleTime): string {
-  return TimeUtils.formatTimeRange(
-    { hours: start.hours, minutes: start.minutes, displayTime: '' },
-    { hours: end.hours, minutes: end.minutes, displayTime: '' },
-  );
+  return TimeUtils.formatTimeRange(start, end);
 }
 
 /** "Wed, Nov 11, 2026" from an ISO "YYYY-MM-DD" date. */

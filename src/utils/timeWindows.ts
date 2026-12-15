@@ -3,6 +3,7 @@ import {
   type Department,
   type Period,
   type Section,
+  type SimpleTime,
 } from '../types/types';
 import type { TimeGridMode, TimeWindow } from '../types/filters';
 import { TimeUtils } from './timeUtils';
@@ -240,15 +241,10 @@ export function periodOverlapsWindows(
   return false;
 }
 
-function asTime(minutes: number): {
-  hours: number;
-  minutes: number;
-  displayTime: string;
-} {
+function asTime(minutes: number): SimpleTime {
   return {
     hours: Math.floor(minutes / 60),
     minutes: minutes % 60,
-    displayTime: '',
   };
 }
 
