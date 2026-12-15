@@ -85,11 +85,6 @@ export class StorageWorkerManager {
   }
 
   async executeTask<T>(type: WorkerTaskType, payload: unknown): Promise<T> {
-    // terminate() runs on every beforeunload, but a bfcache restore brings the
-    // page back without re-running startup: recreate the worker on demand.
-    if (!this.fallbackMode && !this.worker && typeof Worker !== 'undefined') {
-      this.worker = this.createWorker();
-    }
     const worker = this.worker;
     if (this.fallbackMode || !worker) {
       return this.executeFallback<T>(type, payload);
@@ -156,11 +151,5 @@ export class StorageWorkerManager {
       default:
         throw new Error(`Unknown task type: ${type}`);
     }
-  }
-
-  terminate(): void {
-    this.worker?.terminate();
-    this.worker = null;
-    this.rejectAll(new Error('Storage worker terminated'));
   }
 }

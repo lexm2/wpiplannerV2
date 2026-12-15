@@ -152,7 +152,7 @@ export class ProfileStateManager {
   }
 
   /** Whether leaving the page now would lose a change still being written. */
-  shouldWarnBeforeUnload(): boolean {
+  private shouldWarnBeforeUnload(): boolean {
     return this.pendingSavePromises.size > 0 && !this.discardingState;
   }
 

@@ -1,12 +1,11 @@
 /**
  * StorageWorkerManager: the main-thread fallback must match storage.worker.ts
- * byte for byte, and a terminated worker must come back on the next task.
+ * byte for byte.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import LZString from 'lz-string';
 import { StorageWorkerManager } from '../../src/workers/StorageWorkerManager';
 import { WorkerTaskType } from '../../src/workers/protocol';
-import type { WorkerRequest } from '../../src/workers/protocol';
 import { setReplacer, setReviver } from '../../src/utils/jsonSerializer';
 
 function freshManager(): StorageWorkerManager {
@@ -47,49 +46,5 @@ describe('StorageWorkerManager fallback', () => {
       setReviver,
     ) as typeof data;
     expect(parsed.locked).toEqual(new Set(['1']));
-  });
-});
-
-class FakeWorker {
-  static instances: FakeWorker[] = [];
-  onmessage: ((e: MessageEvent) => void) | null = null;
-  onerror: ((e: ErrorEvent) => void) | null = null;
-  posted: WorkerRequest[] = [];
-  terminated = false;
-  constructor() {
-    FakeWorker.instances.push(this);
-  }
-  postMessage(request: WorkerRequest): void {
-    this.posted.push(request);
-    queueMicrotask(() =>
-      this.onmessage?.({
-        data: {
-          id: request.id,
-          type: request.type,
-          success: true,
-          data: 'ok',
-        },
-      } as MessageEvent),
-    );
-  }
-  terminate(): void {
-    this.terminated = true;
-  }
-}
-
-describe('StorageWorkerManager after terminate', () => {
-  it('recreates the worker instead of dropping to the fallback', async () => {
-    FakeWorker.instances = [];
-    vi.stubGlobal('Worker', FakeWorker);
-    const m = freshManager();
-    await m.initialize();
-    m.terminate(); // what beforeunload does before a bfcache restore
-
-    const result = await m.executeTask<string>(WorkerTaskType.COMPRESS_DATA, {
-      data: {},
-    });
-    expect(result).toBe('ok');
-    expect(FakeWorker.instances).toHaveLength(2);
-    expect(FakeWorker.instances[1].posted).toHaveLength(1);
   });
 });
