@@ -175,22 +175,13 @@ export function setupTutorial(services: ServiceContainer): TutorialSetup {
     if (cleaningUp || !tutorialScheduleId) return;
     if (appState.activeScheduleId !== tutorialScheduleId) {
       tutorialService.cancel();
-      cleaningUp = true;
       // They picked this schedule, so it's where they stay. Deleting the
       // tutorial's own is no pick: active only fell to the first one left.
       const stillThere = services.scheduleManagementService
         .getAllSchedules()
         .some(s => s.id === tutorialScheduleId);
       if (stillThere) previousScheduleId = null;
-      // cleanupTutorial has no internal try/catch and .finally rethrows, so a
-      // teardown failure would escape as an unhandled rejection.
-      cleanupTutorial(true)
-        .catch((error: unknown) => {
-          logger.error('Tutorial cleanup failed:', error);
-        })
-        .finally(() => {
-          cleaningUp = false;
-        });
+      endTutorials();
     }
   }
 
