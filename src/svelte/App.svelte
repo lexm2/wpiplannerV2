@@ -2,7 +2,7 @@
   import styles from '../styles/components/right-panel.module.css';
   import { untrack } from 'svelte';
   import { wizardState } from './wizardState.svelte';
-  import { tutorialOverlayState } from './tutorial/tutorialOverlayState.svelte';
+  import { historyFrozen } from './historyLock';
   import { wizardScrollLock } from './wizardScrollLock';
   import type { PageId } from '../types/uiState';
   import type { Course } from '../types/types';
@@ -76,6 +76,7 @@
   const scheduleName = $derived(appState.activeSchedule?.name ?? 'Schedule');
 
   function handleUndo(): void {
+    if (historyFrozen()) return;
     services.profileStateManager.undo().catch(error => {
       logger.error('Undo failed:', error);
       showAppError('Failed to undo. Please try again.');
@@ -83,6 +84,7 @@
   }
 
   function handleRedo(): void {
+    if (historyFrozen()) return;
     services.profileStateManager.redo().catch(error => {
       logger.error('Redo failed:', error);
       showAppError('Failed to redo. Please try again.');
@@ -122,13 +124,7 @@
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     // Undo would change the schedule hidden behind the modal or the wizard, or
     // the one a tutorial step is built on.
-    if (
-      uiState.openModals.length > 0 ||
-      wizardState.isOpen ||
-      tutorialOverlayState.step
-    ) {
-      return;
-    }
+    if (uiState.openModals.length > 0 || historyFrozen()) return;
     // Leave text fields their own native undo.
     const target = e.target as Element | null;
     if (target?.closest?.('input, textarea, select, [contenteditable]')) return;
