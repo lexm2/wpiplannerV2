@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { tick } from 'svelte';
   import Modal from './Modal.svelte';
   import { showConfirm } from './modalState.svelte';
   import { appState } from '../../core/state/appState.svelte';
@@ -25,46 +25,15 @@
   const MENU_OFFSET = 4;
   const VIEWPORT_PADDING = 8;
 
-  // Bumped after any list-mutating action (rename/duplicate/delete/import/
-  // create/clear) to re-derive the list. Schedule (re)activation + selection
-  // changes are already covered by reading the appState runes below.
-  let refreshTick = $state(0);
-
-  const schedules = $derived.by<Schedule[]>(() => {
-    appState.activeScheduleId; // dep: re-read on schedule switch
-    appState.selectedById; // dep: re-read on selection change
-    refreshTick; // dep: manual mutations
-    return scheduleManagementService.getAllSchedules();
-  });
-  const activeScheduleId = $derived.by<string | null>(() => {
-    appState.activeScheduleId;
-    refreshTick;
-    return scheduleManagementService.getActiveScheduleId();
-  });
+  const schedules = $derived(appState.schedules);
+  const activeScheduleId = $derived(appState.activeSchedule?.id ?? null);
 
   function courseCount(schedule: Schedule): number {
-    // Active schedule's live count comes from the selection service (which
-    // appState.selectedById tracks); inactive schedules use their stored list.
-    appState.selectedById; // keep the active count reactive
+    // The active schedule's live selection is ahead of its stored copy.
     return schedule.id === activeScheduleId
-      ? scheduleManagementService
-          .getCourseSelectionService()
-          .getSelectedCourses().length
+      ? appState.selectedCourses.length
       : schedule.selectedCourses.length;
   }
-
-  onMount(() => {
-    scheduleManagementService.initialize().then(
-      () => {
-        refreshTick++;
-      },
-      (error: unknown) => {
-        // Without this the modal just renders an empty list and never says why.
-        logger.error('Failed to initialize schedules:', error);
-        showAppError('Failed to load schedules. Please try again.');
-      },
-    );
-  });
 
   let listEl = $state<HTMLElement>();
 
@@ -172,8 +141,8 @@
           schedule.id,
           newName,
         );
-        if (result.success) refreshTick++;
-        else showAppError(`Rename failed: ${result.error || 'Unknown error'}`);
+        if (!result.success)
+          showAppError(`Rename failed: ${result.error || 'Unknown error'}`);
       } catch (error) {
         logger.error('Failed to rename schedule:', error);
         showAppError('Failed to rename schedule. Please try again.');
@@ -217,8 +186,7 @@
         source.id,
         targetId,
       );
-      if (result.success) refreshTick++;
-      else showAppError(`Copy failed: ${result.error}`);
+      if (!result.success) showAppError(`Copy failed: ${result.error}`);
     } catch (error) {
       logger.error('Failed to copy schedule:', error);
       showAppError('Failed to copy schedule. Please try again.');
@@ -311,8 +279,8 @@
       schedule.id,
       `${schedule.name} (Copy)`,
     );
-    if (result.success) refreshTick++;
-    else showAppError(`Duplicate failed: ${result.error || 'Unknown error'}`);
+    if (!result.success)
+      showAppError(`Duplicate failed: ${result.error || 'Unknown error'}`);
   }
 
   // showConfirm fires onConfirm later, from the modal, by which point
@@ -323,8 +291,8 @@
       const result = await scheduleManagementService.deleteSchedule(
         schedule.id,
       );
-      if (result.success) refreshTick++;
-      else showAppError(`Delete failed: ${result.error || 'Unknown error'}`);
+      if (!result.success)
+        showAppError(`Delete failed: ${result.error || 'Unknown error'}`);
     } catch (error) {
       logger.error('Failed to delete schedule:', error);
       showAppError('Failed to delete schedule. Please try again.');
@@ -347,8 +315,8 @@
     if (!name) return;
     try {
       const result = await scheduleManagementService.createNewSchedule(name);
-      if (result.success) refreshTick++;
-      else showAppError(`Create failed: ${result.error || 'Unknown error'}`);
+      if (!result.success)
+        showAppError(`Create failed: ${result.error || 'Unknown error'}`);
     } catch (error) {
       logger.error('Failed to create schedule:', error);
       showAppError('Failed to create schedule. Please try again.');
@@ -438,7 +406,6 @@
       if (target === 'new' && result.schedule) {
         await switchToSchedule(result.schedule.id);
       }
-      refreshTick++;
       const notes = [result.message, ...(result.warnings ?? [])].filter(
         (note): note is string => !!note,
       );
