@@ -30,6 +30,12 @@ export const SEMESTER_TERMS: readonly string[] = ['F', 'S'];
 /** TERMS as strings, to look up any term in. */
 export const TERM_ORDER: readonly string[] = [...TERMS];
 
+/** A term's place in TERM_ORDER; terms outside it go last. */
+export function termRank(term: string): number {
+  const i = TERM_ORDER.indexOf(term);
+  return i === -1 ? TERM_ORDER.length : i;
+}
+
 /** A tooltip for a semester term's badge, which a single letter undersells. */
 export function semesterTermLabel(term: string): string | undefined {
   if (term === 'F') return 'Fall semester (A and B terms)';

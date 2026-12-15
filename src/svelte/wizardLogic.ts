@@ -14,7 +14,7 @@ import {
   COURSE_FILTER_IDS,
   sectionFilters,
 } from '../services/filtering/sectionFilters';
-import { TERM_ORDER, semesterTermLabel } from '../utils/typeGuards';
+import { semesterTermLabel, termRank } from '../utils/typeGuards';
 
 const TERM_NAMES: Record<string, string> = {
   A: 'A Term (Fall 1)',
@@ -140,12 +140,6 @@ export function groupSectionsByTerm(
   return Array.from(grouped.entries())
     .sort((a, b) => termRank(a[0]) - termRank(b[0]))
     .map(([term, sections]) => ({ term, sections }));
-}
-
-// Unrecognised terms ('Unknown') go last rather than ahead of A.
-function termRank(term: string): number {
-  const i = TERM_ORDER.indexOf(term);
-  return i === -1 ? TERM_ORDER.length : i;
 }
 
 export function getTermName(term: string): string {
