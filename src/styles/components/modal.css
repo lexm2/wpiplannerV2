@@ -1332,17 +1332,17 @@ html.is-mobile .filter-preview {
   border-color: var(--color-primary);
 }
 
-.filter-term-row .filter-toggle {
+.filter-toggle--compact {
   width: 44px;
   height: 22px;
 }
 
-.filter-term-row .filter-toggle::before {
+.filter-toggle--compact::before {
   width: 18px;
   height: 18px;
 }
 
-.filter-term-row .filter-toggle:checked::before {
+.filter-toggle--compact:checked::before {
   transform: translateX(22px);
 }
 
