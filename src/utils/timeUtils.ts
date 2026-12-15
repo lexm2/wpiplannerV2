@@ -1,4 +1,4 @@
-import { Time, DayOfWeek } from '../types/types';
+import { DayOfWeek, type SimpleTime } from '../types/types';
 
 export class TimeUtils {
   static readonly DAYS_ORDER = [
@@ -12,11 +12,7 @@ export class TimeUtils {
   ];
 
   /** Format time for display, e.g. "9:00 AM", "2:30 PM" */
-  static formatTime(time: Time): string {
-    if (time.displayTime) {
-      return time.displayTime;
-    }
-
+  static formatTime(time: SimpleTime): string {
     const hours12 =
       time.hours === 0 ? 12 : time.hours > 12 ? time.hours - 12 : time.hours;
     const ampm = time.hours >= 12 ? 'PM' : 'AM';
@@ -26,7 +22,7 @@ export class TimeUtils {
   }
 
   /** Format time range for display, e.g. "9:00-9:50 AM" */
-  static formatTimeRange(startTime: Time, endTime: Time): string {
+  static formatTimeRange(startTime: SimpleTime, endTime: SimpleTime): string {
     const startFormatted = TimeUtils.formatTime(startTime);
     const endFormatted = TimeUtils.formatTime(endTime);
 

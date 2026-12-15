@@ -22,6 +22,7 @@ import type {
 } from '../../types/rawData';
 import { logger } from '../../utils/logger';
 import { readAlternatingYears } from '../../utils/alternatingYears';
+import { TimeUtils } from '../../utils/timeUtils';
 import * as z from 'zod';
 
 // Envelope only: the payload is ~1275 departments of nested records, and
@@ -211,11 +212,11 @@ function parseTime(timeStr: string): Time {
   const hours = parseInt(match[1]);
   const minutes = parseInt(match[2]);
 
-  const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  const displayTime = `${displayHours}:${minutes.toString().padStart(2, '0')} ${ampm}`;
-
-  return { hours, minutes, displayTime };
+  return {
+    hours,
+    minutes,
+    displayTime: TimeUtils.formatTime({ hours, minutes }),
+  };
 }
 
 function parseDays(days: string[]): Set<DayOfWeek> {
