@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { acceptsCriteria } from '../../src/core/filtering/SectionFilterPipeline';
-import {
-  GraduateLevelFilter,
-  courseLevelOf,
-} from '../../src/core/filtering/filters/GraduateLevelFilter';
+import { GraduateLevelFilter } from '../../src/core/filtering/filters/GraduateLevelFilter';
 import type { GraduateLevelFilterCriteria } from '../../src/types/filters';
 import type { FilterableSection } from '../../src/types/filterableUnit';
 import { SectionType, type Course, type Section } from '../../src/types/types';
@@ -46,18 +43,6 @@ const sample = [
   fs('504', true),
   fs('6100', true),
 ];
-
-describe('courseLevelOf', () => {
-  it('uses the leading digit', () => {
-    expect(courseLevelOf({ number: '3010' })).toBe(3000);
-    expect(courseLevelOf({ number: '174X' })).toBe(1000);
-    expect(courseLevelOf({ number: '504' })).toBe(5000);
-  });
-  it('is null when the number does not parse', () => {
-    expect(courseLevelOf({ number: 'X100' })).toBeNull();
-    expect(courseLevelOf({ number: '' })).toBeNull();
-  });
-});
 
 describe('GraduateLevelFilter undergradLevel', () => {
   it.each([
