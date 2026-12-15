@@ -55,7 +55,6 @@ async function settled(psm: ProfileStateManager): Promise<void> {
 
 beforeEach(() => {
   appState.schedules = [];
-  appState.selectedCourses = [];
   appState.activeScheduleId = null;
 });
 

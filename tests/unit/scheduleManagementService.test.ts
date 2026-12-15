@@ -36,7 +36,6 @@ function names(): string[] {
 
 beforeEach(() => {
   appState.schedules = [];
-  appState.selectedCourses = [];
   appState.activeScheduleId = null;
 });
 

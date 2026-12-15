@@ -37,7 +37,7 @@ import { showConfirm } from '../../svelte/modals/modalState.svelte';
 export interface ProfileState {
   activeScheduleId: string | null;
   schedules: Schedule[];
-  selectedCourses: SelectedCourse[];
+  readonly selectedCourses: SelectedCourse[];
   preferences: SchedulePreferences;
 }
 
@@ -125,7 +125,7 @@ export class ProfileStateManager {
 
   /**
    * The reactive application state. Reads/writes go to the runes singleton;
-   * assigning a `$state.raw` field (e.g. `this.state.selectedCourses = [...]`)
+   * assigning a `$state.raw` field (e.g. `this.state.schedules = [...]`)
    * triggers reactivity, but in-place mutation does not - mutations below
    * always reassign immutably.
    */
@@ -185,9 +185,6 @@ export class ProfileStateManager {
       }
       return resolved;
     });
-    this.state.selectedCourses = this.resolveCourseReferences(
-      this.state.selectedCourses,
-    );
     this.reportCatalogDrift(drift);
   }
 
@@ -265,14 +262,24 @@ export class ProfileStateManager {
     patch: (sc: SelectedCourse) => SelectedCourse,
   ): boolean {
     let found = false;
-    this.state.selectedCourses = this.state.selectedCourses.map(sc => {
+    const next = this.state.selectedCourses.map(sc => {
       if (sc.course.id === courseId) {
         found = true;
         return patch(sc);
       }
       return sc;
     });
+    if (found) this.setActiveCourses(next);
     return found;
+  }
+
+  /** Replaces the active schedule's courses; the live selection derives from it. */
+  private setActiveCourses(next: SelectedCourse[]): void {
+    this.state.schedules = this.state.schedules.map(s =>
+      s.id === this.state.activeScheduleId
+        ? { ...s, selectedCourses: next }
+        : s,
+    );
   }
 
   /**
@@ -326,8 +333,8 @@ export class ProfileStateManager {
         );
         if (staleIndex >= 0) {
           const stale = this.state.selectedCourses[staleIndex];
-          this.state.selectedCourses = this.state.selectedCourses.map(
-            (sc, i) =>
+          this.setActiveCourses(
+            this.state.selectedCourses.map((sc, i) =>
               i === staleIndex
                 ? {
                     ...selectedCourse,
@@ -336,16 +343,15 @@ export class ProfileStateManager {
                     allowedTerms: stale.allowedTerms,
                   }
                 : sc,
+            ),
           );
         } else {
-          this.state.selectedCourses = [
+          this.setActiveCourses([
             ...this.state.selectedCourses,
             selectedCourse,
-          ];
+          ]);
         }
       }
-
-      this.updateActiveScheduleWithCurrentCourses();
     });
   }
 
@@ -355,10 +361,9 @@ export class ProfileStateManager {
         sc => sc.course.id === course.id,
       );
       if (index >= 0) {
-        this.state.selectedCourses = this.state.selectedCourses.filter(
-          sc => sc.course.id !== course.id,
+        this.setActiveCourses(
+          this.state.selectedCourses.filter(sc => sc.course.id !== course.id),
         );
-        this.updateActiveScheduleWithCurrentCourses();
       }
     });
   }
@@ -425,7 +430,6 @@ export class ProfileStateManager {
       } else {
         this.setComponent(course.id, hit.kind, hit.section);
       }
-      this.updateActiveScheduleWithCurrentCourses();
     });
   }
 
@@ -435,13 +439,7 @@ export class ProfileStateManager {
     _source: string = 'user',
   ): void {
     this.update(() => {
-      const found = this.patchSelectedCourse(course.id, sc => ({
-        ...sc,
-        selected,
-      }));
-      if (found) {
-        this.updateActiveScheduleWithCurrentCourses();
-      }
+      this.patchSelectedCourse(course.id, sc => ({ ...sc, selected }));
     });
   }
 
@@ -451,13 +449,10 @@ export class ProfileStateManager {
     _source: string = 'user',
   ): void {
     this.update(() => {
-      const found = this.patchSelectedCourse(courseId, sc => ({
+      this.patchSelectedCourse(courseId, sc => ({
         ...sc,
         customColor: color,
       }));
-      if (found) {
-        this.updateActiveScheduleWithCurrentCourses();
-      }
     });
   }
 
@@ -529,9 +524,6 @@ export class ProfileStateManager {
 
       this.undoRedoManager.clear();
 
-      const loadedCourses = [...schedule.selectedCourses];
-      this.state.selectedCourses = this.resolveCourseReferences(loadedCourses);
-
       this.signalActivation(source);
       return true;
     });
@@ -546,20 +538,22 @@ export class ProfileStateManager {
       const index = this.state.schedules.findIndex(s => s.id === scheduleId);
       if (index < 0) return false;
 
-      const updated = { ...this.state.schedules[index], ...updates };
+      const updated = {
+        ...this.state.schedules[index],
+        ...updates,
+        ...(updates.selectedCourses && {
+          selectedCourses: this.resolveCourseReferences(
+            updates.selectedCourses,
+          ),
+        }),
+      };
       this.state.schedules = this.state.schedules.map(s =>
         s.id === scheduleId ? updated : s,
       );
 
       if (scheduleId === this.state.activeScheduleId) {
-        // The live selection mirrors the active schedule, so a course-list
-        // change has to reach it too. Doing it here, rather than through
-        // setActiveSchedule, keeps the undo history.
-        if (updates.selectedCourses) {
-          this.state.selectedCourses = this.resolveCourseReferences([
-            ...updates.selectedCourses,
-          ]);
-        }
+        // Consumers of the active schedule refresh on this, for a course-list
+        // change as well as a rename.
         this.signalActivation(source);
       }
       return true;
@@ -588,7 +582,6 @@ export class ProfileStateManager {
   private activateFirstSchedule(source: string): void {
     const next = this.state.schedules[0];
     this.state.activeScheduleId = next.id;
-    this.state.selectedCourses = next.selectedCourses;
     this.signalActivation(source);
   }
 
@@ -734,9 +727,6 @@ export class ProfileStateManager {
       ...this.state.preferences,
       bookmarkedCourseIds: snapshot.bookmarks,
     };
-    this.state.selectedCourses =
-      this.state.schedules.find(s => s.id === snapshot.activeScheduleId)
-        ?.selectedCourses ?? [];
   }
 
   /**
@@ -944,19 +934,6 @@ export class ProfileStateManager {
       )
         ? savedId
         : (this.state.schedules[0]?.id ?? null);
-
-      // Selected courses come from the active schedule only (no fallback)
-      let loadedCourses: SelectedCourse[] = [];
-      if (this.state.activeScheduleId) {
-        const activeSchedule = this.state.schedules.find(
-          s => s.id === this.state.activeScheduleId,
-        );
-        if (activeSchedule) {
-          loadedCourses = activeSchedule.selectedCourses;
-        }
-      }
-
-      this.state.selectedCourses = loadedCourses;
 
       if (this.state.schedules.length === 0) {
         logger.log('No schedules found, creating default schedule');
@@ -1185,16 +1162,6 @@ export class ProfileStateManager {
     }
   }
 
-  private updateActiveScheduleWithCurrentCourses(): void {
-    const activeId = this.state.activeScheduleId;
-    if (!activeId) return;
-    if (!this.state.schedules.some(s => s.id === activeId)) return;
-    const currentCourses = [...this.state.selectedCourses];
-    this.state.schedules = this.state.schedules.map(s =>
-      s.id === activeId ? { ...s, selectedCourses: currentCourses } : s,
-    );
-  }
-
   private generateScheduleId(): string {
     return `schedule_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   }
@@ -1227,7 +1194,6 @@ export class ProfileStateManager {
       this.savedActiveId = undefined;
       this.undoRedoManager.clear();
       this.state.schedules = [];
-      this.state.selectedCourses = [];
       this.state.activeScheduleId = null;
       this.state.preferences = { theme: 'wpi-dark', bookmarkedCourseIds: [] };
 
@@ -1299,7 +1265,6 @@ export class ProfileStateManager {
     this.savedSchedules.set(id, resolved);
 
     if (id === this.state.activeScheduleId) {
-      this.state.selectedCourses = resolved.selectedCourses;
       this.signalActivation('remote');
     }
   }
