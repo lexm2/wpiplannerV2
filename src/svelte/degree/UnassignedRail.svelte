@@ -8,33 +8,18 @@
   import {
     groupRail,
     type RailGroup,
-    type RailGroupId,
   } from '../../services/degree/sheet/railGroups';
   import AssignMenu from './AssignMenu.svelte';
-  import {
-    courseDrag,
-    draggableCourse,
-    RAIL_TARGET,
-    SLOT_MS,
-  } from './courseDrag.svelte';
+  import { courseDrag, draggableCourse, SLOT_MS } from './courseDrag.svelte';
   import { slideFade } from '../transitions';
   import { placesBySheet } from '../phoneLayout.svelte';
 
-  /**
-   * Nothing grows or shrinks in place. Dragging a tile out closes its slot
-   * (courseDrag collapses the placeholder it left behind), and dragging one in
-   * opens a slot ahead of it here, so on release the tile simply appears in a
-   * gap that already fits it. That is also why the tiles carry no transition
-   * of their own - a slide/fade would fire again after a drop had already
-   * moved the tile away.
-   */
-  const railGroups = $derived(groupRail(degreeState.fill?.rail ?? []));
   const count = $derived(degreeState.actionable.length);
   const total = $derived(degreeState.fill?.rail.length ?? 0);
 
   /** Highlighted while a placed course is dragged back here. */
   const dragOver = $derived(
-    courseDrag.entryKey !== null && courseDrag.target === RAIL_TARGET,
+    courseDrag.entryKey !== null && courseDrag.target === RAIL,
   );
 
   let railEl = $state<HTMLElement | null>(null);
@@ -54,8 +39,7 @@
   } | null>(() => {
     const key = courseDrag.entryKey;
     const sheet = degreeState.activeSheet;
-    if (key === null || courseDrag.target !== RAIL_TARGET || !sheet)
-      return null;
+    if (key === null || courseDrag.target !== RAIL || !sheet) return null;
     const entry = degreeState.entryByKey.get(key);
     const from = degreeSheetService.slotOf(key);
     if (!entry || from === null) return null;
@@ -68,16 +52,20 @@
     return null;
   });
 
-  const ORDER: RailGroupId[] = ['schedule', 'no_slot', 'pinned', 'not_counted'];
-
-  /** The groups, plus an empty one for the course being dragged in when it starts a group. */
-  const groups = $derived.by<RailGroup[]>(() => {
-    if (!incoming || railGroups.some(g => g.id === incoming.group.id))
-      return railGroups;
-    return [...railGroups, { ...incoming.group, items: [] }].sort(
-      (a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id),
-    );
-  });
+  /**
+   * Nothing grows or shrinks in place. Dragging a tile out closes its slot
+   * (courseDrag collapses the placeholder it left behind), and dragging one in
+   * opens a slot ahead of it here, so on release the tile simply appears in a
+   * gap that already fits it. That is also why the tiles carry no transition
+   * of their own - a slide/fade would fire again after a drop had already
+   * moved the tile away.
+   *
+   * The groups, plus an empty one for the course being dragged in when it
+   * starts a group.
+   */
+  const groups = $derived(
+    groupRail(degreeState.fill?.rail ?? [], incoming?.group.id),
+  );
 
   /** A rail tile's height, not the dragged one's: the tile is narrower here. */
   const slotHeight = $derived.by(() => {

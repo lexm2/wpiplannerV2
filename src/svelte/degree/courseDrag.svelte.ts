@@ -1,4 +1,5 @@
 import { degreeSheetService } from '../../services/degree/degreeSheetService';
+import { RAIL } from '../../services/degree/sheet/fillSheet';
 import {
   startDragAutoScroll,
   stopDragAutoScroll,
@@ -22,9 +23,6 @@ import { dur } from '../transitions';
  * Mouse and pen only - on touch a press stays available for scrolling, so the
  * Assign menu is the placement path there.
  */
-
-/** Drop target for the To place rail; anything else is a slot key. */
-export const RAIL_TARGET = 'rail';
 
 /** How long a slot takes to close behind the tile, or open ahead of it. */
 export const SLOT_MS = 160;
@@ -154,7 +152,7 @@ export function draggableCourse(node: HTMLElement, params: CourseDragParams) {
 
   /** The list's own name for the slot the tile is sitting in right now. */
   function originTarget(): string {
-    return current.from ?? RAIL_TARGET;
+    return current.from ?? RAIL;
   }
 
   /**
@@ -254,14 +252,14 @@ export function draggableCourse(node: HTMLElement, params: CourseDragParams) {
     courseDrag.target = null;
 
     const { entryKey, from } = current;
-    if (target && target !== RAIL_TARGET && target !== from) {
+    if (target && target !== RAIL && target !== from) {
       degreeSheetService.move(entryKey, from, target);
       finish(); // the tile re-renders into its new slot
-    } else if (target === RAIL_TARGET && from) {
+    } else if (target === RAIL && from) {
       // The rail is already holding a slot open at this entry's place in the
       // list; `settling` is what stops that slot from collapsing under it.
       courseDrag.settling = true;
-      degreeSheetService.move(entryKey, from, RAIL_TARGET);
+      degreeSheetService.move(entryKey, from, RAIL);
       finish();
     } else {
       returnHome();
@@ -341,11 +339,14 @@ export function draggableCourse(node: HTMLElement, params: CourseDragParams) {
   };
 }
 
-/** The slot or rail under a point; the dragged tile is pointer-events:none. */
+/**
+ * A slot key, or RAIL for the To place rail, under a point; the dragged tile
+ * is pointer-events:none.
+ */
 function targetAt(x: number, y: number): string | null {
   const el = document.elementFromPoint(x, y);
   if (!(el instanceof Element)) return null;
   const row = el.closest<HTMLElement>('[data-slot-key]');
   if (row) return row.dataset.slotKey ?? null;
-  return el.closest('.degree-rail') ? RAIL_TARGET : null;
+  return el.closest('.degree-rail') ? RAIL : null;
 }

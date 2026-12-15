@@ -43,8 +43,14 @@ function groupOf({ entry, reason }: RailItem): RailGroupId {
   return 'not_counted';
 }
 
-/** The non-empty groups, in rail order; entries keep their fill order within a group. */
-export function groupRail(rail: readonly RailItem[]): RailGroup[] {
+/**
+ * The non-empty groups, plus `keep` even when empty, in rail order; entries
+ * keep their fill order within a group.
+ */
+export function groupRail(
+  rail: readonly RailItem[],
+  keep?: RailGroupId,
+): RailGroup[] {
   const byId = new Map<RailGroupId, RailItem[]>();
   for (const item of rail) {
     const id = groupOf(item);
@@ -54,6 +60,6 @@ export function groupRail(rail: readonly RailItem[]): RailGroup[] {
   }
   return GROUPS.flatMap(group => {
     const items = byId.get(group.id);
-    return items ? [{ ...group, items }] : [];
+    return items || group.id === keep ? [{ ...group, items: items ?? [] }] : [];
   });
 }

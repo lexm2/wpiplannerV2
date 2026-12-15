@@ -36,6 +36,25 @@ describe('groupRail', () => {
     expect(groups.map(g => g.id)).toEqual(['schedule']);
   });
 
+  it('keeps a named group even when it has no items, in its usual place', () => {
+    expect(groupRail([], 'pinned').map(g => [g.id, g.items])).toEqual([
+      ['pinned', []],
+    ]);
+    const groups = groupRail(
+      [
+        item('wd:a', 'completed', 'not_counted'),
+        item('sc:b', 'schedule', 'schedule'),
+      ],
+      'pinned',
+    );
+    expect(groups.map(g => g.id)).toEqual([
+      'schedule',
+      'pinned',
+      'not_counted',
+    ]);
+    expect(groups[1].items).toEqual([]);
+  });
+
   it('is empty for an empty rail', () => {
     expect(groupRail([])).toEqual([]);
   });
