@@ -10,7 +10,6 @@ import type {
 } from '../../../types/degree';
 import { AcademicTerm, type SelectedCourse } from '../../../types/schedule';
 import { COMPONENT_KINDS, type Course } from '../../../types/types';
-import { classifyCategory } from '../academicProgressParser';
 import { academicYearForPeriod, candidateCodes } from '../catalogLookup';
 
 type SheetEntrySource = 'completed' | 'transfer' | 'in_progress' | 'schedule';
@@ -30,9 +29,10 @@ export interface SheetEntry {
   termLabel: string | null;
   /** Catalog academic year (the fall year) to resolve the course in the catalog. */
   year: number | null;
-  /** Workday requirements the course counts for; empty for schedule entries. */
-  requirementNames: string[];
-  /** Categories of `requirementNames`, de-duplicated. */
+  /**
+   * Workday's categories for the requirements the course counts for,
+   * de-duplicated; empty for schedule entries.
+   */
   categories: RequirementCategory[];
 }
 
@@ -56,8 +56,18 @@ function transcriptTermLabel(period: AppliedCourse['period']): string | null {
   return period.term ? `${period.term} ${yy}` : `${period.season} ${yy}`;
 }
 
-function transcriptEntry(course: AppliedCourse): SheetEntry {
-  const categories = [...new Set(course.satisfies.map(classifyCategory))];
+function transcriptEntry(
+  course: AppliedCourse,
+  categoryOf: ReadonlyMap<string, RequirementCategory>,
+): SheetEntry {
+  const categories = [
+    ...new Set(
+      course.satisfies.flatMap(name => {
+        const c = categoryOf.get(name);
+        return c ? [c] : [];
+      }),
+    ),
+  ];
   return {
     key: `wd:${course.code}|${course.period?.raw ?? 'transfer'}`,
     source: course.isTransfer
@@ -72,7 +82,6 @@ function transcriptEntry(course: AppliedCourse): SheetEntry {
     grade: course.grade,
     termLabel: course.isTransfer ? null : transcriptTermLabel(course.period),
     year: academicYearForPeriod(course.period),
-    requirementNames: [...course.satisfies],
     categories,
   };
 }
@@ -126,7 +135,6 @@ function scheduleEntry(
     grade: null,
     termLabel: scheduleTermLabel(sc, year),
     year: course.academicYear ?? scheduleYear,
-    requirementNames: [],
     categories: [],
   };
 }
@@ -178,8 +186,11 @@ export function buildSheetEntries(
   selectedCourses: SelectedCourse[],
   scheduleYear: number | null,
 ): SheetEntry[] {
+  const categoryOf = new Map(
+    (record?.requirements ?? []).map(r => [r.rawName, r.category]),
+  );
   const entries = [
-    ...(record?.courses ?? []).map(transcriptEntry),
+    ...(record?.courses ?? []).map(c => transcriptEntry(c, categoryOf)),
     ...countedScheduleCourses(record, selectedCourses).map(sc =>
       scheduleEntry(sc, scheduleYear),
     ),

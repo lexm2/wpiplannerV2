@@ -1,8 +1,27 @@
 import type { TransactionalStorageManager } from '../../core/storage/TransactionalStorageManager';
-import type { StudentRecord } from '../../types/degree';
+import { DEGREE_SCHEMA_VERSION, type StudentRecord } from '../../types/degree';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { degreeSheetService } from './degreeSheetService';
 import { logger } from '../../utils/logger';
+
+/**
+ * Lightweight structural guard for a persisted record. The stored blob is our
+ * own output, so a shape + version check is enough to reject stale or
+ * incompatible data on load.
+ */
+export function isValidStudentRecord(data: unknown): data is StudentRecord {
+  if (!data || typeof data !== 'object') return false;
+  const r = data as Record<string, unknown>;
+  return (
+    r.schemaVersion === DEGREE_SCHEMA_VERSION &&
+    typeof r.major === 'string' &&
+    typeof r.degree === 'string' &&
+    Array.isArray(r.requirements) &&
+    Array.isArray(r.courses) &&
+    typeof r.credits === 'object' &&
+    r.credits !== null
+  );
+}
 
 /**
  * Orchestrates importing, persisting, and loading the Workday "View My Academic
@@ -47,21 +66,16 @@ export class DegreeImportService {
   }
 
   /** Rehydrate a previously-imported record at startup; validates the schema. */
-  async load(): Promise<void> {
+  load(): void {
     const result = this.storage.loadDegreeRecord();
     if (!result.valid || !result.data) return;
-    try {
-      const { isValidStudentRecord } = await import('./academicProgressParser');
-      if (isValidStudentRecord(result.data)) {
-        degreeState.record = result.data;
-        degreeState.status = 'ready';
-      } else {
-        // Stale/incompatible schema - drop it rather than crash.
-        logger.warn('Discarding incompatible stored degree record');
-        this.storage.saveDegreeRecord(null);
-      }
-    } catch (error) {
-      logger.warn('Failed to validate stored degree record:', error);
+    if (isValidStudentRecord(result.data)) {
+      degreeState.record = result.data;
+      degreeState.status = 'ready';
+    } else {
+      // Stale/incompatible schema - drop it rather than crash.
+      logger.warn('Discarding incompatible stored degree record');
+      this.storage.saveDegreeRecord(null);
     }
   }
 

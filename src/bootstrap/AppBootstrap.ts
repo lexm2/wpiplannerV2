@@ -180,7 +180,7 @@ export class AppBootstrap {
     await Promise.all([rmpLoad, termBoundsLoad]);
     await AppBootstrap.loadCatalog(services);
     await timestampLoad;
-    await AppBootstrap.loadDegree(services);
+    AppBootstrap.loadDegree(services);
   }
 
   /** Only the fetch is blamed on the network; see CatalogLoadError. */
@@ -196,9 +196,9 @@ export class AppBootstrap {
 
   // Both rehydrate from saved data and need the catalog, so a catalog failure
   // skips them until a retry.
-  private static async loadDegree(services: ServiceContainer): Promise<void> {
+  private static loadDegree(services: ServiceContainer): void {
     // Rehydrate a previously-imported degree record (no-op if none/invalid).
-    await services.degreeImportService.load();
+    services.degreeImportService.load();
     // ...and the sheet choice / course placements layered over it.
     degreeSheetService.load();
     // The undo baseline is taken before the placements load; take it again so
@@ -276,7 +276,7 @@ export class AppBootstrap {
   private static async retryCatalog(services: ServiceContainer): Promise<void> {
     await AppBootstrap.loadCatalog(services);
     await loadServerTimestamp();
-    await AppBootstrap.loadDegree(services);
+    AppBootstrap.loadDegree(services);
     await AppBootstrap.startFirstVisitTutorial(services);
   }
 

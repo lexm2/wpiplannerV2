@@ -1,10 +1,17 @@
 /** Shared builders for the tracking-sheet tests; the sheets are the real committed JSON. */
-import type { AppliedCourse, StudentRecord } from '../../src/types/degree';
+import type {
+  AppliedCourse,
+  Requirement,
+  StudentRecord,
+} from '../../src/types/degree';
 import type { SelectedCourse } from '../../src/types/schedule';
 import type { TrackingSheet } from '../../src/types/trackingSheet';
 import { AcademicTerm } from '../../src/types/schedule';
 import type { Course, Section } from '../../src/types/types';
-import { parseAcademicPeriod } from '../../src/services/degree/academicProgressParser';
+import {
+  classifyCategory,
+  parseAcademicPeriod,
+} from '../../src/services/degree/academicProgressParser';
 import cs2029 from '../../public/tracking-sheets/computer-science-2029.json';
 import business2029 from '../../public/tracking-sheets/business-general-business-2029.json';
 
@@ -58,6 +65,22 @@ export function wd(
   };
 }
 
+/** One requirement per distinct name the courses satisfy, in first-seen order. */
+function requirementsFor(courses: AppliedCourse[]): Requirement[] {
+  const names = [...new Set(courses.flatMap(c => c.satisfies))];
+  return names.map(rawName => ({
+    rawName,
+    category: classifyCategory(rawName),
+    scope: 'WPI',
+    name: rawName,
+    status: 'not_satisfied',
+    creditsRequired: null,
+    creditsRemaining: null,
+    coursesRemaining: null,
+    appliedCourses: courses.filter(c => c.satisfies.includes(rawName)),
+  }));
+}
+
 export function record(
   courses: AppliedCourse[],
   extra: Partial<StudentRecord> = {},
@@ -68,7 +91,7 @@ export function record(
     degree: 'BS',
     startYear: 2025,
     importedAt: '2026-01-01T00:00:00.000Z',
-    requirements: [],
+    requirements: requirementsFor(courses),
     courses,
     credits: { earned: 0, inProgress: 0, transfer: 0, required: null },
     ...extra,

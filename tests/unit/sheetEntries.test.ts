@@ -19,7 +19,6 @@ describe('buildSheetEntries: transcript', () => {
       credits: 3,
       termLabel: "A '25",
       year: 2025,
-      requirementNames: [REQ.cs],
       categories: ['major_specific'],
     });
   });
@@ -118,7 +117,6 @@ describe('buildSheetEntries: schedule', () => {
       source: 'schedule',
       code: 'CS 2102',
       categories: [],
-      requirementNames: [],
       termLabel: "C '27",
     });
   });
