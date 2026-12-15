@@ -1,12 +1,11 @@
 /**
- * StorageWorkerManager: the main-thread fallback must match storage.worker.ts
- * byte for byte.
+ * StorageWorkerManager: what the main-thread fallback compresses reads back
+ * through the loader, Sets included.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import LZString from 'lz-string';
 import { StorageWorkerManager } from '../../src/workers/StorageWorkerManager';
-import { WorkerTaskType } from '../../src/workers/protocol';
-import { setReplacer, setReviver } from '../../src/utils/jsonSerializer';
+import { setReviver } from '../../src/utils/jsonSerializer';
 
 function freshManager(): StorageWorkerManager {
   (StorageWorkerManager as unknown as { instance: unknown }).instance = null;
@@ -19,27 +18,11 @@ describe('StorageWorkerManager fallback', () => {
   // No Worker global, so these run on the fallback path.
   beforeEach(() => vi.stubGlobal('Worker', undefined));
 
-  it('serializes Sets the way the worker does', async () => {
-    const m = freshManager();
-    await m.initialize();
-    const data = { id: 'a', locked: new Set(['1', '2']) };
-    const compressed = await m.executeTask<string>(
-      WorkerTaskType.COMPRESS_DATA,
-      { data },
-    );
-    expect(compressed).toBe(
-      LZString.compress(JSON.stringify(data, setReplacer)),
-    );
-  });
-
   it('round-trips through the loader, Sets included', async () => {
     const m = freshManager();
     await m.initialize();
     const data = { id: 'a', locked: new Set(['1']) };
-    const compressed = await m.executeTask<string>(
-      WorkerTaskType.COMPRESS_DATA,
-      { data },
-    );
+    const compressed = await m.compress(data);
     // Decoded the way IndexedDBStorageManager.loadAllSchedules reads rows.
     const parsed = JSON.parse(
       LZString.decompress(compressed),

@@ -14,7 +14,6 @@ import {
 } from './storageValidation';
 import LZString from 'lz-string';
 import { StorageWorkerManager } from '../../workers/StorageWorkerManager';
-import { WorkerTaskType } from '../../workers/protocol';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errorMessage';
 
@@ -192,10 +191,8 @@ export class IndexedDBStorageManager {
         timestamp: Date.now(),
       };
 
-      const workerPool = StorageWorkerManager.getInstance();
-      const compressed = await workerPool.executeTask<string>(
-        WorkerTaskType.COMPRESS_DATA,
-        { data: scheduleWithTimestamp },
+      const compressed = await StorageWorkerManager.getInstance().compress(
+        scheduleWithTimestamp,
       );
 
       return new Promise(resolve => {
