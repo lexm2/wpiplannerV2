@@ -6,6 +6,7 @@ const AVOID_CONFLICTS = {
   avoidConflicts: true,
   blockedSlots: [],
   semesterSpansQuarters: true,
+  avoidCalendarEvents: false,
 };
 
 // A fuller schedule for the filtering tutorial to work on: B term has only two
