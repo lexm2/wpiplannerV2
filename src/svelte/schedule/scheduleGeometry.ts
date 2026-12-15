@@ -295,7 +295,8 @@ export function buildTermBlocks(
   const eventBlocks: GridBlock[] = [];
 
   // Solid section blocks, tracked per-day for conflict detection.
-  type Solid = { crn: number; startMin: number; endMin: number; label: string };
+  type Span = { startMin: number; endMin: number; label: string };
+  type Solid = Span & { crn: number };
   const solidByDay = new Map<number, Solid[]>();
 
   for (const sc of termCourses) {
@@ -336,7 +337,7 @@ export function buildTermBlocks(
   }
 
   // Gray calendar-event blocks (packed side-by-side with classes).
-  const eventsByDay = new Map<number, Solid[]>();
+  const eventsByDay = new Map<number, Span[]>();
   for (const ev of visibleTermEvents(events, term)) {
     const startMin = ev.startTime.hours * 60 + ev.startTime.minutes;
     const endMin = ev.endTime.hours * 60 + ev.endTime.minutes;
@@ -364,7 +365,7 @@ export function buildTermBlocks(
       eventBlocks.push(block);
       pack.push({ dayIndex, startMin, endMin, block });
       const arr = eventsByDay.get(dayIndex) ?? [];
-      arr.push({ crn: -1, startMin, endMin, label: title });
+      arr.push({ startMin, endMin, label: title });
       eventsByDay.set(dayIndex, arr);
     });
   }
@@ -378,41 +379,30 @@ export function buildTermBlocks(
       string,
       { start: number; end: number; labels: Set<string> }
     >();
+    const addOverlap = (a: Span, b: Span): void => {
+      const start = Math.max(a.startMin, b.startMin);
+      const end = Math.min(a.endMin, b.endMin);
+      if (start >= end) return; // the clash is at another time or day
+      hasConflict = true;
+      const key = `${start}-${end}`;
+      let region = regions.get(key);
+      if (!region) {
+        region = { start, end, labels: new Set() };
+        regions.set(key, region);
+      }
+      region.labels.add(a.label);
+      region.labels.add(b.label);
+    };
     for (let i = 0; i < daySolids.length; i++) {
       for (let j = i + 1; j < daySolids.length; j++) {
         const a = daySolids[i];
         const b = daySolids[j];
-        if (!conflictMap.get(a.crn)?.has(b.crn)) continue;
-        const start = Math.max(a.startMin, b.startMin);
-        const end = Math.min(a.endMin, b.endMin);
-        if (start >= end) continue; // the clash is at another time or day
-        hasConflict = true;
-        const key = `${start}-${end}`;
-        let region = regions.get(key);
-        if (!region) {
-          region = { start, end, labels: new Set() };
-          regions.set(key, region);
-        }
-        region.labels.add(a.label);
-        region.labels.add(b.label);
+        if (conflictMap.get(a.crn)?.has(b.crn)) addOverlap(a, b);
       }
     }
     // A class over a calendar event clashes with it too.
     for (const a of daySolids) {
-      for (const ev of eventsByDay.get(dayIndex) ?? []) {
-        const start = Math.max(a.startMin, ev.startMin);
-        const end = Math.min(a.endMin, ev.endMin);
-        if (start >= end) continue;
-        hasConflict = true;
-        const key = `${start}-${end}`;
-        let region = regions.get(key);
-        if (!region) {
-          region = { start, end, labels: new Set() };
-          regions.set(key, region);
-        }
-        region.labels.add(a.label);
-        region.labels.add(ev.label);
-      }
+      for (const ev of eventsByDay.get(dayIndex) ?? []) addOverlap(a, ev);
     }
     for (const [key, region] of regions) {
       // Conflict overlays span the full day column (over both side-by-side
