@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   ConflictFilter,
-  setCalendarSlotSource,
+  setActiveScheduleSource,
 } from '../../src/core/filtering/filters/ConflictFilter';
 import {
   DayOfWeek,
@@ -70,10 +70,13 @@ const numbers = (sections: FilterableSection[]): string[] =>
   sections.map(fs => fs.section.number);
 
 describe('ConflictFilter avoidCalendarEvents', () => {
-  afterEach(() => setCalendarSlotSource(null));
+  afterEach(() => setActiveScheduleSource(null));
 
   it('hides sections that clash with the calendar events', () => {
-    setCalendarSlotSource(() => [eventSlot(9, 10)]);
+    setActiveScheduleSource({
+      calendarSlots: () => [eventSlot(9, 10)],
+      selectedCourses: () => [],
+    });
     const result = new ConflictFilter().apply([unit(nine), unit(noon)], {
       avoidConflicts: false,
       blockedSlots: [],
@@ -84,7 +87,10 @@ describe('ConflictFilter avoidCalendarEvents', () => {
 
   it('reads the source on every run, so a changed event applies at once', () => {
     let slots: WeeklyTimeSlot[] = [eventSlot(9, 10)];
-    setCalendarSlotSource(() => slots);
+    setActiveScheduleSource({
+      calendarSlots: () => slots,
+      selectedCourses: () => [],
+    });
     const filter = new ConflictFilter();
     const criteria = {
       avoidConflicts: false,
@@ -101,7 +107,10 @@ describe('ConflictFilter avoidCalendarEvents', () => {
   });
 
   it('ignores the calendar without the flag', () => {
-    setCalendarSlotSource(() => [eventSlot(9, 10)]);
+    setActiveScheduleSource({
+      calendarSlots: () => [eventSlot(9, 10)],
+      selectedCourses: () => [],
+    });
     const result = new ConflictFilter().apply([unit(nine), unit(noon)], {
       avoidConflicts: true,
       blockedSlots: [],
@@ -119,7 +128,10 @@ describe('ConflictFilter avoidCalendarEvents', () => {
   });
 
   it('still honours its own blockedSlots next to the calendar', () => {
-    setCalendarSlotSource(() => [eventSlot(9, 10)]);
+    setActiveScheduleSource({
+      calendarSlots: () => [eventSlot(9, 10)],
+      selectedCourses: () => [],
+    });
     const result = new ConflictFilter().apply([unit(nine), unit(noon)], {
       avoidConflicts: true,
       blockedSlots: [eventSlot(12, 13)],

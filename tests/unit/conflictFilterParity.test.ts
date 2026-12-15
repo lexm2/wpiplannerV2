@@ -4,8 +4,11 @@
  * Random catalogs cover all terms, both semesterSpansQuarters modes,
  * weekends, odd minutes and user-blocked slots whose ids look like CRNs.
  */
-import { describe, it, expect } from 'vitest';
-import { ConflictFilter } from '../../src/core/filtering/filters/ConflictFilter';
+import { afterEach, describe, it, expect } from 'vitest';
+import {
+  ConflictFilter,
+  setActiveScheduleSource,
+} from '../../src/core/filtering/filters/ConflictFilter';
 import {
   DayOfWeek,
   PeriodType,
@@ -44,10 +47,11 @@ function covered(term: string, spans: boolean): string[] {
 function referenceApply(
   sections: FilterableSection[],
   criteria: ConflictCriteria,
+  selectedCourses: SelectedCourse[],
 ): FilterableSection[] {
   if (!criteria.avoidConflicts) return sections;
   const blocked: WeeklyTimeSlot[] = [...(criteria.blockedSlots ?? [])];
-  for (const sc of criteria.selectedCourses ?? []) {
+  for (const sc of selectedCourses) {
     for (const s of getSelectedSections(sc)) {
       blocked.push(...sectionToWeeklySlots(s));
     }
@@ -55,7 +59,7 @@ function referenceApply(
   if (blocked.length === 0) return sections;
   const spans = criteria.semesterSpansQuarters ?? true;
   const own = new Map<string, Set<string>>();
-  for (const sc of criteria.selectedCourses ?? []) {
+  for (const sc of selectedCourses) {
     own.set(
       sc.course.id,
       new Set(getSelectedSections(sc).map(s => String(s.crn))),
@@ -142,6 +146,7 @@ function randomSection(r: () => number, crn: number): Section {
 function scenario(seed: number): {
   units: FilterableSection[];
   criteria: ConflictCriteria;
+  selectedCourses: SelectedCourse[];
 } {
   const r = rng(seed);
   let crn = 100;
@@ -196,22 +201,28 @@ function scenario(seed: number): {
   const spans = r() < 0.33 ? undefined : r() < 0.5;
   return {
     units,
+    selectedCourses,
     criteria: {
       avoidConflicts: true,
       blockedSlots,
-      selectedCourses,
       ...(spans === undefined ? {} : { semesterSpansQuarters: spans }),
     },
   };
 }
 
 describe('ConflictFilter.apply parity with the reference', () => {
+  afterEach(() => setActiveScheduleSource(null));
+
   it('keeps exactly the same sections across random catalogs', () => {
     const filter = new ConflictFilter();
     let hidden = 0;
     for (let seed = 1; seed <= 400; seed++) {
-      const { units, criteria } = scenario(seed);
-      const expected = referenceApply(units, criteria);
+      const { units, criteria, selectedCourses } = scenario(seed);
+      setActiveScheduleSource({
+        calendarSlots: () => [],
+        selectedCourses: () => selectedCourses,
+      });
+      const expected = referenceApply(units, criteria, selectedCourses);
       expect(filter.apply(units, criteria), `seed ${seed}`).toEqual(expected);
       hidden += units.length - expected.length;
     }

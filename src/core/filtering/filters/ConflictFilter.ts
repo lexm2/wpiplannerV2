@@ -1,4 +1,8 @@
-import { AcademicTerm, WeeklyTimeSlot } from '../../../types/schedule';
+import {
+  AcademicTerm,
+  type SelectedCourse,
+  type WeeklyTimeSlot,
+} from '../../../types/schedule';
 import {
   ConflictCriteriaSchema,
   type ConflictCriteria,
@@ -20,18 +24,23 @@ interface PreparedSlot {
   end: number;
 }
 
-/** Where the filter reads the active schedule's calendar-event slots from. */
-export type CalendarSlotSource = () => WeeklyTimeSlot[];
+/** What the filter reads from the active schedule each time it runs. */
+export interface ActiveScheduleSource {
+  calendarSlots(): WeeklyTimeSlot[];
+  selectedCourses(): readonly SelectedCourse[];
+}
 
-let calendarSlotSource: CalendarSlotSource | null = null;
+let activeSchedule: ActiveScheduleSource | null = null;
 
 /**
- * Injects the live calendar-event slots for criteria with `avoidCalendarEvents`.
- * Left unset on the server, where there is no calendar: the flag then adds
- * nothing.
+ * Injects the active schedule, which the filter reads live so that nothing
+ * about it is copied into the criteria and goes stale. Left unset on the
+ * server, where only `blockedSlots` apply.
  */
-export function setCalendarSlotSource(source: CalendarSlotSource | null): void {
-  calendarSlotSource = source;
+export function setActiveScheduleSource(
+  source: ActiveScheduleSource | null,
+): void {
+  activeSchedule = source;
 }
 
 export class ConflictFilter implements SectionBasedFilter {
@@ -61,7 +70,7 @@ export class ConflictFilter implements SectionBasedFilter {
     // Selected section CRNs per course: a course is never hidden for clashing
     // with its own picks, since another of its sections would replace them.
     const ownCrnsByCourse = new Map<string, Set<string>>();
-    for (const sc of criteria.selectedCourses ?? []) {
+    for (const sc of activeSchedule?.selectedCourses() ?? []) {
       ownCrnsByCourse.set(
         sc.course.id,
         new Set(getSelectedSections(sc).map(s => String(s.crn))),
@@ -136,33 +145,22 @@ export class ConflictFilter implements SectionBasedFilter {
         slots.push(...criteria.blockedSlots);
       }
 
-      for (const sc of criteria.selectedCourses ?? []) {
+      for (const sc of activeSchedule?.selectedCourses() ?? []) {
         for (const section of getSelectedSections(sc)) {
           slots.push(...sectionToWeeklySlots(section));
         }
       }
     }
 
-    if (criteria.avoidCalendarEvents && calendarSlotSource) {
-      slots.push(...calendarSlotSource());
+    if (criteria.avoidCalendarEvents) {
+      slots.push(...(activeSchedule?.calendarSlots() ?? []));
     }
 
     return slots;
   }
 
   getDisplayValue(criteria: ConflictCriteria): string {
-    // The calendar slots are not counted: they change without this being
-    // rebuilt, and the display value is stored.
-    if (criteria.avoidConflicts) {
-      const blockedSlots = this.getBlockedSlots({
-        ...criteria,
-        avoidCalendarEvents: false,
-      });
-      if (blockedSlots.length > 0) {
-        return `Avoiding conflicts (${blockedSlots.length} blocked slots)`;
-      }
-      return 'Avoiding conflicts';
-    }
+    if (criteria.avoidConflicts) return 'Avoiding conflicts';
     if (criteria.avoidCalendarEvents) return 'Avoiding calendar events';
     return 'Conflicts allowed';
   }

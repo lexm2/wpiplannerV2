@@ -1,5 +1,4 @@
 import type { FilterService } from './FilterService';
-import type { CourseSelectionService } from '../selection/CourseSelectionService';
 import type {
   AvailabilityFilterCriteria,
   ConflictCriteria,
@@ -51,62 +50,30 @@ export function writeAvailability(
   }
 }
 
-export function setAvoidConflicts(
-  filterService: FilterService,
-  courseSelectionService: CourseSelectionService,
-  checked: boolean,
-): void {
-  const conflict =
-    filterService.getCriteria<ConflictCriteria>('periodConflict');
-  const blockedSlots = conflict?.blockedSlots ?? [];
-  const semesterSpansQuarters = conflict?.semesterSpansQuarters ?? true;
-  const avoidCalendarEvents = conflict?.avoidCalendarEvents ?? false;
-  if (checked) {
-    filterService.addFilter('periodConflict', {
-      avoidConflicts: true,
-      selectedCourses: courseSelectionService.getSelectedCourses(),
-      blockedSlots,
-      semesterSpansQuarters,
-      avoidCalendarEvents,
-    });
-  } else if (blockedSlots.length > 0 || avoidCalendarEvents) {
-    filterService.addFilter('periodConflict', {
-      avoidConflicts: false,
-      blockedSlots,
-      semesterSpansQuarters,
-      avoidCalendarEvents,
-    });
-  } else {
-    filterService.removeFilter('periodConflict');
-  }
-}
-
 /**
- * Turns hiding sections that clash with calendar events on or off. Only the
- * flag is stored: ConflictFilter reads the events when it runs, so a copy of
- * their slots can never go stale.
+ * Turns hiding sections that clash with the selection, or with calendar
+ * events, on or off. Only the flags are stored: ConflictFilter reads the
+ * selection and the events when it runs, so a copy of them can never go stale.
  */
-export function setCalendarConflicts(
+export function setConflictFlags(
   filterService: FilterService,
-  courseSelectionService: CourseSelectionService,
-  checked: boolean,
+  patch: { avoidConflicts?: boolean; avoidCalendarEvents?: boolean },
 ): void {
   const conflict =
     filterService.getCriteria<ConflictCriteria>('periodConflict');
-  const avoidConflicts = conflict?.avoidConflicts ?? false;
-  const blockedSlots = conflict?.blockedSlots ?? [];
-  const semesterSpansQuarters = conflict?.semesterSpansQuarters ?? true;
-
-  if (checked || avoidConflicts || blockedSlots.length > 0) {
-    filterService.addFilter('periodConflict', {
-      avoidConflicts,
-      selectedCourses:
-        conflict?.selectedCourses ??
-        courseSelectionService.getSelectedCourses(),
-      blockedSlots,
-      semesterSpansQuarters,
-      avoidCalendarEvents: checked,
-    });
+  const criteria = {
+    avoidConflicts: patch.avoidConflicts ?? conflict?.avoidConflicts ?? false,
+    blockedSlots: conflict?.blockedSlots ?? [],
+    semesterSpansQuarters: conflict?.semesterSpansQuarters ?? true,
+    avoidCalendarEvents:
+      patch.avoidCalendarEvents ?? conflict?.avoidCalendarEvents ?? false,
+  };
+  if (
+    criteria.avoidConflicts ||
+    criteria.avoidCalendarEvents ||
+    criteria.blockedSlots.length > 0
+  ) {
+    filterService.addFilter('periodConflict', criteria);
   } else {
     filterService.removeFilter('periodConflict');
   }

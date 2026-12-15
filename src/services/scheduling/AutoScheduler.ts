@@ -28,8 +28,8 @@ interface CourseTypeInfo {
 
 /**
  * Filters the auto-scheduler ignores. Conflicts are checked against the
- * blocked masks instead (see getBlockedMasksByTerm), so the conflict filter's
- * stale snapshot is skipped.
+ * blocked masks instead (see getBlockedMasksByTerm), so the conflict filter is
+ * skipped.
  */
 export const NON_SECTION_FILTER_IDS = ['periodConflict', ...COURSE_FILTER_IDS];
 
@@ -83,10 +83,9 @@ export class AutoScheduler {
    * slots, plus the chosen sections of `fixedCourses` (courses locked in the
    * auto-schedule intro), which block whether or not the filter is on.
    *
-   * The filter's own `selectedCourses` is deliberately ignored: it is a
-   * snapshot from when "avoid conflicts" was switched on, and it holds the
-   * old sections of the very courses being rescheduled. The sections that
-   * stay put are exactly the fixed ones.
+   * The course list's selection is deliberately not used: it holds the old
+   * sections of the very courses being rescheduled. The sections that stay
+   * put are exactly the fixed ones.
    */
   getBlockedMasksByTerm(
     fixedCourses: SelectedCourse[] = [],

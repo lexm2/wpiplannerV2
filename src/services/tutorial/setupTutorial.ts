@@ -305,20 +305,7 @@ export function setupTutorial(services: ServiceContainer): TutorialSetup {
     }
     for (const [id, criteria] of wanted) {
       const current = active.find(f => f.id === id);
-      if (id === 'periodConflict') {
-        // It also holds the sections it blocks against, which follow the
-        // selection and so are not part of what a step says.
-        const { selectedCourses: _held, ...held } =
-          (current?.criteria as Record<string, unknown> | undefined) ?? {};
-        if (current && canonical(held) === canonical(criteria)) continue;
-        filters.addFilter(id, {
-          ...(criteria as object),
-          selectedCourses: services.courseSelectionService.getSelectedCourses(),
-        });
-      } else if (
-        !current ||
-        canonical(current.criteria) !== canonical(criteria)
-      ) {
+      if (!current || canonical(current.criteria) !== canonical(criteria)) {
         filters.addFilter(id, criteria);
       }
     }

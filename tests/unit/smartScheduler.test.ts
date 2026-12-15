@@ -2,7 +2,7 @@
  * SmartScheduler.findSchedules: term grouping and conflict checks across
  * semester (F/S) and quarter (A-D) sections.
  */
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { SmartScheduler } from '../../src/services/scheduling/SmartScheduler';
 import { ScheduleScorer } from '../../src/services/scheduling/ScheduleScorer';
 import {
@@ -21,7 +21,10 @@ import {
 import { AcademicTerm, type SelectedCourse } from '../../src/types/schedule';
 import type { ConflictCriteria } from '../../src/types/filters';
 import { FilterService } from '../../src/services/filtering/FilterService';
-import { ConflictFilter } from '../../src/core/filtering/filters/ConflictFilter';
+import {
+  ConflictFilter,
+  setActiveScheduleSource,
+} from '../../src/core/filtering/filters/ConflictFilter';
 import { sectionsOf } from '../../src/utils/courseUtils';
 import { getDisplayTerms } from '../../src/utils/typeGuards';
 import { AcademicYearFilter } from '../../src/core/filtering/filters/AcademicYearFilter';
@@ -293,17 +296,27 @@ describe('SmartScheduler.buildCandidateData locked courses', () => {
 });
 
 describe('SmartScheduler.buildCandidateData with "avoid conflicts" on', () => {
-  it("never blocks a course with its own current sections from the filter's snapshot", () => {
-    // The filter was switched on after a generation, so its snapshot holds
-    // MA1022's old AL01; the course was then unlocked to be rescheduled.
+  afterEach(() => setActiveScheduleSource(null));
+
+  /** Sets the selection the course list holds, which the scheduler must ignore. */
+  function courseListHolds(selection: SelectedCourse[]): void {
+    setActiveScheduleSource({
+      calendarSlots: () => [],
+      selectedCourses: () => selection,
+    });
+  }
+
+  it("never blocks a course with its own current sections from the course list's selection", () => {
+    // The course list holds MA1022's old AL01; the course was then unlocked to
+    // be rescheduled.
     const old = section(AcademicTerm.A, [M], '10:00', '10:50', 'AL01');
     const sameTime = section(AcademicTerm.A, [M], '10:00', '10:50', 'AL02');
     const ma1022 = course('MA1022', [old, sameTime]);
     const fs = filterServiceWith({
       avoidConflicts: true,
       blockedSlots: [],
-      selectedCourses: [picked(ma1022, old)],
     });
+    courseListHolds([picked(ma1022, old)]);
 
     expect(candidateNumbers(fs, [picked(ma1022, old)])).toEqual([
       ['AL01', 'AL02'],
@@ -322,20 +335,19 @@ describe('SmartScheduler.buildCandidateData with "avoid conflicts" on', () => {
     const fs = filterServiceWith({
       avoidConflicts: true,
       blockedSlots: [],
-      selectedCourses: [picked(cs2102, csOld)],
     });
+    courseListHolds([picked(cs2102, csOld)]);
 
     expect(
       candidateNumbers(fs, [picked(cs2102, csOld), picked(ma1022, null)]),
     ).toEqual([['AL01', 'AL02'], ['AL01']]);
   });
 
-  it('blocks with the current selection, not the one when the filter was enabled', () => {
-    // Enabled before anything was picked: the snapshot is empty.
+  it("blocks with the fixed courses, whatever the course list's selection holds", () => {
+    // Nothing is picked in the course list.
     const fs = filterServiceWith({
       avoidConflicts: true,
       blockedSlots: [],
-      selectedCourses: [],
     });
     const lockedLec = section(AcademicTerm.A, [M], '10:00', '10:50');
     const ma1022 = course('MA1022', [

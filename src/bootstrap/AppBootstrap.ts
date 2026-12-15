@@ -17,7 +17,8 @@ import { CourseColorService } from '../services/scheduling/CourseColorService';
 import { AutoScheduleOrchestrator } from '../services/scheduling/AutoScheduleOrchestrator';
 import { DegreeImportService } from '../services/degree/degreeImportService';
 import { TransactionalStorageManager } from '../core/storage/TransactionalStorageManager';
-import { setCalendarSlotSource } from '../core/filtering/filters/ConflictFilter';
+import { appState } from '../core/state/appState.svelte';
+import { setActiveScheduleSource } from '../core/filtering/filters/ConflictFilter';
 import { calendarEventProvider } from '../services/scheduling/calendarEventProvider';
 import { componentWizardService } from '../services/scheduling/componentWizardService';
 import { localEventService } from '../services/scheduling/localEventService';
@@ -232,11 +233,12 @@ export class AppBootstrap {
     services.autoScheduleOrchestrator.setCalendarEventProvider(
       calendarEventProvider,
     );
-    // Calendar-event filtering reads the events live, so adding or deleting
-    // one re-filters the course list with no copy to go stale.
-    setCalendarSlotSource(() =>
-      calendarEventProvider.getAllLocalEventBlockedTimes(),
-    );
+    // Conflict filtering reads the calendar events and the selection live, so
+    // neither is copied into the criteria.
+    setActiveScheduleSource({
+      calendarSlots: () => calendarEventProvider.getAllLocalEventBlockedTimes(),
+      selectedCourses: () => appState.selectedCourses,
+    });
     AppBootstrap.setupWindowUnloadHandler();
 
     try {

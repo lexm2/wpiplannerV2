@@ -2,20 +2,13 @@
   import FilterSection from './FilterSection.svelte';
   import FilterToggle from './FilterToggle.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
-  import type { CourseSelectionService } from '../../services/selection/CourseSelectionService';
   import {
     readAvailability,
-    setAvoidConflicts,
+    setConflictFlags,
     writeAvailability,
   } from '../../services/filtering/availabilityCriteria';
 
-  let {
-    filterService,
-    courseSelectionService,
-  }: {
-    filterService: FilterService;
-    courseSelectionService: CourseSelectionService;
-  } = $props();
+  let { filterService }: { filterService: FilterService } = $props();
 
   const state = $derived(readAvailability(filterService));
 </script>
@@ -26,7 +19,7 @@
     label="Hide class times that conflict with selected sections"
     checked={state.avoidConflicts}
     onchange={checked =>
-      setAvoidConflicts(filterService, courseSelectionService, checked)}
+      setConflictFlags(filterService, { avoidConflicts: checked })}
   />
 
   <FilterToggle

@@ -134,7 +134,7 @@ async function appMismatches(page: Page): Promise<string[]> {
   }
 
   // The schedule owns its year; the app itself drops department on the
-  // schedule page; periodConflict also holds the sections it blocks against.
+  // schedule page.
   const wantedFilters = new Map(Object.entries(required.filters));
   if (required.page === 'planner') {
     wantedFilters.set('department', { departments: ['TUT'] });
@@ -143,13 +143,7 @@ async function appMismatches(page: Page): Promise<string[]> {
     actual.filters
       .filter(f => f.id !== 'academicYear')
       .filter(f => required.page === 'planner' || f.id !== 'department')
-      .map(f => {
-        const { selectedCourses: _held, ...rest } = f.criteria as Record<
-          string,
-          unknown
-        >;
-        return [f.id, f.id === 'periodConflict' ? rest : f.criteria] as const;
-      }),
+      .map(f => [f.id, f.criteria] as const),
   );
   if (required.page !== 'planner') wantedFilters.delete('department');
   for (const id of new Set([...wantedFilters.keys(), ...haveFilters.keys()])) {
