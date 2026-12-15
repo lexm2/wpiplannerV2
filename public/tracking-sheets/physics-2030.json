@@ -1,0 +1,650 @@
+{
+  "id": "physics-2030",
+  "program": "Physics",
+  "concentration": null,
+  "classYear": 2030,
+  "title": "PHYSICS MAJOR",
+  "effective": "Effective for students entering AY 2026-2027",
+  "source": {
+    "url": "https://www.wpi.edu/sites/default/files/2026-08/PH-2030_fillable.pdf",
+    "page": 1
+  },
+  "notes": [
+    {
+      "n": null,
+      "text": "Minimum total academic credit = 15 units"
+    },
+    {
+      "n": null,
+      "text": "Residency Req.: Min. of 8 units must be completed at WPI"
+    }
+  ],
+  "sections": [
+    {
+      "id": "humanities-and-arts",
+      "title": "HUMANITIES AND ARTS",
+      "units": "2 units",
+      "kind": "hua",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "All 5 HUA courses must be completed before beginning the Inquiry Seminar or Practicum. The Humanities and Arts Department will accept a maximum of 1/3 unit of AP credit towards the Humanities and Arts requirement."
+        },
+        {
+          "type": "heading",
+          "text": "Depth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must complete at least three thematically-related courses prior to the culminating Inquiry Seminar or Practicum in the same thematic area. At least one of the three courses should be at the 2000-level or above."
+        },
+        {
+          "type": "slot",
+          "n": "1",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "2",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "3",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "4",
+          "hint": "HU 3900 or HU 3910",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "HU 3900",
+              "HU 3910"
+            ]
+          }
+        },
+        {
+          "type": "heading",
+          "text": "Breadth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must take at least one course outside the grouping in which they complete their depth component. To identify breadth, courses are grouped in the following manner."
+        },
+        {
+          "type": "text",
+          "text": "i. art/art history, drama/theatre, and music (AR, TH, MU);"
+        },
+        {
+          "type": "text",
+          "text": "ii. modern languages (AB, CN, ISE, GN, SP);"
+        },
+        {
+          "type": "text",
+          "text": "iii. literature and writing rhetoric (EN, WR);"
+        },
+        {
+          "type": "text",
+          "text": "iv. history, humanities, and international and global studies (HI, HU, INTL);"
+        },
+        {
+          "type": "text",
+          "text": "v. philosophy and religion (PY, RE)."
+        },
+        {
+          "type": "text",
+          "text": "Exception: May take all six courses in a modern language."
+        },
+        {
+          "type": "slot",
+          "n": "5",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "heading",
+          "text": "Humanities Elective"
+        },
+        {
+          "type": "slot",
+          "n": "6",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "AB",
+          "AR",
+          "CN",
+          "EN",
+          "GN",
+          "HI",
+          "HU",
+          "INTL",
+          "ISE",
+          "MU",
+          "PY",
+          "RE",
+          "SP",
+          "TH",
+          "WR"
+        ]
+      }
+    },
+    {
+      "id": "wellness-and-physical-education",
+      "title": "WELLNESS AND PHYSICAL EDUCATION",
+      "units": "4 WPE classes = 1/3 unit",
+      "kind": "wpe",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "7.1",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.2",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.3",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.4",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
+    },
+    {
+      "id": "social-science",
+      "title": "SOCIAL SCIENCE",
+      "units": "2/3 unit",
+      "kind": "social_science",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "ECON, ENV, GOV, PSY, SD, SOC, SS, STS, DEV, and ID2050"
+        },
+        {
+          "type": "slot",
+          "n": "8",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "9",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "courses": [
+          "ID 2050"
+        ],
+        "departments": [
+          "DEV",
+          "ECON",
+          "ENV",
+          "GOV",
+          "PSY",
+          "SD",
+          "SOC",
+          "SS",
+          "STS"
+        ]
+      }
+    },
+    {
+      "id": "the-interactive-qualifying-project",
+      "title": "THE INTERACTIVE QUALIFYING PROJECT",
+      "units": "1 unit",
+      "kind": "iqp",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "10",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "11",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "12",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "free-electives",
+      "title": "FREE ELECTIVES",
+      "units": "1 unit",
+      "kind": "free_electives",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "13",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "14",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "15",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "mathematics",
+      "title": "MATHEMATICS",
+      "units": "3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Mathematics must include at least 2/3 unit of mathematics at the level of MA 3000 or higher"
+        },
+        {
+          "type": "slot",
+          "n": "16",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "17",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "18",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "19",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "20",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "21",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "22",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "23",
+          "hint": "MA 3000 or higher:",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "MA"
+            ],
+            "minLevel": 3000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "24",
+          "hint": "MA 3000 or higher:",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "MA"
+            ],
+            "minLevel": 3000
+          }
+        }
+      ]
+    },
+    {
+      "id": "physics",
+      "title": "PHYSICS",
+      "units": "5 units, includes MQP",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "- see Note below # ES 3001 and CH 3510 count as physics courses"
+        },
+        {
+          "type": "slot",
+          "n": "25",
+          "hint": "PH 1110/1111 (Mechanics)*",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "PH 1110",
+              "PH 1111"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "26",
+          "hint": "PH 1120/1121 (E&M)*",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "PH 1120",
+              "PH 1121"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "27",
+          "hint": "PH 1130 (Modern Physics)*",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "PH 1130"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "28",
+          "hint": "PH 1140 (Oscillations and Waves)*",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "PH 1140"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "29",
+          "hint": "Mechanics:",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "30",
+          "hint": "Electromagnetism:",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "31",
+          "hint": "Experimental Physics:",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "32",
+          "hint": "Quantum Mechanics:",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "33",
+          "hint": "Thermal and statistical physics #:",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "34",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "35",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "36",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "PH"
+        ]
+      }
+    },
+    {
+      "id": "major-qualifying-project",
+      "title": "MAJOR QUALIFYING PROJECT",
+      "units": "1 unit",
+      "kind": "mqp",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "37",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "38",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "39",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "other-courses",
+      "title": "OTHER COURSES",
+      "units": "2 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "To be selected from mathematics, science, engineering, computer science, and business. Other courses need approval."
+        },
+        {
+          "type": "slot",
+          "n": "40",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "41",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "42",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "43",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "44",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "45",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "text",
+          "text": "* These courses are not required, but the background is essential to other courses, so they are highly recommended."
+        },
+        {
+          "type": "text",
+          "text": "Note: Physics Courses must include at least 1/3 unit from each of the five principal areas of physics: mechanics, experimental physics, electromagnetism, quantum mechanics, and thermal statistical physics."
+        },
+        {
+          "type": "text",
+          "text": "This core distribution requirement is satisfied by successfully completing at least one course from each of the following five sets of courses: PH 2201 or 2202 (mechanics); PH 2651 or 2601 (experimental physics); PH 2301 or 3301 (electromagnetism); PH 3401 or 3402 (quantum mechanics); ES 3001, CH 3510, PH 2101 or PH 3206 (thermal and statistical physics); or other courses approved by the department Program Review Committee following petition by the student. In many cases, students will complete more than one course in each principle area."
+        }
+      ]
+    }
+  ]
+}

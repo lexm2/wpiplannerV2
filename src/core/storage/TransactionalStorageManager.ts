@@ -12,7 +12,7 @@ import { validateStoredPreferences } from './storageValidation';
 import { PANEL_WIDTHS } from '../../svelte/panelWidths';
 import { setReplacer, setReviver } from '../../utils/jsonSerializer';
 import { STORAGE_KEYS } from '../../utils/storageKeys';
-import type { DegreeBucketConfig, StudentRecord } from '../../types/degree';
+import type { DegreeSheetConfig, StudentRecord } from '../../types/degree';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errorMessage';
 
@@ -238,32 +238,32 @@ export class TransactionalStorageManager {
     );
   }
 
-  /** Persist the manual degree-bucket config (layout + course placements). */
-  saveDegreeBucketConfig(config: DegreeBucketConfig | null): TransactionResult {
+  /** Persist the degree page's config (chosen sheet + course placements). */
+  saveDegreeConfig(config: DegreeSheetConfig | null): TransactionResult {
     return this.executeSyncTransaction(() => {
       if (config) {
         localStorage.setItem(
-          TransactionalStorageManager.STORAGE_KEYS.DEGREE_BUCKET_CONFIG,
+          TransactionalStorageManager.STORAGE_KEYS.DEGREE_CONFIG,
           JSON.stringify(config, this.replacer),
         );
       } else {
         localStorage.removeItem(
-          TransactionalStorageManager.STORAGE_KEYS.DEGREE_BUCKET_CONFIG,
+          TransactionalStorageManager.STORAGE_KEYS.DEGREE_CONFIG,
         );
       }
     });
   }
 
-  /** Load the raw persisted bucket config. Caller validates the schema. */
-  loadDegreeBucketConfig(): {
-    data: DegreeBucketConfig | null;
+  /** Load the raw persisted degree config. Caller validates the schema. */
+  loadDegreeConfig(): {
+    data: DegreeSheetConfig | null;
     valid: boolean;
     error?: string;
   } {
-    return this.safeLoad<DegreeBucketConfig | null>(
-      TransactionalStorageManager.STORAGE_KEYS.DEGREE_BUCKET_CONFIG,
+    return this.safeLoad<DegreeSheetConfig | null>(
+      TransactionalStorageManager.STORAGE_KEYS.DEGREE_CONFIG,
       null,
-      'degree bucket config',
+      'degree config',
     );
   }
 

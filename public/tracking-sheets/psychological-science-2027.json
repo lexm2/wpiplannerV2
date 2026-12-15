@@ -1,0 +1,621 @@
+{
+  "id": "psychological-science-2027",
+  "program": "Psychological Science",
+  "concentration": null,
+  "classYear": 2027,
+  "title": "PSYCHOLOGICAL SCIENCE MAJOR",
+  "effective": "Effective for students entering AY 2023-2024",
+  "source": {
+    "url": "https://www.wpi.edu/sites/default/files/2023-06/PSY%202027_fillable_0.pdf",
+    "page": 1
+  },
+  "notes": [
+    {
+      "n": null,
+      "text": "Minimum total academic credit = 15 units"
+    },
+    {
+      "n": null,
+      "text": "Residency Req.: Min. of 8 units must be completed at WPI"
+    }
+  ],
+  "sections": [
+    {
+      "id": "humanities-and-arts",
+      "title": "HUMANITIES AND ARTS",
+      "units": "2 units",
+      "kind": "hua",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "All 5 HUA courses must be completed before beginning the Inquiry."
+        },
+        {
+          "type": "heading",
+          "text": "Depth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must complete at least three thematically-related courses prior to the culminating Inquiry Seminar or Practicum in the same thematic area. At least one of the three courses should be at the 2000-level or above."
+        },
+        {
+          "type": "text",
+          "text": "Exception: May take all six courses in a foreign language"
+        },
+        {
+          "type": "slot",
+          "n": "1",
+          "hint": "COURSE TERM GRADE UNIT",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "2",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "3",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "4",
+          "hint": "HU 3900 / HU 3910",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "HU 3900",
+              "HU 3910"
+            ]
+          }
+        },
+        {
+          "type": "heading",
+          "text": "Breadth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must take at least one course outside the grouping in which they complete their depth component. To identify breadth, courses are grouped in the following manner."
+        },
+        {
+          "type": "text",
+          "text": "i. art/art history, drama/theatre, and music (AR, EN/TH, MU);"
+        },
+        {
+          "type": "text",
+          "text": "ii. foreign languages (AB, CN, EN, GN, SP);"
+        },
+        {
+          "type": "text",
+          "text": "iii. literature and writing rhetoric (EN, WR, RH);"
+        },
+        {
+          "type": "text",
+          "text": "iv. history and international studies (HI, HU, INTL);"
+        },
+        {
+          "type": "text",
+          "text": "v. philosophy and religion (PY, RE)."
+        },
+        {
+          "type": "slot",
+          "n": "5",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "heading",
+          "text": "Humanities Elective"
+        },
+        {
+          "type": "slot",
+          "n": "6",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "AB",
+          "CN",
+          "EN",
+          "GN",
+          "HI",
+          "HU",
+          "INTL",
+          "PY",
+          "RE",
+          "SP"
+        ]
+      }
+    },
+    {
+      "id": "wellness-and-physical-education",
+      "title": "WELLNESS AND PHYSICAL EDUCATION",
+      "units": "4 WPE classes = 1/3 unit",
+      "kind": "wpe",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "7.1",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.2",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.3",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.4",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
+    },
+    {
+      "id": "the-interactive-qualifying-project",
+      "title": "THE INTERACTIVE QUALIFYING PROJECT",
+      "units": "3/3 unit",
+      "kind": "iqp",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "8",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "9",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "10",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "free-electives",
+      "title": "FREE ELECTIVES",
+      "units": "5/3 unit",
+      "kind": "free_electives",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "11",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "12",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "13",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "14",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "15",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "psychological-science",
+      "title": "PSYCHOLOGICAL SCIENCE",
+      "units": "4 units",
+      "kind": "major",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "Cannot receive credit for both PSY 2502 & PSY 4110; ENV 2400 & PSY 2500; PSY 140X & 1404; PSY141X & PSY1412; PSY 2501 & MU 2501; PSY 340X & PSY 3400"
+        },
+        {
+          "type": "slot",
+          "n": "16",
+          "hint": "PSY 1400",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "PSY 1400"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "17",
+          "hint": "PSY 1401",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "PSY 1401"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "18",
+          "hint": "PSY 1402",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "PSY 1402"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "19",
+          "hint": "PSY 3500",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "PSY 3500"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "20",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "21",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "22",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "23",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "24",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "25",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "26",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "27",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "psychological-science-and-or-related-courses",
+      "title": "PSYCHOLOGICAL SCIENCE AND/OR RELATED COURSES",
+      "units": "4/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Bio: BB1025, BB1035, BB2003, BB2050, BB2550, BB2903, BB2904, BB2920, BB2950, BB3040, BB3080, BB3101, BB3102, BB3511, BB3514, BB3518, BB3620 Biomedical: BME2210, BME2211, BME3111, BME3300 Bus: BUS1010, BUS 2080, MKT3600, OBC2300, OBC3354, OBC3351, OBC340X, OBC4365 Chem: CH1010, CH1020, CH 2310, CH 4140 Comp Sci: CS3041, CS3043, CS4100, CS4241 CS4341, CS4445, CS4518 CS4802 HUA: AB2542, EN1257, EN2226, EN 2551, GN 3513, HI1311, HI1312, HI1322, HI1341, HI2318, HI2341, HI3312, HI3343, HU2340, HU2441, INTL1100, MU3001, PY2711, PY2712, PY2716, PY2718, PY2732, PY3712, RE2721, RE2722, RE2723, RE2724, RE2731,SP3523, SP3528, SP3529, WR3214, WR3300 ID: ID2050, ID/AR3150, ID3100, ID3525, ID/SP3531 IMGD: IMGD2000, IMGD2001, IMGD2030, IMGD2400, IMGD2905, IMGD3400, IMGD4100, IMGD4600, IMGD480X Math: MA2612, MA2621 or MA2631, MA 3627, MA3631, MA463X, MA4631, MA4632 Mechanical: ME 2300, ME3506, ME3901, ME 4505, ME 4606 Robotics: RBE1001 Social Science: Any course in ECON, ENV, GOV, SD, SOC, or DEV"
+        },
+        {
+          "type": "slot",
+          "n": "28",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "29",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "30",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "31",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "basic-science-computer-science-and-or-engineering",
+      "title": "BASIC SCIENCE, COMPUTER SCIENCE, AND/OR ENGINEERING",
+      "units": "5/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Must include 1/3 unit of biology. Must include 1/3 unit of computer"
+        },
+        {
+          "type": "text",
+          "text": "science. (Except CS 2022 and CS 3043)"
+        },
+        {
+          "type": "slot",
+          "n": "32",
+          "hint": "BB",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "33",
+          "hint": "CS",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "34",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "35",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "36",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "exclude": [
+          "CS 2022",
+          "CS 3043"
+        ]
+      }
+    },
+    {
+      "id": "mathematics",
+      "title": "MATHEMATICS",
+      "units": "1 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Must include 2/3 unit of calculus and 1/3 unit of statistics"
+        },
+        {
+          "type": "slot",
+          "n": "37",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "38",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "39",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "electives",
+      "title": "ELECTIVES",
+      "units": "1 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "40",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "41",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "42",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "major-qualifying-project",
+      "title": "MAJOR QUALIFYING PROJECT",
+      "units": "1 unit",
+      "kind": "mqp",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Note: Double Majors may due a 4/3 MQP"
+        },
+        {
+          "type": "slot",
+          "n": "43",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "44",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "45",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,821 @@
+{
+  "id": "management-engineering-custom-2029",
+  "program": "Management Engineering",
+  "concentration": "Custom",
+  "classYear": 2029,
+  "title": "MGE MAJOR w/ CUSTOM CONCENTRATION",
+  "effective": "Effective for students entering AY 2026 (2025-2026)",
+  "source": {
+    "url": "https://www.wpi.edu/sites/default/files/2025-06/MGE-2029-All_newfillable.pdf",
+    "page": 3
+  },
+  "notes": [
+    {
+      "n": null,
+      "text": "Minimum academic credit = 15 units"
+    },
+    {
+      "n": null,
+      "text": "Residency Req.: Min. of 8 units must be completed at WPI."
+    },
+    {
+      "n": null,
+      "text": "No course should appear more than once on this sheet, with the exception of PE courses."
+    }
+  ],
+  "sections": [
+    {
+      "id": "humanities-and-arts-requirement",
+      "title": "HUMANITIES AND ARTS REQUIREMENT",
+      "units": "6/3 units",
+      "kind": "hua",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "All 5 HUA courses must be completed before beginning the Inquiry Seminar or Practicum. The Humanities and Arts Department will accept a maximum of unit of AP credit towards the Humanities and Arts requirement"
+        },
+        {
+          "type": "heading",
+          "text": "Depth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must complete at least three thematically-related courses prior to the culminating Inquiry Seminar or Practicum in the same thematic area. At least one must be at the 2000-level or above."
+        },
+        {
+          "type": "text",
+          "text": "Exception: May take all six courses in a modern language."
+        },
+        {
+          "type": "slot",
+          "n": "1",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "2",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "3",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "4",
+          "hint": "HU 3900/3910 (taken last)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "HU 3900",
+              "HU 3910"
+            ]
+          }
+        },
+        {
+          "type": "heading",
+          "text": "Breadth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must take at least one course outside the grouping in which they complete their depth component. To identify breadth, courses are grouped in the following manner."
+        },
+        {
+          "type": "text",
+          "text": "- Art/art history, drama/theatre, music (AR, TH, MU)"
+        },
+        {
+          "type": "text",
+          "text": "- Modern languages (AB, CN, ISE, GN, SP)"
+        },
+        {
+          "type": "text",
+          "text": "- Literature and writing rhetoric (EN, WR)"
+        },
+        {
+          "type": "text",
+          "text": "- History, humanities and international global studies (HI, HU, INTL)"
+        },
+        {
+          "type": "text",
+          "text": "- Philosophy and religion (PY, RE)"
+        },
+        {
+          "type": "slot",
+          "n": "5",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "heading",
+          "text": "Humanities Elective"
+        },
+        {
+          "type": "slot",
+          "n": "6",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "AB",
+          "AR",
+          "CN",
+          "EN",
+          "GN",
+          "HI",
+          "HU",
+          "INTL",
+          "ISE",
+          "MU",
+          "PY",
+          "RE",
+          "SP",
+          "TH",
+          "WR"
+        ]
+      }
+    },
+    {
+      "id": "wellness-and-physical-education",
+      "title": "WELLNESS AND PHYSICAL EDUCATION",
+      "units": "4 WPE classes = 1/3 units",
+      "kind": "wpe",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "7.1",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.2",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.3",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.4",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
+    },
+    {
+      "id": "mathematics",
+      "title": "MATHEMATICS",
+      "units": "2/3 calculus + 2/3 statistics = 4/3 units",
+      "kind": "major",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "8",
+          "hint": "MA 1021",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 1021"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "9",
+          "hint": "MA 1022",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 1022"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "10",
+          "hint": "MA 2611",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2611"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "11",
+          "hint": "MA 2612",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2612"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "computer-science",
+      "title": "COMPUTER SCIENCE",
+      "units": "1/3 units",
+      "kind": "major",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "CS 1004, 1101, 1102 recommended."
+        },
+        {
+          "type": "slot",
+          "n": "12",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "text",
+          "text": "Excluding CS 2022 and CS 3043"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "CS"
+        ],
+        "exclude": [
+          "CS 2022",
+          "CS 3043"
+        ]
+      }
+    },
+    {
+      "id": "basic-science",
+      "title": "BASIC SCIENCE",
+      "units": "2/3 units",
+      "kind": "major",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "Courses with prefix: BB, CH, GE, PH"
+        },
+        {
+          "type": "slot",
+          "n": "13",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "14",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "BB",
+          "CH",
+          "GE",
+          "PH"
+        ]
+      }
+    },
+    {
+      "id": "social-sciences",
+      "title": "SOCIAL SCIENCES",
+      "units": "2/3 units",
+      "kind": "social_science",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "One from: DEV, ECON, ENV, GOV, PSY, SD, SOC, SS, STS or ID 2050"
+        },
+        {
+          "type": "slot",
+          "n": "15",
+          "hint": "ECON 1110 or 1120 or 2910",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "ECON 1110",
+              "ECON 1120",
+              "ECON 2910"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "16",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "courses": [
+          "ID 2050"
+        ],
+        "departments": [
+          "DEV",
+          "ECON",
+          "ENV",
+          "GOV",
+          "PSY",
+          "SD",
+          "SOC",
+          "SS",
+          "STS"
+        ]
+      }
+    },
+    {
+      "id": "the-interactive-qualifying-project",
+      "title": "THE INTERACTIVE QUALIFYING PROJECT",
+      "units": "3/3 units",
+      "kind": "iqp",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "17",
+          "hint": null,
+          "termHint": "AY '28",
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "18",
+          "hint": null,
+          "termHint": "AY '28",
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "19",
+          "hint": null,
+          "termHint": "AY '28",
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "financial-courses",
+      "title": "FINANCIAL COURSES",
+      "units": "3/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "20",
+          "hint": "ACC 2060",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "ACC 2060"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "21",
+          "hint": "FIN 1250 or FIN 2070 or FIN 3300",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "FIN 1250",
+              "FIN 2070",
+              "FIN 3300"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "22",
+          "hint": "OIE 2850",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "OIE 2850"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "managerial-courses",
+      "title": "MANAGERIAL COURSES",
+      "units": "3/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Select one course from: BUS 2020, MIS 3010, ETR, MKT, OBC"
+        },
+        {
+          "type": "slot",
+          "n": "23",
+          "hint": "Any OBC (OBC 1010 recommended)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "OBC"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "24",
+          "hint": "Any MKT (MKT 4030 recommended)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "MKT"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "25",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "text",
+          "text": "*Two courses at 3000 level or above required across Financial and Managerial Courses."
+        }
+      ],
+      "accepts": {
+        "courses": [
+          "BUS 2020",
+          "MIS 3010"
+        ],
+        "departments": [
+          "ETR",
+          "MKT",
+          "OBC"
+        ]
+      }
+    },
+    {
+      "id": "technical-courses",
+      "title": "TECHNICAL COURSES",
+      "units": "3/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Select two from: AE, BB, BME, CE (except 3022), CH, CHE, CS (except 3043), DS, ECE, ES (except 1000), GE, OIE, MA, ME, PH, RBE (except 3100)"
+        },
+        {
+          "type": "slot",
+          "n": "26",
+          "hint": "OIE 3020",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "OIE 3020"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "27",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "28",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "AE",
+          "BB",
+          "BME",
+          "CE",
+          "CH",
+          "CHE",
+          "CS",
+          "DS",
+          "ECE",
+          "ES",
+          "GE",
+          "MA",
+          "ME",
+          "OIE",
+          "PH",
+          "RBE"
+        ],
+        "exclude": [
+          "CE 3022",
+          "CS 3043",
+          "ES 1000",
+          "RBE 3100"
+        ]
+      }
+    },
+    {
+      "id": "analytics-courses",
+      "title": "ANALYTICS COURSES",
+      "units": "3/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Select one from: BUS 2080 or OIE 2081, OIE 3460, OIE 3510, OIE 4430"
+        },
+        {
+          "type": "slot",
+          "n": "29",
+          "hint": "OIE 3420",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "OIE 3420"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "30",
+          "hint": "MIS 3720 or MIS 3787 or MIS 4084",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MIS 3720",
+              "MIS 3787",
+              "MIS 4084"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "31",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "courses": [
+          "BUS 2080",
+          "OIE 2081",
+          "OIE 3460",
+          "OIE 3510",
+          "OIE 4430"
+        ]
+      }
+    },
+    {
+      "id": "technical-or-analytics-course",
+      "title": "TECHNICAL or ANALYTICS COURSE",
+      "units": "1/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Select one from remaining: Technical or Analytics Elective courses."
+        },
+        {
+          "type": "slot",
+          "n": "32",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "mge-major-w-custom-concentration",
+      "title": "MGE MAJOR w/ CUSTOM CONCENTRATION",
+      "units": "6/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "33",
+          "hint": "ETR 1100 or MKT 3640",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "ETR 1100",
+              "MKT 3640"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "34",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "35",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "36",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "37",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "38",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "major-qualifying-project",
+      "title": "MAJOR QUALIFYING PROJECT",
+      "units": "3/3 units",
+      "kind": "mqp",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "39",
+          "hint": null,
+          "termHint": "A '28",
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "40",
+          "hint": null,
+          "termHint": "B '28",
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "41",
+          "hint": null,
+          "termHint": "C '29",
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "text",
+          "text": "Note: MQP must have a business focus related to Custom Concentration."
+        }
+      ]
+    },
+    {
+      "id": "free-electives",
+      "title": "FREE ELECTIVES",
+      "units": "4/3 units",
+      "kind": "free_electives",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "42",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "43",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "44",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "45",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    }
+  ]
+}

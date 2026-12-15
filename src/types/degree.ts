@@ -82,57 +82,28 @@ export interface StudentRecord {
 export const DEGREE_SCHEMA_VERSION = 1 as const;
 
 /**
- * A bucket the user created by hand. `coursesRemaining` mirrors the field name
- * on Requirement so effectiveProgress() covers both kinds without a shim.
+ * What the student has decided on the Degree page, apart from the Workday
+ * record so a re-import replaces the transcript without discarding it.
  */
-export interface CustomBucket {
-  id: string; // `custom:<n>`
-  name: string;
-  creditsRequired: number | null;
-  coursesRemaining: number | null;
-  /** Departments whose courses fill this bucket; [] = no restriction. */
-  departments: string[];
+export interface DegreeSheetConfig {
+  schemaVersion: 2;
+  /** The sheet the student chose: a tracking sheet id, `'workday'` for the sheet built from their export, or null to pick automatically. */
+  sheetId: string | null;
+  /**
+   * Sheet id -> entry key -> slot key, or `'rail'`. A pin is where the
+   * student put a course; it outranks anything the fill would decide. Plain
+   * objects only: this is persisted.
+   */
+  pins: Record<string, Record<string, string>>;
 }
 
-/** User edits layered over an imported (Workday) bucket. */
-export interface BucketOverride {
-  name?: string;
-  creditsRequired?: number | null;
-  coursesRemaining?: number | null;
-}
+export const DEGREE_SHEET_CONFIG_VERSION = 2 as const;
 
-/**
- * The user's bucket layout and course placements.
- *
- * Persisted separately from StudentRecord so a re-import replaces the
- * transcript without discarding the buckets you built or the courses you
- * placed; deleting an imported bucket is recorded in `hidden` rather than by
- * mutating the record. `assignments` keys on the catalog course id, which is
- * stable across reloads and independent of which bucket a course sits in.
- */
-export interface DegreeBucketConfig {
-  schemaVersion: 1;
-  custom: CustomBucket[];
-  /** Bucket id -> edits. */
-  overrides: Record<string, BucketOverride>;
-  /** Ids of imported buckets the user deleted. */
-  hidden: string[];
-  /** Display order of bucket ids; ids absent from it render last. */
-  order: string[];
-  /** Catalog course id -> bucket id. */
-  assignments: Record<string, string>;
-}
-
-export const DEGREE_BUCKET_CONFIG_VERSION = 1 as const;
-
-/** Bucket id for a Workday-imported requirement. */
-export const importedBucketId = (rawName: string): string => `req:${rawName}`;
-
-export const EMPTY_BUCKET_CONFIG: DegreeBucketConfig = {
-  schemaVersion: DEGREE_BUCKET_CONFIG_VERSION,
-  custom: [],
-  overrides: {},
-  hidden: [],
-  order: [],
-  assignments: {},
+export const EMPTY_SHEET_CONFIG: DegreeSheetConfig = {
+  schemaVersion: DEGREE_SHEET_CONFIG_VERSION,
+  sheetId: null,
+  pins: {},
 };
+
+/** The `sheetId` that picks the sheet built from the Workday export. */
+export const WORKDAY_SHEET_ID = 'workday';

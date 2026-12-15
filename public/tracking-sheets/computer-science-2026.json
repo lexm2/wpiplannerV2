@@ -1,0 +1,803 @@
+{
+  "id": "computer-science-2026",
+  "program": "Computer Science",
+  "concentration": null,
+  "classYear": 2026,
+  "title": "COMPUTER SCIENCE MAJOR",
+  "effective": "Effective for students entering AY 2022-2023",
+  "source": {
+    "url": "https://www.wpi.edu/sites/default/files/2025-12/CS-2026_fillable_new.pdf",
+    "page": 1
+  },
+  "notes": [
+    {
+      "n": null,
+      "text": "Minimum total academic credit = 15 units"
+    },
+    {
+      "n": null,
+      "text": "Residency Req.: Min. of 8 units must be completed at WPI"
+    },
+    {
+      "n": 1,
+      "text": "a. Only CS 1101, CS 1102 and computer science courses at the 2000-level or higher will count towards the computer science requirement. CS 2119 will not count towards the computer science requirement\nb. Must include at least 1/3 unit from each of the following areas: Systems (CS 3013, CS 4513, CS 4515, CS 4516, CS 502, CS 533, CS 535), Theory and Languages (CS 3133, CS 4120, CS 4123, CS 4533, CS 4536, CS 5003, CS 5084, CS 503, CS 536, CS 544, CS 584), Design (CS 3041, CS 3431, CS 3733, CS 4233, CS 509, CS 542, CS 546, CS 561, CS 562), and Social Implications of Computing (CS 3043, GOV/ID\n2314, GOV 2315, IMGD 2000, RBE 3100). (If GOV/ID 2314, GOV 2315, IMGD 2000, or RBE 3100 is used to satisfy this requirement, it does not count as part of the 6 units of CS). If a student uses a 4000+ course to fulfill any of these areas, it can count as one of the 5/3 units of 4000+ required, but the student will still need any other 2000+ CS course to fulfill the 18/3 units of CS classes.\nc. 2 graduate courses is the equivalent to 3 4000-level courses.\nd. At least 5/3 units of the Computer Science requirement must consist of 4000-level or graduate CS courses, except for CS 5007.\ne. Only one of CS 2301 and CS 2303 may count towards the computer science requirement. Only one of CS 2102, CS 210X, and 2103 may count towards the computer science requirement."
+    },
+    {
+      "n": 2,
+      "text": "A cross-listed course may be counted toward only one of areas a, b, and c above."
+    },
+    {
+      "n": 3,
+      "text": "Must include at least 1/3 unit from each of the following areas: Probability (MA 2621, MA 2631) and Statistics (MA 2611, MA 2612)."
+    },
+    {
+      "n": 4,
+      "text": "Courses satisfying the science requirement must come from the AE, BB, BME, CE, CH, CHE, ECE, ES, GE, ME, PH, RBE disciplines. At least three courses must come from BB, CH, GE, PH, where at least two courses are from one of these disciplines."
+    },
+    {
+      "n": 5,
+      "text": "At most four 1000-level Mathematics courses may be counted towards this requirement."
+    }
+  ],
+  "sections": [
+    {
+      "id": "humanities-and-arts",
+      "title": "HUMANITIES AND ARTS",
+      "units": "6/3 units",
+      "kind": "hua",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "All 5 HUA courses must be completed before beginning the Inquiry Seminar or Practicum."
+        },
+        {
+          "type": "text",
+          "text": "Only 1 AP/IB course can be used towards HUA requirements."
+        },
+        {
+          "type": "heading",
+          "text": "Depth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must complete at least three thematically-related courses prior to the culminating Inquiry Seminar or Practicum in the same thematic area. At least one of the three courses should be at the 2000-level or above."
+        },
+        {
+          "type": "slot",
+          "n": "1",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "2",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "3",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "heading",
+          "text": "Breadth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must take at least one course outside the grouping in which they complete their depth component. To identify breadth, courses are grouped in the following manner."
+        },
+        {
+          "type": "text",
+          "text": "i. art/art history, drama/theatre, and music (AR, EN/TH, MU);"
+        },
+        {
+          "type": "text",
+          "text": "ii. foreign languages (AB, CN, EN, GN, SP);"
+        },
+        {
+          "type": "text",
+          "text": "iii. literature and writing rhetoric (EN, WR, RH);"
+        },
+        {
+          "type": "text",
+          "text": "iv. history and international studies (HI, HU, INTL);"
+        },
+        {
+          "type": "text",
+          "text": "v. philosophy and religion (PY, RE)."
+        },
+        {
+          "type": "text",
+          "text": "Exception: May take all six courses in a foreign language"
+        },
+        {
+          "type": "slot",
+          "n": "4",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "heading",
+          "text": "Humanities Elective (any humanities course)"
+        },
+        {
+          "type": "slot",
+          "n": "5",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "heading",
+          "text": "Inquiry Seminar or Practicum"
+        },
+        {
+          "type": "slot",
+          "n": "6",
+          "hint": "HU 3900 or HU 3910",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "HU 3900",
+              "HU 3910"
+            ]
+          }
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "AB",
+          "CN",
+          "EN",
+          "GN",
+          "HI",
+          "HU",
+          "INTL",
+          "PY",
+          "RE",
+          "SP"
+        ]
+      }
+    },
+    {
+      "id": "wellness-and-physical-education",
+      "title": "WELLNESS AND PHYSICAL EDUCATION",
+      "units": "4 WPE classes = 1/3 unit",
+      "kind": "wpe",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "7.1",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.2",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.3",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.4",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
+    },
+    {
+      "id": "social-science",
+      "title": "SOCIAL SCIENCE",
+      "units": "2/3 unit",
+      "kind": "social_science",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "ECON, ENV, GOV, PSY, SD, SOC, SS, STS, DEV and ID2050"
+        },
+        {
+          "type": "slot",
+          "n": "8",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "9",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "courses": [
+          "ID 2050"
+        ],
+        "departments": [
+          "DEV",
+          "ECON",
+          "ENV",
+          "GOV",
+          "PSY",
+          "SD",
+          "SOC",
+          "SS",
+          "STS"
+        ]
+      }
+    },
+    {
+      "id": "the-interactive-qualifying-project",
+      "title": "THE INTERACTIVE QUALIFYING PROJECT",
+      "units": "3/3 unit",
+      "kind": "iqp",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "10",
+          "hint": "IQP",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "11",
+          "hint": "IQP",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "12",
+          "hint": "IQP",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "free-electives",
+      "title": "FREE ELECTIVES",
+      "units": "3/3 unit",
+      "kind": "free_electives",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "13",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "14",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "15",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "computer-science",
+      "title": "COMPUTER SCIENCE",
+      "units": "18/3 units",
+      "kind": "major",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "Includes 1 unit of MQP."
+        },
+        {
+          "type": "slot",
+          "n": "16",
+          "hint": "Any CS - 1101 /1102 recommended",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "17",
+          "hint": "CS 2000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 2000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "18",
+          "hint": "CS 2000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 2000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "19",
+          "hint": "CS 2000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 2000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "20",
+          "hint": "CS 2000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 2000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "21",
+          "hint": "CS 2000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 2000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "22",
+          "hint": "SYSTEMS",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CS 3013",
+              "CS 4513",
+              "CS 4515",
+              "CS 4516",
+              "CS 502",
+              "CS 533",
+              "CS 535"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "23",
+          "hint": "THEORY & LANGUAGES",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CS 3133",
+              "CS 4120",
+              "CS 4123",
+              "CS 4533",
+              "CS 4536",
+              "CS 5003",
+              "CS 503",
+              "CS 5084",
+              "CS 536",
+              "CS 544",
+              "CS 584"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "24",
+          "hint": "DESIGN",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CS 3041",
+              "CS 3431",
+              "CS 3733",
+              "CS 4233",
+              "CS 509",
+              "CS 542",
+              "CS 546",
+              "CS 561",
+              "CS 562"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "25",
+          "hint": "SOCIAL IMPS",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CS 3043",
+              "GOV 2314",
+              "GOV 2315",
+              "ID 2314",
+              "IMGD 2000",
+              "RBE 3100"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "26",
+          "hint": "CS 4000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 4000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "27",
+          "hint": "CS 4000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 4000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "28",
+          "hint": "CS 4000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 4000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "29",
+          "hint": "CS 4000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 4000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "30",
+          "hint": "CS 4000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "CS"
+            ],
+            "minLevel": 4000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "31",
+          "hint": "MQP",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "32",
+          "hint": "MQP",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "33",
+          "hint": "MQP",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "splitAt": 12,
+      "noteRefs": [
+        1,
+        2
+      ],
+      "accepts": {
+        "departments": [
+          "CS"
+        ],
+        "exclude": [
+          "GOV 2314",
+          "GOV 2315",
+          "ID 2314",
+          "IMGD 2000",
+          "RBE 3100"
+        ]
+      }
+    },
+    {
+      "id": "mathematics",
+      "title": "MATHEMATICS",
+      "units": "7/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "34",
+          "hint": "MA 1000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "MA"
+            ],
+            "minLevel": 1000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "35",
+          "hint": "MA 1000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "MA"
+            ],
+            "minLevel": 1000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "36",
+          "hint": "MA 1000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "MA"
+            ],
+            "minLevel": 1000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "37",
+          "hint": "MA 1000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "MA"
+            ],
+            "minLevel": 1000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "38",
+          "hint": "MA 2000 or higher",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "departments": [
+              "MA"
+            ],
+            "minLevel": 2000
+          }
+        },
+        {
+          "type": "slot",
+          "n": "39",
+          "hint": "MA 2621 or 2631",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2621",
+              "MA 2631"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "40",
+          "hint": "MA 2611 or 2612",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2611",
+              "MA 2612"
+            ]
+          }
+        }
+      ],
+      "noteRefs": [
+        2,
+        3,
+        5
+      ]
+    },
+    {
+      "id": "basic-science-and-or-engineering-science",
+      "title": "BASIC SCIENCE and/or ENGINEERING SCIENCE",
+      "units": "5/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "41",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "42",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "43",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "44",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "45",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "noteRefs": [
+        2,
+        4
+      ],
+      "accepts": {
+        "departments": [
+          "AE",
+          "BB",
+          "BME",
+          "CE",
+          "CH",
+          "CHE",
+          "ECE",
+          "ES",
+          "GE",
+          "ME",
+          "PH",
+          "RBE"
+        ]
+      }
+    }
+  ]
+}

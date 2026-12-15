@@ -187,7 +187,7 @@
           icon="list"
           count={appState.selectedCourses.length}
         />
-      {:else if currentPage === 'degree' && degreeState.record}
+      {:else if currentPage === 'degree' && degreeState.activeSheet}
         <ToPlaceButton />
       {/if}
     </div>

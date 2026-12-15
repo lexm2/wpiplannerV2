@@ -1,24 +1,15 @@
-/* Degree page - imports the student's Workday Academic Progress export and
-   displays bucket completion.
+/* Degree page - the student's WPI tracking sheet, filled from their Workday
+   Academic Progress export and their schedule.
 
-   Independently-scrolling panes: the rail of schedule courses waiting to be
-   placed on the left, the bucket list in the middle, and the optional course
-   finder on the right. The page itself never scrolls, so the rail stays
-   reachable while the list does. Below 991px the split turns vertical and the
-   side panes sit on top. Every pane carries .degree-pane, which is what
-   dragAutoScroll edge-scrolls during a drag.
+   Independently-scrolling panes: the To place rail of courses waiting for a
+   slot on the left, the sheet beside it. The page itself never scrolls, so the
+   rail stays reachable while the sheet does. Below 991px the rail gives way to
+   a list at the top of the sheet's own scroller. Every pane carries
+   .degree-pane, which is what dragAutoScroll edge-scrolls during a drag.
 
-   Two bucket layouts, swapped by the Grid/Full toggle. `grid` is the default
-   deck of bounded cards: a real CSS grid, because every collapsed card is
-   exactly --req-card-min-h, so the rows line up and a row costs no more than
-   the card in it. Anything over the row budget hides behind "+N more".
-
-   `.degree-card-list.is-full` shows everything each bucket holds, so its card
-   heights vary - and a grid row is as tall as its tallest card, which left a
-   hole beside every short bucket. That layout is multicol instead, packing each
-   card under the one above it; it reads down a column rather than across a row.
-
-   The import empty state keeps the old reading column. */
+   The sheet's sections fill the pane's whole width, in as many columns as it
+   holds (sheetLayout.ts picks them). The import empty state keeps a narrow
+   reading column. */
 
 #degree-page.degree-page {
   overflow: hidden;
@@ -43,7 +34,6 @@
 }
 
 .degree-content {
-  max-width: 1600px;
   margin: 0 auto;
   padding: 1.5rem 2rem 4rem;
   width: 100%;
@@ -56,7 +46,7 @@
   max-width: 880px;
 }
 
-/* ---- Unassigned rail ----
+/* ---- To place rail ----
    A SidePanel shell: position/overflow/background/border come from .side-panel,
    so only width and the inner scroller live here. The panel itself must not
    scroll, or its resize handle would scroll away with the content. */
@@ -76,7 +66,7 @@
   min-height: 100%;
 }
 
-/* highlighted while a placed course is dragged back here to unassign it */
+/* highlighted while a placed course is dragged back here */
 .degree-rail-inner.drag-over {
   background: var(--color-primary-background);
   box-shadow: inset 0 0 0 2px var(--color-primary);
@@ -113,6 +103,27 @@
 .degree-rail-hint {
   margin: 0.75rem 1rem 0.5rem;
   font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.degree-rail-group {
+  margin-top: 1rem;
+}
+
+.degree-rail-group-title,
+.degree-to-place-group {
+  margin: 0 1rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.degree-rail-group-note {
+  margin: 0 1rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
   color: var(--color-text-secondary);
 }
 
@@ -209,27 +220,8 @@
   margin-bottom: 1.5rem;
 }
 
-.degree-summary-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.degree-summary-title {
-  margin: 0;
-  font-weight: var(--font-weight-bold);
-}
-
-.degree-summary-sub {
-  margin: 0.25rem 0 0;
-  color: var(--color-text-secondary);
-  font-size: 0.9rem;
-}
-
-/* Earned, in progress, transfer, scheduled, and requirements satisfied. The
-   total is the progress bar's own label, so it isn't repeated here. Five
-   across while they fit, wrapping to fewer on a narrow column. */
+/* Completed, in progress, scheduled, and slots filled. The total is the
+   progress bar's own label, so it isn't repeated here. */
 .degree-credit-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
@@ -258,8 +250,8 @@
   letter-spacing: 0.5px;
 }
 
-/* The projection note: where the scheduled courses would land the degree. */
-.degree-plan-note {
+/* Workday's own totals, secondary to the sheet's. */
+.degree-workday-line {
   margin: 0.75rem 0 0;
   font-size: 0.85rem;
   color: var(--color-text-secondary);
@@ -287,7 +279,7 @@
      was invisible, and --color-background-alt is a satisfied card's background
      in every theme. The hatch is drawn in --color-rule, so it reads as
      unfilled track whatever the card is painted in - and gives every bar the
-     same anatomy whether or not the bucket has a numeric target to fill. */
+     same anatomy whether or not the section has a numeric target to fill. */
   background-color: var(--color-background-alt);
   background-image: repeating-linear-gradient(
     45deg,
@@ -316,275 +308,484 @@
   background: var(--color-primary);
 }
 
-/* legend mapping the segment colors to their source */
-.degree-progress-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-}
-
-.degree-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.degree-legend-swatch {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: calc(var(--effect-border-radius) / 2);
-  flex-shrink: 0;
-}
-
-.degree-legend-swatch.seg-earned {
-  background: var(--color-success);
-}
-.degree-legend-swatch.seg-planned {
-  background: var(--color-warning);
-}
-.degree-legend-swatch.seg-schedule {
-  background: var(--color-primary);
-}
-
 .degree-progress-label {
   font-size: 0.8rem;
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
-/* ---- Requirement list ---- */
-.degree-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+/* ---- Sheet header ---- */
+.sheet-header {
   margin-bottom: 1rem;
 }
 
-.degree-umbrella-toggle {
-  margin-left: auto;
-}
-
-.degree-filter-chip {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  border-radius: var(--effect-border-radius);
-  padding: 0.25rem 0.75rem;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: var(--effect-transition);
-}
-
-.degree-filter-chip:hover,
-.degree-filter-chip:focus-visible {
-  border-color: var(--color-primary);
-  outline: none;
-}
-
-.degree-filter-chip.active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-
-.degree-filter-count {
-  opacity: 0.7;
-  font-variant-numeric: tabular-nums;
-}
-
-.degree-requirements {
-  /* The content column caps at 1536px, so 24rem pins 3 columns everywhere from
-     a 1512px window up to the widest screen, and 2 below that. Narrower let a
-     4th column in, which squeezed every course title to an ellipsis. */
-  --req-card-min-w: 24rem;
-  /* Must match COLLAPSED_ROWS in RequirementCard.svelte. */
-  --req-card-min-h: 14.25rem;
-}
-
-.degree-view-group {
+.sheet-header-top {
   display: flex;
-  gap: 0.25rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
 }
 
-/* Sized like the other inline SVGs (see .filter-icon): the glyph this replaced
-   took its size from font-size, an SVG does not. */
-.degree-search-icon {
-  width: 16px;
-  height: 16px;
-  display: block;
-  flex-shrink: 0;
-  pointer-events: none;
-  color: inherit;
-}
-
-.degree-card-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--req-card-min-w), 1fr));
-  /* start, not stretch: expanding one card must not inflate its row-mates into
-     tall empty boxes. Collapsed cards are all exactly --req-card-min-h, so the
-     rows still line up. */
-  align-items: start;
-  gap: 0.75rem;
-}
-
-/* ---- Full layout: every bucket with everything it holds on show.
-   No height bound, so nothing is hidden - the trade is vertical space, which is
-   the point of the mode. ---- */
-/* Columns, not a grid: heights vary with the contents here, and a grid row is
-   as tall as its tallest card, so every short bucket left a hole beside its
-   row-mate - a quarter of the layout was dead space. Multicol is the one CSS
-   layout that packs each card directly under the one above it; flex cannot,
-   since a flex line is also as tall as its tallest item, and column-wrapping
-   needs a fixed container height the scrolling pane can't give it.
-   The column count stays what the grid produced: one per 30rem of width. */
-.degree-card-list.is-full {
-  display: block;
-  columns: 30rem;
-  /* `gap` from the base rule still applies - multicol takes its column half.
-     Row spacing is the cells' own margin, below. */
-}
-
-/* Never let a card be split down the middle by a column break. */
-.degree-card-list.is-full .requirement-card-cell {
-  break-inside: avoid;
-  margin-bottom: 0.75rem;
-}
-
-.degree-card-list.is-full .requirement-card {
-  min-height: 0;
-}
-
-/* Wide again, so a full-width card is not one tall stack of single rows. */
-.degree-card-list.is-full .requirement-courses {
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-}
-
-/* Exists only so animate:flip has an element to attach to - a component cannot
-   take an animate: directive. Deliberately plain: no transform, filter,
-   contain, will-change or z-index, any of which would become a containing block
-   for the position:fixed tile being dragged, or a stacking context that traps
-   the Assign popup. */
-.requirement-card-cell {
-  display: flex;
-  min-width: 0;
-}
-
-/* ---- Requirement card - the shared .course-item shell ---- */
-/* No overflow/contain/transform/will-change here: the Assign popup escapes the
-   card upwards, and the dragged tile is position:fixed. */
-.requirement-card {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: var(--req-card-min-h);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-left-width: 3px;
-  border-radius: var(--effect-border-radius-large);
-  padding: 0.875rem 1rem;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    background 0.2s ease;
-}
-
-.requirement-card:hover {
-  border-color: var(--color-border-hover);
-  box-shadow: var(--effect-shadow);
-}
-
-/* The left edge is the at-a-glance signal - every status carries one, not just
-   satisfied. */
-.requirement-card.req-not_satisfied {
-  border-left-color: var(--color-danger);
-}
-
-.requirement-card.req-in_progress {
-  border-left-color: var(--color-warning);
-}
-
-.requirement-card.req-satisfied {
-  border-left-color: var(--color-success);
-  background: var(--color-background-alt);
-}
-
-.requirement-card.req-satisfied .requirement-card-name {
-  color: var(--color-text-secondary);
-}
-
-.requirement-card.is-custom {
-  border-left-style: dashed;
-}
-
-.requirement-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-/* Always two lines tall, wrapped or not: the single biggest lever on keeping
-   every collapsed card the same height. */
-.requirement-card-name {
+.sheet-title {
   margin: 0;
-  font-size: 0.9375rem;
-  line-height: 1.3;
-  min-height: 2.4375rem;
+  font-size: 1.375rem;
   font-weight: var(--font-weight-bold);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
 }
 
-/* status pills */
-.req-status {
-  flex-shrink: 0;
-  font-size: 0.6875rem;
+.sheet-badge {
+  font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
-  padding: 0.25rem 0.5rem;
+  padding: 0.2rem 0.55rem;
   border-radius: var(--effect-border-radius);
+  background: var(--color-warning-background);
+  color: var(--color-warning);
   white-space: nowrap;
 }
 
-.req-status-satisfied {
-  background: var(--color-success-background);
-  color: var(--color-success);
+.sheet-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
-.req-status-in_progress {
-  background: var(--color-warning-background);
-  color: var(--color-warning);
+.sheet-change-btn {
+  padding: 0.35rem 0.85rem;
+  font-size: 0.85rem;
 }
 
-.req-status-not_satisfied {
-  background: var(--color-danger-background);
-  color: var(--color-danger);
+.sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0;
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
 }
 
-/* applied courses - one row per course.
-   MUST stay display:grid: courseDrag treats a flex-column parent as a list
-   whose slots collapse, and flipping that would change drag behaviour in every
-   bucket. One column also makes the row budget deterministic at every width. */
-.requirement-courses {
-  margin: 0.625rem 0 0;
+.sheet-meta > * + *::before {
+  content: '\00b7';
+  /* inline-block so a link's underline doesn't run through the dot, which
+     then reads as a colon */
+  display: inline-block;
+  margin: 0 0.5rem;
+  color: var(--color-text-secondary);
+}
+
+.sheet-meta a,
+.sheet-prompt a,
+.sheet-section-notes a {
+  color: var(--color-primary);
+}
+
+.sheet-header-notes {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.sheet-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.85rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--effect-border-radius);
+  font-size: 0.875rem;
+}
+
+.sheet-prompt-btn {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.sheet-prompt-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.degree-link-btn {
+  background: none;
+  border: none;
   padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.4rem;
+  font: inherit;
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
-.requirement-course {
+/* Change sheet: the same three choices as the import view's picker. */
+.sheet-change {
+  margin-top: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--effect-border-radius);
+}
+
+.sheet-change-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.sheet-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.sheet-picker-field {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  min-height: 3.75rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.sheet-picker select,
+.sheet-prompt-select {
+  max-width: 100%;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--color-text);
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--effect-border-radius);
+}
+
+.sheet-picker select:focus-visible,
+.sheet-prompt-select:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.degree-pick {
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--effect-border-radius);
+}
+
+.degree-pick h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.degree-pick-hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.degree-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* ---- The sheet ----
+   Columns of whole sections, in the sheet's order. TrackingSheetView sets how
+   many from the pane's width and which sections go in each, so the columns
+   are plain flex stacks: opening a section's rules only lengthens its own. */
+.sheet-flow {
+  display: grid;
+  grid-template-columns: repeat(var(--sheet-columns, 1), minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.sheet-col,
+.sheet-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sheet-col {
+  gap: 1rem;
+}
+
+.sheet-block {
+  gap: 0.5rem;
+}
+
+.sheet-section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--effect-border-radius-large);
+  padding: 0.75rem 1rem 0.5rem;
+}
+
+.sheet-section.in-group {
+  margin-left: 0.75rem;
+}
+
+.sheet-group {
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--effect-border-radius);
+}
+
+.sheet-section-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  padding-bottom: 0.4rem;
+}
+
+.sheet-section-title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sheet-section-units {
+  margin-left: 0.35em;
+  font-weight: var(--font-weight-normal);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+
+.sheet-section-notes {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.sheet-section-progress {
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.sheet-section-progress.is-done {
+  color: var(--color-success);
+  font-weight: var(--font-weight-bold);
+}
+
+.sheet-section.is-done {
+  border-left: 3px solid var(--color-success);
+}
+
+.sheet-heading {
+  margin: 0.5rem 0 0.15rem;
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.sheet-text {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.sheet-text p {
+  margin: 0 0 0.2rem;
+}
+
+.sheet-rules-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.sheet-rules-toggle:hover {
+  text-decoration: underline;
+}
+
+/* One shared grid for the column labels and every row, so they line up. */
+.sheet-columns,
+.sheet-slot {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 3.5rem 2.75rem 2.25rem;
+  align-items: center;
+  column-gap: 0.5rem;
+}
+
+.sheet-columns {
+  padding: 0 0.25rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.sheet-columns span:nth-child(n + 3) {
+  text-align: right;
+}
+
+.sheet-slots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-slot {
+  min-height: 2.25rem;
+  padding: 0.15rem 0.25rem;
+  border-top: 1px solid var(--color-rule);
+  font-size: 0.8125rem;
+  transition: background 0.15s ease;
+}
+
+.sheet-slot.drag-over {
+  background: var(--color-primary-background);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+  border-radius: var(--effect-border-radius);
+}
+
+.sheet-slot-n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.sheet-slot-course {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.sheet-slot-hint {
+  min-width: 0;
+  font-style: italic;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-slot-term,
+.sheet-slot-grade,
+.sheet-slot-units {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.sheet-slot-term.is-hint {
+  font-style: italic;
+}
+
+.sheet-slot-grade {
+  font-family: var(--font-family-mono);
+  color: var(--color-text);
+}
+
+.sheet-slot-tr {
+  margin-right: 0.25rem;
+  font-size: 0.625rem;
+  text-decoration: none;
+  color: var(--color-text-secondary);
+}
+
+.sheet-slot-browse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--effect-border-radius);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.sheet-slot-browse:hover,
+.sheet-slot-browse:focus-visible {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  outline: none;
+}
+
+.sheet-slot-browse-icon,
+.sheet-slot-warn-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.sheet-slot-warn {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-warning);
+}
+
+/* ---- Notes ----
+   Folded: most of it is fine print. A section's note links open it. */
+.sheet-notes-summary {
+  padding-bottom: 0.4rem;
+  cursor: pointer;
+}
+
+.sheet-notes-summary .sheet-section-title {
+  display: inline;
+}
+
+.sheet-note-list {
+  margin: 0;
+  padding: 0 0 0.25rem 1.25rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.sheet-note-list li {
+  margin-bottom: 0.5rem;
+  white-space: pre-line;
+}
+
+.sheet-note-list li:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ---- Course tiles: a slot's course, and a course waiting in the rail ----
+   The accent edge is the source: completed, in progress, scheduled. */
+.course-tile {
+  --tile-edge: var(--color-success);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
+  border-left: 3px solid var(--tile-edge);
   border-radius: var(--effect-border-radius);
   background: var(--color-background-alt);
   font-size: 0.85rem;
@@ -593,29 +794,51 @@
     background 0.2s ease;
 }
 
-.requirement-course:focus-visible {
-  border-color: var(--color-primary);
-  outline: none;
+.course-tile.is-progress {
+  --tile-edge: var(--color-warning);
+}
+.course-tile.is-schedule {
+  --tile-edge: var(--color-primary);
+}
+.course-tile.is-transfer {
+  --tile-edge: var(--color-text-secondary);
 }
 
-/* planned (in-progress) and transfer tiles get an accent left edge */
-.requirement-course.is-progress {
-  border-left: 3px solid var(--color-warning);
+.sheet-slot.is-progress .course-tile {
+  --tile-edge: var(--color-warning);
+}
+.sheet-slot.is-schedule .course-tile {
+  --tile-edge: var(--color-primary);
+}
+.sheet-slot.is-transfer .course-tile {
+  --tile-edge: var(--color-text-secondary);
 }
 
-.requirement-course.is-transfer {
-  border-left: 3px solid var(--color-text-secondary);
+/* In a slot the tile is one dense row. */
+.sheet-slot .course-tile {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.875rem;
+  padding: 0.1rem 0.35rem 0.1rem 0.5rem;
+  font-size: 0.8125rem;
 }
 
-/* schedule tiles are the movable ones - grab cursor + drag affordance */
-.requirement-course-draggable {
+.course-tile-draggable {
   cursor: grab;
   /* the drag calls preventDefault; stop text selection too */
   user-select: none;
 }
 
-/* Lifted out of the flow and following the pointer; a placeholder holds its slot. */
-.requirement-course.is-dragging {
+.course-tile-draggable:hover {
+  border-color: var(--color-primary);
+  border-left-color: var(--tile-edge);
+  background: var(--color-surface-hover);
+}
+
+/* Lifted out of the flow and following the pointer; a placeholder holds its place. */
+.course-tile.is-dragging {
   cursor: grabbing;
   box-shadow: var(--effect-shadow-large);
   border-color: var(--color-primary);
@@ -623,7 +846,7 @@
   opacity: 0.95;
 }
 
-/* The slot a dragged tile left behind, and the one a list opens ahead of an
+/* The place a dragged tile left behind, and the one the rail opens ahead of an
    incoming tile. Both are sized in JS and animate their own box, so they must
    not be stretched or squeezed by the list they sit in. */
 .course-drag-placeholder,
@@ -640,214 +863,48 @@
   border-color: var(--color-primary);
 }
 
-.requirement-course-draggable:hover {
-  border-color: var(--color-primary);
-  background: var(--color-surface-hover);
-}
-
-.requirement-course-draggable:active {
-  cursor: grabbing;
-}
-
-/* schedule tiles get a primary accent */
-.requirement-course.is-schedule {
-  border-left: 3px solid var(--color-primary);
-}
-
-/* per-tile assign / remove controls */
-.requirement-course-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-top: 0.25rem;
-}
-
-.requirement-course-remove {
-  margin-left: auto;
-  background: none;
-  border: 1px solid transparent;
-  border-radius: var(--effect-border-radius);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  font-size: 1rem;
-  line-height: 1;
-  padding: 0 0.25rem;
-}
-
-.requirement-course-remove:hover,
-.requirement-course-remove:focus-visible {
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-  outline: none;
-}
-
-/* ---- Card tiles: one dense row each.
-   Scoped to .degree-card-list so the rail keeps the taller two-line tile it
-   measures drop slots from. ---- */
-.degree-card-list .requirement-course {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.25rem;
-  min-width: 0;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.8125rem;
-}
-
-.degree-card-list .requirement-course-code {
-  flex: none;
-}
-
-.degree-card-list .requirement-course-title {
-  flex: 1;
-  min-width: 0;
-  display: block;
-  -webkit-line-clamp: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.degree-card-list .requirement-course-actions {
-  margin-top: 0;
-  flex: none;
-}
-
-.degree-card-list .course-badge,
-.degree-card-list .assign-menu-trigger {
-  padding: 0.1rem 0.35rem;
-  font-size: 0.6875rem;
-}
-
-/* ---- Card actions row: "+N more" and the Browse affordance share one row, so
-   the collapsed body always costs exactly COLLAPSED_ROWS. ---- */
-/* margin-top:auto pins it to the foot of the card, so a bucket with little to
-   show reads as header / progress / action rather than as a half-empty box. */
-.requirement-card-actions {
-  display: flex;
-  align-items: stretch;
-  gap: 0.4rem;
-  min-height: 2.25rem;
-  margin-top: auto;
-  padding-top: 0.4rem;
-}
-
-.requirement-card-toggle {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.25rem 0.6rem;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--effect-border-radius);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-family: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    color 0.2s ease;
-}
-
-.requirement-card-toggle:hover,
-.requirement-card-toggle:focus-visible {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  outline: none;
-}
-
-/* The collapsed stand-in for up to twelve "Course needed" tiles. Keeps
-   .requirement-course-empty: that class and its browseForBucket click are the
-   catalog entry point, and an e2e test clicks the first one on the page. */
-.degree-card-list .requirement-card-browse {
-  /* display:flex, not just a direction: a <button> is inline-block by default,
-     and the two labels then wrapped onto a second line in a narrow column,
-     making the card taller than its row-mates. */
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  /* Matches .requirement-card-toggle, its row-mate. */
-  padding: 0.25rem 0.6rem;
-  min-height: 0;
-}
-
-.degree-card-list .requirement-card-browse .requirement-course-empty-label {
-  flex: none;
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-/* The strip is the only thing standing in for the ghost slots, so its call to
-   action is always readable - not revealed on hover like the expanded tiles. */
-.degree-card-list
-  .requirement-card-browse
-  .requirement-course-empty-hint::before {
-  content: '·';
-  margin-right: 0.35rem;
-}
-
-.degree-card-list .requirement-card-browse .requirement-course-empty-hint {
-  opacity: 1;
-  max-width: none;
-  margin-left: 0;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The expanded card's collapse control, below the body rather than in it. */
-.requirement-card-less {
-  align-self: flex-start;
-  margin-top: 0.5rem;
-}
-
-/* drop-target highlight while dragging a course over a card.
-   Must stay after the .req-* rules above: equal specificity, so source order
-   decides which colour the left edge gets. */
-.requirement-card.drag-over {
-  border-color: var(--color-primary);
-  background: var(--color-primary-background);
-  box-shadow: var(--effect-shadow-hover);
-}
-
-.requirement-course-top {
+.course-tile-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;
 }
 
-.requirement-course-code {
-  font-family: var(--font-family-mono);
-  color: var(--color-text);
-  font-weight: var(--font-weight-medium);
+.course-tile-term {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.course-tile-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
 }
 
 /* clickable course code - opens the catalog entry on the classes page */
-.requirement-course-link {
+.course-tile-code {
+  flex: none;
   background: none;
   border: none;
   padding: 0;
   margin: 0;
   cursor: pointer;
   text-align: left;
+  font-family: var(--font-family-mono);
   font-size: inherit;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
 }
 
-.requirement-course-link:hover,
-.requirement-course-link:focus-visible {
+.course-tile-code:hover,
+.course-tile-code:focus-visible {
   color: var(--color-primary);
   text-decoration: underline;
   outline: none;
 }
 
-.requirement-course-title {
+.course-tile-title {
   color: var(--color-text-secondary);
   line-height: 1.25;
   display: -webkit-box;
@@ -856,151 +913,12 @@
   overflow: hidden;
 }
 
-/* Says why a card the status filter would hide is still showing. */
-.degree-placed-note {
-  margin: 0 0 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-primary);
-  border-radius: var(--effect-border-radius);
-  background: var(--color-background-alt);
-  font-size: 0.85rem;
-}
-
-.degree-placed-note-dismiss {
-  margin-left: 0.5rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-primary);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-/* A placement the requirement's own rules don't list: allowed, but flagged. */
-.requirement-course-hint {
-  font-size: 0.7rem;
-  color: var(--color-text-secondary);
-  font-style: italic;
-}
-
-/* empty placeholder tile - a clickable slot still needing a course */
-.requirement-course-empty {
-  align-items: center;
-  justify-content: center;
-  /* Spelled out rather than inherited from .requirement-course: the collapsed
-     browse strip does not carry that class, and a bare <button> would fall back
-     to the UA's 2px square border. */
-  border: 1px dashed var(--color-border);
-  border-radius: var(--effect-border-radius);
-  background: transparent;
-  cursor: pointer;
-  text-align: center;
-  font-family: inherit;
-  color: inherit;
-  /* Named, not var(--effect-transition): that expands to `all 0.5s ease`, which
-     would tween the card's own growth on expand. */
-  transition:
-    border-color 0.2s ease,
-    background 0.2s ease;
-}
-
-.requirement-course-empty:hover,
-.requirement-course-empty:focus-visible {
-  border-color: var(--color-primary);
-  background: var(--color-background-alt);
-  outline: none;
-}
-
-.requirement-course-empty-label {
-  font-size: 0.9rem;
-  color: var(--color-text-secondary);
-}
-
-.degree-card-list .requirement-course-empty-label {
-  color: var(--color-primary);
-}
-
-.requirement-course-empty-hint {
-  font-size: 0.75rem;
-  color: var(--color-primary);
-  opacity: 0;
-  /* Collapses sideways, not vertically: the tiles that carry a hint are all
-     flex rows, so a height collapse left the hidden hint at full width and
-     pushed the label off-centre, while the reveal's margin-top dropped the
-     hint below the label's centre line. */
-  max-width: 0;
+.sheet-slot .course-tile-title {
+  flex: 1;
+  min-width: 0;
+  display: block;
   white-space: nowrap;
-  overflow: hidden;
-  transition: var(--effect-transition);
-}
-
-/* Ghost tile: with the hint collapsed it must occupy no width whatever, or the
-   label lands off-centre by half a gap. The reveal's own margin-left separates
-   the two once the hint is on show. */
-.requirement-course.requirement-course-empty {
-  gap: 0;
-}
-
-/* Ghost tiles only (.requirement-course), never the collapsed browse strip:
-   that strip keeps its hint on show, and revealing it again on hover added a
-   margin that grew the strip - and so the whole card - under the cursor. */
-.requirement-course.requirement-course-empty:hover
-  .requirement-course-empty-hint,
-.requirement-course.requirement-course-empty:focus-visible
-  .requirement-course-empty-hint {
-  opacity: 1;
-  /* Comfortably past the hint's ~5.5rem, so no theme's metrics can clip it. */
-  max-width: 10rem;
-  margin-left: 0.4rem;
-}
-
-/* A slot whose requirement has no course list (MQP, IQP, ...): the same box as
-   a Browse slot, so the card's height does not change, but a plain element with
-   nothing to click. Declared after the hover rules above so it wins them. */
-.requirement-course-empty.is-static,
-.requirement-course-empty.is-static:hover {
-  cursor: default;
-  border-color: var(--color-border);
-  background: transparent;
-}
-
-.requirement-course-empty.is-static .requirement-course-empty-label {
-  color: var(--color-text-secondary);
-}
-
-/* Always on show, as in the collapsed strip: it is the slot's whole message. */
-.requirement-course-empty.is-static .requirement-course-empty-hint {
-  opacity: 1;
-  max-width: none;
-  margin-left: 0.4rem;
-  color: var(--color-text-secondary);
-}
-
-.course-badge {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-  padding: 0.25rem 0.5rem;
-  border-radius: calc(var(--effect-border-radius) / 2);
-  white-space: nowrap;
-}
-
-.course-badge-transfer {
-  background: var(--color-background-alt);
-  color: var(--color-text-secondary);
-}
-
-.course-badge-progress {
-  background: var(--color-warning-background);
-  color: var(--color-warning);
-}
-
-.course-badge-grade {
-  background: var(--color-background-alt);
-  color: var(--color-text-secondary);
-  font-family: var(--font-family-mono);
+  text-overflow: ellipsis;
 }
 
 /* ---- Assign menu - the click/keyboard path for placing a course ---- */
@@ -1020,6 +938,15 @@
   transition: var(--effect-transition);
 }
 
+/* An icon-sized trigger, for a tile that already sits in a slot. */
+.assign-menu-trigger.is-compact {
+  min-width: 1.5rem;
+  padding: 0 0.3rem;
+  border-color: transparent;
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
 .assign-menu-trigger:hover,
 .assign-menu-trigger:focus-visible {
   border-color: var(--color-primary);
@@ -1032,10 +959,9 @@
   bottom: calc(100% + 0.25rem);
   left: 0;
   z-index: 20;
-  /* Sized to its names, not to the 50px trigger it hangs from, so a bucket
-     name and its "9 credits left" label sit side by side without the name
-     breaking onto four lines. Every real use spans its container instead (see
-     below), so this only matters for a menu hung from a bare button. */
+  /* Sized to its names, not to the small trigger it hangs from, so a section
+     name and its "3 of 6" label sit side by side without the name breaking
+     onto four lines. */
   width: max-content;
   min-width: 18rem;
   max-width: min(24rem, calc(100vw - 2rem));
@@ -1075,26 +1001,28 @@
   font-style: italic;
 }
 
-/* The popup spans the course it belongs to, not its small button. The rail
-   clips anything wider than itself, and in a card row or a course finder card
-   the button sits at the right edge, so a popup hung from it either ran off
-   the screen or left only ~118px for a bucket name. The course's own width is
-   always on screen and wide enough for a name beside its "9 credits left". */
-.degree-rail .requirement-course,
-.degree-card-list .requirement-course,
-.course-finder-row {
+.assign-menu-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.assign-menu-item.is-danger {
+  color: var(--color-danger);
+}
+
+/* The popup spans the tile it belongs to, not its small button. The rail
+   clips anything wider than itself, and in a slot the button sits at the
+   right edge, so a popup hung from it either ran off the screen or left only
+   ~118px for a section name. */
+.degree-rail .course-tile {
   position: relative;
 }
 
-.degree-rail .assign-menu,
-.degree-card-list .assign-menu,
-.course-finder-row .assign-menu {
+.degree-rail .assign-menu {
   position: static;
 }
 
-.degree-rail .assign-menu-popup,
-.degree-card-list .assign-menu-popup,
-.course-finder-row .assign-menu-popup {
+.degree-rail .assign-menu-popup {
   left: 0;
   right: 0;
   width: auto;
@@ -1102,9 +1030,16 @@
   max-width: none;
 }
 
-/* Too narrow there for a name and its label side by side. */
-.degree-rail .assign-menu-bucket {
-  grid-template-columns: minmax(0, 1fr);
+/* In a slot the popup hangs from the button and opens leftward, since the
+   button sits at the row's right edge. */
+.sheet-slot .assign-menu-popup {
+  left: auto;
+  right: 0;
+  transform-origin: bottom right;
+}
+
+.sheet-slot .assign-menu-popup.opens-down {
+  transform-origin: top right;
 }
 
 /* No room above the trigger (a course at the top of the rail, say): drop
@@ -1115,41 +1050,40 @@
   transform-origin: top left;
 }
 
-/* A bucket choice: its name, what it still needs, and its bar, edged in its
-   status colour like the card it stands for. */
-.assign-menu-bucket {
-  --assign-edge: var(--color-text-secondary);
+/* A section choice: its name and how full it is. A green edge marks one with
+   an empty slot the course fits by the sheet's own rule. */
+.assign-menu-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.3rem 0.75rem;
-  border-left: 3px solid var(--assign-edge);
+  border-left: 3px solid transparent;
 }
 
-.assign-menu-bucket.req-not_satisfied {
-  --assign-edge: var(--color-danger);
-}
-.assign-menu-bucket.req-in_progress {
-  --assign-edge: var(--color-warning);
-}
-.assign-menu-bucket.req-satisfied {
-  --assign-edge: var(--color-success);
+.assign-menu-section.fits {
+  border-left-color: var(--color-success);
 }
 
-.assign-menu-bucket-name {
+.assign-menu-section-name {
   line-height: 1.3;
 }
 
-.assign-menu-bucket-meta {
+.assign-menu-section-meta {
   font-size: 0.7rem;
   font-style: normal;
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
-.assign-menu-bucket .degree-progress-bar {
-  grid-column: 1 / -1;
-  height: 4px;
+/* Too narrow there for a name and its label side by side. */
+.degree-rail .assign-menu-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.assign-menu-rule {
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--color-rule);
 }
 
 .assign-menu-empty {
@@ -1157,267 +1091,6 @@
   padding: 0.5rem 0.75rem;
   font-size: 0.85rem;
   color: var(--color-text-secondary);
-}
-
-/* ---- Bucket config modal ---- */
-
-/* The shared .modal-body is a row flexbox for the confirm dialog's icon + text;
-   this modal stacks instead, and needs more width for full requirement names.
-
-   Qualified with .modal-dialog on purpose: degree-page.css is imported before
-   modal.css, so a bare .bucket-config-dialog ties with .modal-dialog's 500px
-   default and loses on source order. */
-.modal-dialog.bucket-config-dialog {
-  max-width: 1000px;
-}
-
-.bucket-config-dialog .modal-body {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.bucket-config-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-.bucket-config-list {
-  position: relative;
-}
-
-.bucket-config-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  background: var(--color-background-alt);
-  /* Displaced rows slide aside to open the gap the dragged row drops into. */
-  transition: transform 0.16s ease;
-}
-
-/* The dragged row tracks the pointer exactly, or it lags behind. */
-.bucket-config-row.is-dragging {
-  transition: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bucket-config-row {
-    transition: none;
-  }
-}
-
-/* The row being dragged: lifted, and moving only on Y (the action clamps it to
-   the list, so it can never leave the box). */
-.bucket-config-row.is-dragging {
-  position: relative;
-  z-index: 5;
-  cursor: grabbing;
-  border-color: var(--color-primary);
-  background: var(--color-surface-elevated);
-  box-shadow: var(--effect-shadow-large);
-}
-
-.bucket-config-handle {
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
-  cursor: grab;
-  user-select: none;
-  /* the handle owns the gesture, so the browser must not scroll from it */
-  touch-action: none;
-  padding: 0 0.25rem;
-}
-
-.bucket-config-handle:active {
-  cursor: grabbing;
-}
-
-.bucket-config-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bucket-config-target {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.bucket-config-action {
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.75rem;
-  padding: 0.25rem 0.5rem;
-  transition: var(--effect-transition);
-}
-
-.bucket-config-action:hover,
-.bucket-config-action:focus-visible {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  outline: none;
-}
-
-.bucket-config-action.is-danger:hover,
-.bucket-config-action.is-danger:focus-visible {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.bucket-config-edit {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  flex: 1;
-  flex-wrap: wrap;
-}
-
-.bucket-config-add {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  background: var(--color-background-alt);
-}
-
-.bucket-config-add-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.bucket-config-add-btn {
-  width: 100%;
-}
-
-/* ---- Responsive ---- */
-
-/* Below the sidebar breakpoint the rail can't hold a column, so DegreePage
-   drops it for the To place list at the top of the page. */
-@media (max-width: 991px) {
-  .degree-requirements {
-    --req-card-min-w: 20rem;
-  }
-
-  .degree-content {
-    padding: 1.5rem 1.5rem 4rem;
-  }
-}
-
-/* One column: nothing to line a card up with, so the fixed height that keeps
-   grid rows even only leaves empty space under short buckets. */
-@media (max-width: 700px) {
-  .degree-card-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .degree-requirements {
-    --req-card-min-h: auto;
-  }
-
-  .requirement-card-name {
-    min-height: 0;
-  }
-}
-
-/* Phones. One 0.75rem gutter, the header's and the Classes page's, and
-   everything inside a card a further 0.75rem in: the page, the To place list,
-   the summary and every card share those two edges. Tap targets are 40px or
-   more. The rail, the legend and the drag affordances are gone - see
-   DegreePage, RequirementList and RequirementCard for what replaces them. */
-@media (max-width: 560px) {
-  .degree-content {
-    padding: 0.75rem 0.75rem 3rem;
-  }
-
-  .degree-summary,
-  .degree-card-list .requirement-card {
-    padding: 0.75rem;
-  }
-
-  .degree-card-list {
-    gap: 0.75rem;
-  }
-
-  .degree-filter-chip,
-  .requirement-card-toggle,
-  .degree-card-list .requirement-card-browse,
-  .degree-card-list .requirement-course-empty {
-    min-height: 40px;
-  }
-
-  .requirement-card-actions {
-    min-height: 40px;
-  }
-
-  .degree-dropzone {
-    padding: 1.5rem 1rem;
-  }
-
-  /* The status pill goes under the name instead of beside it, so the name has
-     the card's full width, and may take a third line: the distinguishing part
-     of "Humanities and Arts Completion of Degree" used to be clipped, with
-     the full text only in a title tooltip a phone can't show. Phone cards size
-     to content, so the extra line costs no row alignment. */
-  .requirement-card-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.4rem;
-  }
-
-  .requirement-card-name {
-    -webkit-line-clamp: 3;
-  }
-
-  /* Configure buckets: a name beside the handle, credit target and the Edit /
-     Delete buttons left it 6-100px wide and ellipsized. Now the name takes the
-     row (and wraps), with target and buttons on a line under it. */
-  .bucket-config-row {
-    flex-wrap: wrap;
-    row-gap: 0.5rem;
-  }
-
-  .bucket-config-handle {
-    align-self: flex-start;
-  }
-
-  .bucket-config-name {
-    flex: 1 1 calc(100% - 2.5rem);
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  /* Pushes the badge and buttons to the right of the second line. */
-  .bucket-config-target {
-    margin-right: auto;
-  }
-
-  /* The edit form fills the row: stacked fields, then Save and Cancel. */
-  .bucket-config-edit {
-    flex: 1 1 calc(100% - 2.5rem);
-  }
-
-  .bucket-config-edit .field {
-    flex: 1 1 100%;
-  }
-
-  .bucket-config-edit .modal-btn {
-    flex: 1 1 0;
-  }
 }
 
 /* ---- To place, below 992px (ToPlaceList.svelte) ---- */
@@ -1519,26 +1192,18 @@
   color: var(--color-text-secondary);
 }
 
-/* ---- Record actions menu and phone one-line summary (DegreeSummary.svelte) ---- */
+/* ---- Record actions menu (SheetHeader.svelte) and the phone's folded summary ---- */
 .degree-summary-compact {
   margin-bottom: 0.75rem;
 }
 
-.degree-summary-line {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .degree-summary-toggle {
-  flex: 1;
-  min-width: 0;
+  width: 100%;
   min-height: 44px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   padding: 0;
   background: none;
   border: none;
@@ -1548,12 +1213,8 @@
   cursor: pointer;
 }
 
-.degree-summary-compact .degree-summary-title {
-  max-width: 100%;
-  font-size: 1.0625rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.degree-summary-title {
+  font-weight: var(--font-weight-bold);
 }
 
 .degree-summary-pct {
@@ -1573,13 +1234,23 @@
   transform: rotate(180deg);
 }
 
+.degree-summary-bar {
+  height: 6px;
+  margin-top: 0.4rem;
+}
+
+.degree-summary-compact .degree-credit-stats {
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
 .degree-summary-more {
   position: relative;
 }
 
 .degree-summary-more-btn {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1614,170 +1285,6 @@
 
 .degree-summary-menu .assign-menu-item {
   min-height: 44px;
-}
-
-.assign-menu-item.is-danger {
-  color: var(--color-danger);
-}
-
-.assign-menu-item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.degree-summary-bar {
-  height: 6px;
-  margin-top: 0.4rem;
-}
-
-.degree-summary-compact .degree-summary-sub {
-  margin-top: 0.75rem;
-}
-
-.degree-summary-compact .degree-credit-stats {
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-/* ---- Search bar and toolbars (RequirementList.svelte) ---- */
-/* Wide: search, the status chips and the layout toggle share one row,
-   wrapping as the column narrows; the toggle keeps to the right. */
-.degree-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.degree-toolbar .degree-search-bar {
-  flex: 1 1 14rem;
-  max-width: 24rem;
-  min-height: 2.25rem;
-}
-
-.degree-toolbar .degree-filter-row {
-  margin-bottom: 0;
-}
-
-.degree-toolbar .degree-umbrella-toggle {
-  margin-left: 0;
-}
-
-.degree-toolbar .degree-filter-chip {
-  min-height: 2.25rem;
-}
-
-.degree-toolbar .degree-view-group {
-  margin-left: auto;
-}
-
-/* Phone: search and a Filter button. */
-/* Sticks once scrolled to, on the page's own background so cards pass under
-   it cleanly. */
-.degree-phone-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  gap: 0.5rem;
-  margin: -0.5rem 0 0.25rem;
-  padding: 0.5rem 0;
-  background: var(--color-background-alt);
-}
-
-.degree-search-bar:hover {
-  border-color: var(--color-border-hover);
-}
-
-.degree-search-bar {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.75rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-size: 0.9rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-.degree-phone-toolbar .degree-search-bar {
-  min-height: 44px;
-}
-
-.degree-phone-toolbar .filter-btn {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.degree-filter-panel {
-  display: grid;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-  padding: 0.75rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius-large);
-}
-
-.degree-filter-panel .degree-filter-row {
-  margin-bottom: 0;
-}
-
-.degree-filter-panel .degree-umbrella-toggle {
-  margin-left: 0;
-}
-
-.degree-filter-layout {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-border);
-}
-
-.degree-filter-layout-label {
-  font-size: 0.85rem;
-  color: var(--color-text-secondary);
-}
-
-/* ---- Phone: a course row is one button (RequirementCard.svelte) ---- */
-.degree-card-list .requirement-course-tap {
-  width: 100%;
-  min-height: 44px;
-  padding: 0.4rem 0.6rem;
-  text-align: left;
-  font-family: inherit;
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.requirement-course-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.degree-card-list .requirement-course-tap .requirement-course-title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  white-space: normal;
-}
-
-/* The grade and Transfer badges sit on the row's own background, so they
-   need an edge to read as badges at all. */
-.requirement-course-tap .course-badge-grade,
-.requirement-course-tap .course-badge-transfer {
-  border: 1px solid var(--color-border);
 }
 
 /* ---- Phone: the Move sheet (MoveCourseSheet.svelte) ---- */
@@ -1815,13 +1322,12 @@
   color: var(--color-text-secondary);
 }
 
-.move-sheet-buckets {
+.move-sheet-sections {
   display: grid;
   gap: 0.5rem;
 }
 
-.move-sheet-bucket {
-  --move-edge: var(--color-text-secondary);
+.move-sheet-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -1834,57 +1340,46 @@
   color: var(--color-text);
   background: var(--color-background-alt);
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--move-edge);
+  border-left: 3px solid transparent;
   border-radius: var(--effect-border-radius);
   cursor: pointer;
 }
 
-.move-sheet-bucket.req-not_satisfied {
-  --move-edge: var(--color-danger);
-}
-.move-sheet-bucket.req-in_progress {
-  --move-edge: var(--color-warning);
-}
-.move-sheet-bucket.req-satisfied {
-  --move-edge: var(--color-success);
+.move-sheet-section.fits {
+  border-left-color: var(--color-success);
 }
 
-.move-sheet-bucket:hover:not(:disabled) {
+.move-sheet-section:hover:not(:disabled) {
   border-color: var(--color-primary);
-  border-left-color: var(--move-edge);
 }
 
-.move-sheet-bucket.is-current {
+.move-sheet-section:disabled {
   cursor: default;
   opacity: 0.6;
 }
 
-.move-sheet-bucket-name {
+.move-sheet-section-name {
   font-size: 0.9rem;
   font-weight: var(--font-weight-medium);
   line-height: 1.3;
 }
 
-.move-sheet-bucket-meta {
+.move-sheet-section-meta {
   font-size: 0.75rem;
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
-.move-sheet-bucket .degree-progress-bar {
-  grid-column: 1 / -1;
-  height: 6px;
-}
-
 .move-sheet-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--color-border);
 }
 
 .move-sheet-actions .btn {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 44px;
 }
 
@@ -1912,20 +1407,123 @@
   }
 }
 
-/* Touch: drag is unavailable, so the Assign menu is the path - size it for a finger. */
-html.is-mobile .assign-menu-trigger,
-html.is-mobile .requirement-course-remove {
+/* Touch: drag is unavailable, so the Place menu is the path - size it for a finger. */
+html.is-mobile .assign-menu-trigger {
   padding: 0.5rem 0.75rem;
 }
 
-/* Same scope as the hover reveal above: touch has no hover, so the ghost tiles
-   show their hint outright. The browse strip already shows its own. */
-html.is-mobile
-  .requirement-course.requirement-course-empty
-  .requirement-course-empty-hint {
-  opacity: 1;
-  max-width: 10rem;
-  margin-left: 0.4rem;
+/* ---- Responsive ---- */
+
+/* Below the sidebar breakpoint the rail can't hold a column, so DegreePage
+   drops it for the To place list at the top of the page. */
+@media (max-width: 991px) {
+  .degree-content {
+    padding: 1.5rem 1.5rem 4rem;
+  }
+}
+
+/* Phones. One 0.75rem gutter, the header's and the Classes page's, and
+   everything inside a section a further 0.75rem in. Every control is 40px or
+   more tall. The rail and the drag affordances are gone - the To place list
+   and the Move sheet replace them. The Term column drops under the course
+   (and out when empty) to leave the course its width. */
+@media (max-width: 560px) {
+  .degree-content {
+    padding: 0.75rem 0.75rem 3rem;
+  }
+
+  .degree-summary {
+    padding: 0.75rem;
+  }
+
+  .degree-dropzone {
+    padding: 1.5rem 1rem;
+  }
+
+  .sheet-title {
+    font-size: 1.125rem;
+  }
+
+  .sheet-section {
+    padding: 0.5rem 0.75rem 0.25rem;
+  }
+
+  .sheet-columns,
+  .sheet-slot {
+    grid-template-columns: 1.75rem minmax(0, 1fr) 2.25rem 2rem;
+    grid-template-areas: 'n course grade units';
+    column-gap: 0.4rem;
+  }
+
+  .sheet-columns span:nth-child(3) {
+    display: none;
+  }
+
+  .sheet-slot {
+    min-height: 2.75rem;
+    grid-template-areas:
+      'n course grade units'
+      '. term term term';
+  }
+
+  .sheet-slot-n {
+    grid-area: n;
+  }
+  .sheet-slot-course {
+    grid-area: course;
+  }
+  .sheet-slot-grade {
+    grid-area: grade;
+  }
+  .sheet-slot-units {
+    grid-area: units;
+  }
+  .sheet-slot-term {
+    grid-area: term;
+    text-align: left;
+    font-size: 0.75rem;
+  }
+
+  .sheet-slot-term:empty {
+    display: none;
+  }
+
+  .sheet-slot .course-tile {
+    min-height: 2.5rem;
+  }
+
+  .sheet-slot-browse,
+  .assign-menu-trigger,
+  .sheet-picker select,
+  .sheet-prompt-select,
+  .sheet-picker .btn,
+  .sheet-change-btn,
+  .sheet-prompt-btn,
+  .sheet-rules-toggle,
+  .degree-link-btn,
+  .course-tile-code {
+    min-height: 40px;
+  }
+
+  .sheet-slot-browse,
+  .assign-menu-trigger.is-compact {
+    min-width: 40px;
+  }
+
+  .sheet-slot-browse {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sheet-picker-field,
+  .sheet-picker select,
+  .sheet-picker .btn {
+    width: 100%;
+  }
+
+  .sheet-header-actions {
+    margin-left: 0;
+  }
 }
 
 /* ---- Post-import experimental-feature warning ---- */

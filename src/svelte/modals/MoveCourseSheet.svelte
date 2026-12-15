@@ -1,64 +1,81 @@
 <script lang="ts">
   import Modal from './Modal.svelte';
   import CloseButton from '../ui/CloseButton.svelte';
-  import { degreeState, placeableBuckets } from '../degree/degreeState.svelte';
-  import { degreeBucketService } from '../../services/degree/degreeBucketService';
+  import { degreeState } from '../degree/degreeState.svelte';
+  import { degreeSheetService } from '../../services/degree/degreeSheetService';
   import { degreePlanService } from '../../services/degree/degreePlanService';
-  import { remainingLabel, statusLabel } from '../degree/progressLabels';
-  import { refocusAfter } from '../degree/focusHelpers';
+  import { sectionChoices } from '../../services/degree/sheet/sectionSlots';
+  import { entryControl, refocusAfter } from '../degree/focusHelpers';
 
   /**
    * Placing a course on a phone. Touch can't drag a course (a finger on one
-   * scrolls the page), and the Assign popup had no room to open, so tapping a
-   * course opens this sheet instead: every bucket it could go in, each with
+   * scrolls the page), and the Place popup had no room to open, so tapping a
+   * course opens this sheet instead: every section it could go in, each with
    * the progress it would feed, plus taking it back out and its catalog entry.
    */
   let { onRequestClose }: { onRequestClose: () => void } = $props();
 
-  const courseId = $derived(degreeState.moving);
+  const entryKey = $derived(degreeState.moving);
   const entry = $derived(
-    courseId
-      ? degreeState.courseIndex.find(e => e.courseId === courseId)
-      : undefined,
+    entryKey ? degreeState.entryByKey.get(entryKey) : undefined,
   );
-  const current = $derived(
-    courseId ? (degreeState.config.assignments[courseId] ?? null) : null,
+  const slotKey = $derived(
+    entryKey ? degreeSheetService.slotOf(entryKey) : null,
+  );
+  const pinned = $derived(
+    entryKey ? degreeState.pins[entryKey] !== undefined : false,
   );
 
-  const buckets = $derived(placeableBuckets(current));
+  const sections = $derived(
+    degreeState.activeSheet && degreeState.fill && degreeState.slotRefs && entry
+      ? sectionChoices(
+          degreeState.activeSheet,
+          degreeState.fill,
+          degreeState.slotRefs,
+          entry,
+          slotKey,
+        )
+      : [],
+  );
 
   /**
    * The sheet was opened from the course's own row, which moves or goes away
    * with the placement, so the modal has nothing to hand focus back to. Land on
    * the course where it is now, else the first course still waiting.
    */
-  function refocus(id: string): void {
+  function refocus(key: string): void {
     void refocusAfter(
-      () =>
-        document.querySelector<HTMLElement>(
-          `[data-course-id="${CSS.escape(id)}"]:is(button, .requirement-course)`,
-        ),
+      () => entryControl(key, '.assign-menu-trigger'),
+      () => entryControl(key, '.course-tile-code'),
       () =>
         document.querySelector<HTMLElement>(
           '#degree-to-place .degree-to-place-row',
         ),
-      () => document.querySelector<HTMLElement>('#degree-summary-more-btn'),
+      () => document.getElementById('degree-summary-more-btn'),
     );
   }
 
-  function place(bucketId: string): void {
+  function place(sectionId: string): void {
     onRequestClose();
-    if (courseId && bucketId !== current) {
-      degreeBucketService.assign(courseId, bucketId);
-      refocus(courseId);
+    if (entryKey) {
+      degreeSheetService.placeInSection(entryKey, sectionId);
+      refocus(entryKey);
     }
   }
 
   function remove(): void {
     onRequestClose();
-    if (courseId) {
-      degreeBucketService.unassign(courseId);
-      refocus(courseId);
+    if (entryKey) {
+      degreeSheetService.sendToRail(entryKey);
+      refocus(entryKey);
+    }
+  }
+
+  function unpin(): void {
+    onRequestClose();
+    if (entryKey) {
+      degreeSheetService.unpin(entryKey);
+      refocus(entryKey);
     }
   }
 
@@ -78,7 +95,7 @@
   {#snippet header(close)}
     <div class="modal-header move-sheet-header">
       <div class="move-sheet-course">
-        <span class="requirement-course-code">{entry?.code}</span>
+        <span class="course-tile-code">{entry?.code}</span>
         <span class="move-sheet-title">{entry?.title}</span>
       </div>
       <CloseButton onclick={close} />
@@ -86,59 +103,50 @@
   {/snippet}
 
   <div class="move-sheet-body">
-    <h3 class="move-sheet-label">{current ? 'Move to' : 'Place in'}</h3>
-    <div class="move-sheet-buckets">
-      {#each buckets as bucket (bucket.id)}
-        {@const progress = degreeState.progressById.get(bucket.id)}
-        {@const here = bucket.id === current}
+    <h3 class="move-sheet-label">{slotKey ? 'Move to' : 'Place in'}</h3>
+    <div class="move-sheet-sections">
+      {#each sections as item (item.section.id)}
         <button
           type="button"
-          class="move-sheet-bucket req-{progress?.status ?? bucket.status}"
-          class:is-current={here}
-          disabled={here}
-          aria-current={here ? 'true' : undefined}
-          onclick={() => place(bucket.id)}
+          class="move-sheet-section"
+          class:is-current={item.current}
+          class:fits={item.fits}
+          disabled={item.full}
+          aria-current={item.current ? 'true' : undefined}
+          onclick={() => place(item.section.id)}
         >
-          <span class="move-sheet-bucket-name">{bucket.name}</span>
-          <span class="move-sheet-bucket-meta">
-            {#if here}
+          <span class="move-sheet-section-name">{item.section.title}</span>
+          <span class="move-sheet-section-meta">
+            {#if item.current}
               Here now
-            {:else if progress}
-              {remainingLabel(progress) ?? statusLabel(progress)}
+            {:else if item.full}
+              Full
+            {:else if item.fits}
+              Has a slot it fits
             {/if}
-            {#if !here && entry && degreePlanService.mayNotCount(bucket, entry.code)}
-              &middot; may not count
+            {#if item.progress}
+              {#if item.current || item.full || item.fits}&middot;{/if}
+              {item.progress.filledSlots} of {item.progress.totalSlots}
             {/if}
           </span>
-          {#if progress}
-            <span class="degree-progress-bar" aria-hidden="true">
-              <span
-                class="degree-progress-seg seg-earned"
-                style:width="{progress.segments.earned * 100}%"
-              ></span>
-              <span
-                class="degree-progress-seg seg-planned"
-                style:width="{progress.segments.planned * 100}%"
-              ></span>
-              <span
-                class="degree-progress-seg seg-schedule"
-                style:width="{progress.segments.schedule * 100}%"
-              ></span>
-            </span>
-          {/if}
         </button>
       {:else}
-        <p class="empty-state">No buckets yet.</p>
+        <p class="empty-state">No sections to place in.</p>
       {/each}
     </div>
   </div>
 
   <div class="move-sheet-actions">
-    {#if current}
+    {#if slotKey}
       <button
         type="button"
         class="btn btn-secondary move-sheet-remove"
-        onclick={remove}>Remove from bucket</button
+        onclick={remove}>Back to To place</button
+      >
+    {/if}
+    {#if pinned && entry && entry.source !== 'schedule'}
+      <button type="button" class="btn btn-secondary" onclick={unpin}
+        >Let Workday place it</button
       >
     {/if}
     <button type="button" class="btn btn-secondary" onclick={details}

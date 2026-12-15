@@ -2,10 +2,9 @@ import { test, expect, type Page } from './fixtures';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The Degree page on a phone. Touch can't drag a course, so placing one goes
- * through the Move sheet; the Unassigned rail becomes the To place list at the
- * top of the page, the summary folds to one line, and the filters hide behind
- * a button beside the search bar.
+ * The tracking sheet on a phone. Touch can't drag a course, so placing one
+ * goes through the Move sheet; the rail becomes the To place list at the top
+ * of the page, and the summary folds to one line.
  *
  * Firefox has no `isMobile`, so a phone is a 390x844 touch viewport with an
  * iPhone user agent, as in narrow-layout.spec.ts.
@@ -42,34 +41,36 @@ async function setup(page: Page): Promise<void> {
   await warning.waitFor({ state: 'detached' });
   await page.evaluate(async () => {
     const s = (window as any).services;
-    const deps = s.courseDataService.getAllDepartments();
-    for (const n of ['1004', '2102']) {
-      const course = deps
-        .find((d: any) => d.abbreviation === 'CS')
-        .courses.find((c: any) => c.number === n);
-      await s.courseSelectionService.selectCourse(course);
+    const cs = s.courseDataService
+      .getAllDepartments()
+      .find((d: any) => d.abbreviation === 'CS').courses;
+    for (const n of ['3733', '4241']) {
+      await s.courseSelectionService.selectCourse(
+        cs.find((c: any) => c.number === n),
+      );
     }
   });
 }
+
+const scheduleRows = (page: Page) =>
+  page.locator('.degree-to-place-row[data-entry-key^="sc:"]');
 
 test('unplaced courses are listed at the top, not in a rail', async ({
   page,
 }) => {
   await setup(page);
   await expect(page.locator('.degree-rail')).toHaveCount(0);
-  const list = page.locator('#degree-to-place');
-  await expect(list.locator('.degree-to-place-count')).toHaveText('2');
-  await expect(list.locator('.degree-to-place-row')).toHaveCount(2);
+  await expect(scheduleRows(page)).toHaveCount(2);
 
   // Its count also sits in the bottom bar's left slot.
   const barButton = page.locator('.drawer-toggle-to-place');
   await expect(barButton).toBeVisible();
-  await expect(barButton.locator('.drawer-toggle-count')).toHaveText('2');
+  await expect(barButton.locator('.drawer-toggle-count')).not.toHaveText('0');
 });
 
 test('tapping a course places it through the Move sheet', async ({ page }) => {
   await setup(page);
-  await page.locator('.degree-to-place-row').first().tap();
+  await scheduleRows(page).filter({ hasText: 'CS 3733' }).tap();
 
   const sheet = page.locator('[data-modal-type="move-course"]');
   await expect(sheet).toBeVisible();
@@ -83,27 +84,25 @@ test('tapping a course places it through the Move sheet', async ({ page }) => {
     })
     .toBe(844);
 
-  await sheet.locator('.move-sheet-bucket', { hasText: 'Core' }).tap();
+  await sheet
+    .locator('.move-sheet-section', { hasText: 'COMPUTER SCIENCE' })
+    .first()
+    .tap();
   await expect(sheet).toHaveCount(0);
+  await expect(scheduleRows(page)).toHaveCount(1);
+  const placed = page.locator('.sheet-slot', {
+    has: page.locator('.course-tile-code', { hasText: 'CS 3733' }),
+  });
+  await expect(placed).toHaveCount(1);
 
-  const core = page.locator('.requirement-card', { hasText: 'Core' });
-  await expect(core.locator('.requirement-course-tap.is-schedule')).toHaveCount(
-    1,
-  );
-  await expect(page.locator('.degree-to-place-row')).toHaveCount(1);
-
-  // From the bucket, the same sheet moves it on or takes it back out.
-  await core.locator('.requirement-course-tap.is-schedule').tap();
-  await expect(
-    sheet.locator('.move-sheet-bucket.is-current', { hasText: 'Core' }),
-  ).toBeDisabled();
-  await sheet.getByRole('button', { name: 'Remove from bucket' }).tap();
-  await expect(page.locator('.degree-to-place-row')).toHaveCount(2);
+  // From its slot, the same sheet takes it back out.
+  await placed.locator('.assign-menu-trigger').tap();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Back to To place' }).tap();
+  await expect(scheduleRows(page)).toHaveCount(2);
 });
 
-test('the summary folds to one line, with its actions in a menu', async ({
-  page,
-}) => {
+test('the summary folds to one line', async ({ page }) => {
   await setup(page);
   const summary = page.locator('.degree-summary');
   expect((await summary.boundingBox())!.height).toBeLessThan(100);
@@ -111,37 +110,12 @@ test('the summary folds to one line, with its actions in a menu', async ({
 
   await summary.locator('.degree-summary-toggle').tap();
   await expect(summary.locator('.degree-credit-stats')).toBeVisible();
-
-  await page.locator('#degree-summary-more-btn').tap();
-  await page.locator('#degree-configure-buckets-btn').tap();
-  await expect(page.locator('[data-modal-type="bucket-config"]')).toBeVisible();
-});
-
-test('filters live behind one button, and phones open on Grid', async ({
-  page,
-}) => {
-  await setup(page);
-  await expect(page.locator('.degree-progress-legend')).toHaveCount(0);
-  await expect(page.locator('.degree-filter-row')).toHaveCount(0);
-
-  await page.locator('#degree-filter-btn').tap();
-  await expect(page.locator('#degree-view-grid')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.locator('.degree-filter-chip', { hasText: 'Not satisfied' }).tap();
-  await expect(page.locator('#degree-filter-btn')).toHaveClass(/active/);
 });
 
 test('every phone control is at least 40px tall', async ({ page }) => {
   await setup(page);
-  await page.locator('#degree-filter-btn').tap();
   const short = await page.evaluate(() =>
-    [
-      ...document.querySelectorAll<HTMLElement>(
-        '#degree-page button:not(.requirement-course-link)',
-      ),
-    ]
+    [...document.querySelectorAll<HTMLElement>('#degree-page button')]
       .filter(b => b.offsetParent && b.getBoundingClientRect().height < 40)
       .map(
         b => `${b.className}: ${Math.round(b.getBoundingClientRect().height)}`,

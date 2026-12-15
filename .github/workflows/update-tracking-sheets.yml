@@ -1,0 +1,55 @@
+name: Update Tracking Sheets
+
+on:
+  # WPI posts new classes and revisions without notice, so look weekly.
+  schedule:
+    - cron: '17 7 * * 1' # Mondays at 7:17 UTC, off the busy :00/:30 marks
+
+  # Allow manual trigger
+  workflow_dispatch:
+
+jobs:
+  update-tracking-sheets:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Sheets that fail to parse are listed in the step summary and the index;
+      # they never fail the job, so the sheets that did parse still get committed.
+      - name: Fetch tracking sheets
+        run: bun run fetch-tracking-sheets
+
+      - name: Check for changes
+        id: git-check
+        run: |
+          if [ -n "$(git status --porcelain public/tracking-sheets)" ]; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit and push changes
+        if: steps.git-check.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/tracking-sheets
+          git commit -m "Update tracking sheets $(date +'%Y-%m-%d')"
+          git push
+
+      - name: No changes detected
+        if: steps.git-check.outputs.changed != 'true'
+        run: echo "No changes to tracking sheets"

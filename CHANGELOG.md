@@ -3,10 +3,17 @@
 ## [2026-11-07]
 
 ### Changed
+- The Degree page is now your WPI program tracking sheet: the same sections, numbered slots, hints and notes as the PDF your advisor uses, spread across as many columns as your screen fits. Your Workday import fills in the courses you've finished or are taking, and you drag the courses in your schedule into the slots they're for
+- You can pick your tracking sheet by program, concentration and class year without importing anything
+- WPI's tracking sheets are read automatically every week, so new class years and revisions show up on their own. If yours can't be read, the page is built from your Workday requirements instead
+- Find courses on an empty slot lists only what that slot takes, such as the Systems or Theory & Languages courses
 - The tutorials have two outlines now. The dashed one is always what you click to go on, and a solid one marks what a step is talking about. Find Element points at the solid one when a step has it
 
 ### Fixed
 - Where Schedules sits in the gear menu, the tutorial's outline moves from the gear onto Schedules once the menu is open, instead of staying on the gear while you had to click something else
+
+### Removed
+- The Degree page's requirement cards, custom buckets, Configure buckets and the course finder. Courses you had placed on the old cards are back in To place
 
 ## [2026-11-05]
 

@@ -1,0 +1,818 @@
+{
+  "id": "artificial-intelligence-2030",
+  "program": "Artificial Intelligence",
+  "concentration": null,
+  "classYear": 2030,
+  "title": "ARTIFICIAL INTELLIGENCE MAJOR",
+  "effective": "Effective for students entering AY 2026-2027",
+  "source": {
+    "url": "https://www.wpi.edu/sites/default/files/2026-07/AI-2030_fillable_update.pdf",
+    "page": 1
+  },
+  "notes": [
+    {
+      "n": null,
+      "text": "Minimum total academic credit = 15 units"
+    },
+    {
+      "n": null,
+      "text": "Residency Req.: Min. of 8 units must be completed at WPI"
+    },
+    {
+      "n": 1,
+      "text": "AI core courses must include at least 2/3 units at the 4000-level or above."
+    },
+    {
+      "n": 2,
+      "text": "Students are encouraged to select a course that covers ethics related to AI."
+    },
+    {
+      "n": 3,
+      "text": "Can be chosen from any concentration or from the AI core courses.\nSee next page or course catalog for list of concentrations and courses."
+    },
+    {
+      "n": 4,
+      "text": "Artificial Intelligence MQP projects must apply AI knowledge and techniques within the student's chosen concentration. Needs Advisor(s) with AI appointment and within the respective concentration appointment - it can be the same person, or two separate people."
+    },
+    {
+      "n": 5,
+      "text": "At least 4/3 units of the courses must be at the 4000-level and above.\nThese 4000-level courses can be satisfied by any aspect of the distribution requirements (core, concentration, etc.)"
+    }
+  ],
+  "sections": [
+    {
+      "id": "humanities-and-arts",
+      "title": "HUMANITIES AND ARTS",
+      "units": "6/3 units",
+      "kind": "hua",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "All 5 HUA courses must be completed before beginning the Inquiry Seminar or Practicum. The Humanities and Arts Department will accept a maximum of 1/3 unit of AP credit towards the Humanities and Arts requirement."
+        },
+        {
+          "type": "heading",
+          "text": "Depth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must complete at least three thematically-related courses prior to the culminating Inquiry Seminar or Practicum in the same thematic area. At least one of the three courses should be at the 2000-level or above."
+        },
+        {
+          "type": "slot",
+          "n": "1",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "2",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "3",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "4",
+          "hint": "HU 3900 or HU 3910",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "HU 3900",
+              "HU 3910"
+            ]
+          }
+        },
+        {
+          "type": "heading",
+          "text": "Breadth Component"
+        },
+        {
+          "type": "text",
+          "text": "Students must take at least one course outside the grouping in which they complete their depth component. To identify breadth, courses are grouped in the following manner."
+        },
+        {
+          "type": "text",
+          "text": "i. art/art history, drama/theatre, and music (AR, TH, MU);"
+        },
+        {
+          "type": "text",
+          "text": "ii. modern languages (AB, CN, ISE, GN, SP);"
+        },
+        {
+          "type": "text",
+          "text": "iii. literature and writing rhetoric (EN, WR);"
+        },
+        {
+          "type": "text",
+          "text": "iv. history, humanities, and international and global studies (HI, HU, INTL);"
+        },
+        {
+          "type": "text",
+          "text": "v. philosophy and religion (PY, RE)."
+        },
+        {
+          "type": "text",
+          "text": "Exception: May take all six courses in a modern language."
+        },
+        {
+          "type": "slot",
+          "n": "5",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "heading",
+          "text": "Humanities Elective"
+        },
+        {
+          "type": "slot",
+          "n": "6",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "AB",
+          "AR",
+          "CN",
+          "EN",
+          "GN",
+          "HI",
+          "HU",
+          "INTL",
+          "ISE",
+          "MU",
+          "PY",
+          "RE",
+          "SP",
+          "TH",
+          "WR"
+        ]
+      }
+    },
+    {
+      "id": "wellness-and-physical-education",
+      "title": "WELLNESS AND PHYSICAL EDUCATION",
+      "units": "4 WPE classes = 1/3 unit",
+      "kind": "wpe",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "7.1",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.2",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.3",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        },
+        {
+          "type": "slot",
+          "n": "7.4",
+          "hint": null,
+          "termHint": null,
+          "credits": 0.75,
+          "unitsLabel": "1/12"
+        }
+      ],
+      "accepts": {
+        "departments": [
+          "WPE"
+        ]
+      }
+    },
+    {
+      "id": "social-science",
+      "title": "SOCIAL SCIENCE",
+      "units": "2/3 unit",
+      "kind": "social_science",
+      "column": 0,
+      "content": [
+        {
+          "type": "text",
+          "text": "ECON, ENV, GOV, PSY, SD, SOC, SS, STS and ID2050"
+        },
+        {
+          "type": "slot",
+          "n": "8",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "9",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "accepts": {
+        "courses": [
+          "ID 2050"
+        ],
+        "departments": [
+          "ECON",
+          "ENV",
+          "GOV",
+          "PSY",
+          "SD",
+          "SOC",
+          "SS",
+          "STS"
+        ]
+      }
+    },
+    {
+      "id": "the-interactive-qualifying-project",
+      "title": "THE INTERACTIVE QUALIFYING PROJECT",
+      "units": "3/3 unit",
+      "kind": "iqp",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "10",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "11",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "12",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "free-electives",
+      "title": "FREE ELECTIVES",
+      "units": "3/3 unit",
+      "kind": "free_electives",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "13",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "14",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "15",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "foundation-courses",
+      "title": "FOUNDATION COURSES",
+      "units": "8/3 units",
+      "kind": "group",
+      "column": 0,
+      "content": []
+    },
+    {
+      "id": "computer-science",
+      "title": "COMPUTER SCIENCE",
+      "units": "3/3 unit",
+      "kind": "major",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "16",
+          "hint": "Intro Programming (CS 1004, 1005, 1101, or 1102)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CS 1004",
+              "CS 1005",
+              "CS 1101",
+              "CS 1102"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "17",
+          "hint": "Object-oriented Design (CS 2102, 2103, or 2119)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CS 2102",
+              "CS 2103",
+              "CS 2119"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "18",
+          "hint": "Algorithms (CS 2223)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "CS 2223"
+            ]
+          }
+        }
+      ],
+      "group": "foundation-courses",
+      "accepts": {
+        "departments": [
+          "CS"
+        ]
+      }
+    },
+    {
+      "id": "mathematical-sciences",
+      "title": "MATHEMATICAL SCIENCES",
+      "units": "5/3 unit",
+      "kind": "major",
+      "column": 0,
+      "content": [
+        {
+          "type": "slot",
+          "n": "19",
+          "hint": "Calculus I (MA 1021 or 1020)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 1020",
+              "MA 1021"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "20",
+          "hint": "Calculus II (MA 1022 or 1120)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 1022",
+              "MA 1120"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "21",
+          "hint": "Applied Stats I (MA 2611)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2611"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "22",
+          "hint": "Applied Stats II (MA 2612)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2612"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "23",
+          "hint": "Matrices and Linear Algebra (MA 2071 or 2072)",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "MA 2071",
+              "MA 2072"
+            ]
+          }
+        }
+      ],
+      "group": "foundation-courses",
+      "accepts": {
+        "departments": [
+          "MA"
+        ]
+      }
+    },
+    {
+      "id": "ai-core-courses",
+      "title": "AI CORE COURSES",
+      "units": "8/3 units",
+      "kind": "group",
+      "column": 1,
+      "content": [],
+      "noteRefs": [
+        1
+      ]
+    },
+    {
+      "id": "ai-foundations",
+      "title": "AI FOUNDATIONS",
+      "units": "3/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "24",
+          "hint": "DS 1010",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "DS 1010"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "25",
+          "hint": "DS 2010",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "DS 2010"
+            ]
+          }
+        },
+        {
+          "type": "slot",
+          "n": "26",
+          "hint": "DS 3010",
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3",
+          "accepts": {
+            "courses": [
+              "DS 3010"
+            ]
+          }
+        }
+      ],
+      "group": "ai-core-courses"
+    },
+    {
+      "id": "ai-overview",
+      "title": "AI OVERVIEW",
+      "units": "1/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Chosen from CS 4341, RBE 4701"
+        },
+        {
+          "type": "slot",
+          "n": "27",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "ai-core-courses"
+    },
+    {
+      "id": "machine-learning",
+      "title": "MACHINE LEARNING",
+      "units": "1/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Chosen from CS 4445, CS 4342, DS/MA 4635, ECE 3405, CS/DS4433, RBE 4744, CS/DS 4343"
+        },
+        {
+          "type": "slot",
+          "n": "28",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "ai-core-courses"
+    },
+    {
+      "id": "interaction-and-reasoning",
+      "title": "INTERACTION AND REASONING",
+      "units": "1/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Chosen from CS 3041, RBE 4601, IMGD/CS 4100, CS/DS 4344, CS/DS 4345"
+        },
+        {
+          "type": "slot",
+          "n": "29",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "ai-core-courses"
+    },
+    {
+      "id": "additional-ai-core",
+      "title": "ADDITIONAL AI CORE",
+      "units": "2/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Choose two additional courses from the AI Core above."
+        },
+        {
+          "type": "slot",
+          "n": "30",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "31",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "group": "ai-core-courses"
+    },
+    {
+      "id": "ai-ethics-and-social-implications",
+      "title": "AI ETHICS & SOCIAL IMPLICATIONS",
+      "units": "1/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "Chosen from CS/SS 3043, ENV 2720, GOV 2302, GOV 2313, PY 2713, PY/RE 2731, RBE 3100, SS 1700, SS/PSY 2413, IMGD 2000, IMGD 2002."
+        },
+        {
+          "type": "slot",
+          "n": "32",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "noteRefs": [
+        2
+      ]
+    },
+    {
+      "id": "disciplinary-electives",
+      "title": "DISCIPLINARY ELECTIVES",
+      "units": "2/3 units",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "33",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "34",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "noteRefs": [
+        3
+      ]
+    },
+    {
+      "id": "concentration",
+      "title": "CONCENTRATION",
+      "units": "6/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "- Six distinct courses from the list of disciplinary courses in one concentration of the BS in AI degree. Must not include courses taken for other requirements."
+        },
+        {
+          "type": "text",
+          "text": "See next page or course catalog for list of concentrations and courses."
+        },
+        {
+          "type": "slot",
+          "n": "35",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "36",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "37",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "38",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "39",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "40",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "natural-and-engineering-science",
+      "title": "NATURAL & ENGINEERING SCIENCE",
+      "units": "2/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "text",
+          "text": "- Courses with prefixes AE, AREN, BB, BCB, BME, CE, CH, CHE, ECE, ES, GE, ME, NEU, PH or RBE count."
+        },
+        {
+          "type": "slot",
+          "n": "41",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "42",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ]
+    },
+    {
+      "id": "mqp",
+      "title": "MQP",
+      "units": "3/3 unit",
+      "kind": "major",
+      "column": 1,
+      "content": [
+        {
+          "type": "slot",
+          "n": "43",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "44",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        },
+        {
+          "type": "slot",
+          "n": "45",
+          "hint": null,
+          "termHint": null,
+          "credits": 3,
+          "unitsLabel": "1/3"
+        }
+      ],
+      "noteRefs": [
+        4
+      ]
+    }
+  ]
+}
