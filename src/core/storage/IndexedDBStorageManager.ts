@@ -395,17 +395,19 @@ export class IndexedDBStorageManager {
         const store = transaction.objectStore(
           IndexedDBStorageManager.STORE_NAMES.SCHEDULES,
         );
-        const request = store.delete(scheduleId);
+        store.delete(scheduleId);
 
-        request.onsuccess = () => {
+        // Settle on the transaction, not the request, as writeSchedule does: a
+        // commit can still abort after the request succeeded.
+        transaction.oncomplete = () => {
           this.known.delete(scheduleId);
           resolve({ success: true });
         };
 
-        request.onerror = () => {
+        transaction.onabort = () => {
           resolve({
             success: false,
-            error: `Failed to delete schedule: ${request.error?.message}`,
+            error: `Failed to delete schedule: ${transaction.error?.message}`,
           });
         };
       });
@@ -496,17 +498,17 @@ export class IndexedDBStorageManager {
         const store = transaction.objectStore(
           IndexedDBStorageManager.STORE_NAMES.SCHEDULES,
         );
-        const request = store.clear();
+        store.clear();
 
-        request.onsuccess = () => {
+        transaction.oncomplete = () => {
           this.known.clear();
           resolve({ success: true });
         };
 
-        request.onerror = () => {
+        transaction.onabort = () => {
           resolve({
             success: false,
-            error: `Failed to clear schedules: ${request.error?.message}`,
+            error: `Failed to clear schedules: ${transaction.error?.message}`,
           });
         };
       });
