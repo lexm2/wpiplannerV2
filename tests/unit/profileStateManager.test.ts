@@ -111,7 +111,7 @@ describe('ProfileStateManager save', () => {
     await settled(psm);
 
     const restored = appState.schedules.find(s => s.id === b.id)!;
-    await psm.deleteSchedule(b.id);
+    psm.deleteSchedule(b.id);
     await settled(psm);
     writes.length = 0;
 

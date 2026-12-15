@@ -596,15 +596,9 @@ export class ProfileStateManager {
       : this.withStateUpdateSync(update);
   }
 
-  async deleteSchedule(
-    scheduleId: string,
-    source: string = 'user',
-  ): Promise<boolean> {
-    return this.withStateUpdateAsync(async () => {
-      const scheduleIndex = this.state.schedules.findIndex(
-        s => s.id === scheduleId,
-      );
-      if (scheduleIndex < 0) return false;
+  deleteSchedule(scheduleId: string, source: string = 'user'): boolean {
+    return this.withStateUpdateSync(() => {
+      if (!this.state.schedules.some(s => s.id === scheduleId)) return false;
 
       if (this.state.schedules.length <= 1) {
         logger.warn('Cannot delete the only remaining schedule');
@@ -614,24 +608,18 @@ export class ProfileStateManager {
       this.state.schedules = this.state.schedules.filter(
         s => s.id !== scheduleId,
       );
-
-      this.savedSchedules.delete(scheduleId);
-      const deleteResult = await this.storageManager.deleteSchedule(scheduleId);
-      if (!deleteResult.success) {
-        logger.warn(
-          'Failed to delete schedule from storage:',
-          deleteResult.error,
-        );
-      }
-
       if (this.state.activeScheduleId === scheduleId) {
-        const nextSchedule = this.state.schedules[0];
-        this.state.activeScheduleId = nextSchedule.id;
-        this.state.selectedCourses = [...nextSchedule.selectedCourses];
-        this.signalActivation(source);
+        this.activateFirstSchedule(source);
       }
       return true;
     });
+  }
+
+  private activateFirstSchedule(source: string): void {
+    const next = this.state.schedules[0];
+    this.state.activeScheduleId = next.id;
+    this.state.selectedCourses = next.selectedCourses;
+    this.signalActivation(source);
   }
 
   renameSchedule(
@@ -1297,18 +1285,6 @@ export class ProfileStateManager {
     }
   }
 
-  private async withStateUpdateAsync<T>(
-    updateFn: () => Promise<T>,
-  ): Promise<T> {
-    const result = await updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save();
-    }
-    return result;
-  }
-
   private withStateUpdateSync<T>(updateFn: () => T): T {
     const result = updateFn();
     this.state.hasUnsavedChanges = true;
@@ -1485,11 +1461,8 @@ export class ProfileStateManager {
     this.state.schedules = this.state.schedules.filter(s => s.id !== id);
     if (id !== this.state.activeScheduleId) return;
 
-    const next = this.state.schedules[0];
-    if (next) {
-      this.state.activeScheduleId = next.id;
-      this.state.selectedCourses = next.selectedCourses;
-      this.signalActivation('remote');
+    if (this.state.schedules.length > 0) {
+      this.activateFirstSchedule('remote');
     } else {
       // The other tab deleted the last one (or cleared everything).
       const fresh = this.createSchedule('My Schedule', 'system');
