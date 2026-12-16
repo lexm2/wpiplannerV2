@@ -1,9 +1,8 @@
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import { WorkerTaskType } from './protocol';
-import LZString from 'lz-string';
 import { logger } from '../utils/logger';
 import { errorMessage } from '../utils/errorMessage';
-import { setReplacer } from '../utils/jsonSerializer';
+import { compressSchedule } from './compress';
 
 interface PendingTask {
   resolve: (value: unknown) => void;
@@ -84,22 +83,17 @@ export class StorageWorkerManager {
     }
   }
 
-  async executeTask<T>(type: WorkerTaskType, payload: unknown): Promise<T> {
-    // terminate() runs on every beforeunload, but a bfcache restore brings the
-    // page back without re-running startup: recreate the worker on demand.
-    if (!this.fallbackMode && !this.worker && typeof Worker !== 'undefined') {
-      this.worker = this.createWorker();
-    }
+  compress(data: unknown): Promise<string> {
     const worker = this.worker;
     if (this.fallbackMode || !worker) {
-      return this.executeFallback<T>(type, payload);
+      return Promise.resolve(compressSchedule(data));
     }
 
     const taskId = `task-${++this.taskCounter}`;
     const request: WorkerRequest = {
       id: taskId,
-      type,
-      payload,
+      type: WorkerTaskType.COMPRESS_DATA,
+      payload: { data },
       timestamp: Date.now(),
     };
 
@@ -114,7 +108,7 @@ export class StorageWorkerManager {
       this.pendingTasks.set(taskId, {
         resolve: value => {
           clearTimeout(timeout);
-          (resolve as (value: unknown) => void)(value);
+          resolve(value as string);
         },
         reject: reason => {
           clearTimeout(timeout);
@@ -132,35 +126,10 @@ export class StorageWorkerManager {
         clearTimeout(timeout);
         reject(
           new Error(
-            `Failed to post ${type} to the storage worker: ${errorMessage(error)}`,
+            `Failed to post compress request to the storage worker: ${errorMessage(error)}`,
           ),
         );
       }
     });
-  }
-
-  // Must produce exactly what storage.worker.ts does, since rows written in
-  // one mode are read back in the other.
-  // eslint-disable-next-line @typescript-eslint/require-await -- executeTask returns it directly as Promise<T>
-  private async executeFallback<T>(
-    type: WorkerTaskType,
-    payload: unknown,
-  ): Promise<T> {
-    const typedPayload = payload as { data?: unknown };
-    switch (type) {
-      case WorkerTaskType.COMPRESS_DATA: {
-        const serialized = JSON.stringify(typedPayload.data, setReplacer);
-        return LZString.compress(serialized) as T;
-      }
-
-      default:
-        throw new Error(`Unknown task type: ${type}`);
-    }
-  }
-
-  terminate(): void {
-    this.worker?.terminate();
-    this.worker = null;
-    this.rejectAll(new Error('Storage worker terminated'));
   }
 }

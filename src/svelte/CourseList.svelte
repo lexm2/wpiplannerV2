@@ -80,18 +80,14 @@
 
   // What the result set is "of": the filter criteria plus which departments
   // are loaded. Keyed on this rather than on `sorted`, whose identity also
-  // changes on a data refresh and - with avoid-conflicts on - on every
-  // selection (appEffects rewrites periodConflict's selectedCourses), neither
-  // of which should throw the reader back to the first page.
+  // changes on a data refresh and, with a conflict filter on, on every
+  // selection change, neither of which should throw the reader back to the
+  // first page.
   const resultKey = $derived(
     JSON.stringify([
       filterService
         .getActiveFilters()
-        .map(f =>
-          f.id === 'periodConflict'
-            ? [f.id, { ...(f.criteria as object), selectedCourses: undefined }]
-            : [f.id, f.criteria],
-        )
+        .map(f => [f.id, f.criteria])
         .sort(([a], [b]) => String(a).localeCompare(String(b))),
       appState.loadedDepartments.map(d => d.abbreviation),
     ]),

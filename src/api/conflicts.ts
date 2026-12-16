@@ -26,6 +26,7 @@ import {
   isUnpublished,
   seatDataAge,
   termDates,
+  termPhase,
   today,
   yearLabel,
   type TermLetter,
@@ -599,7 +600,7 @@ function inProgressIssues(
     if (yearOf(catalog, entry) !== current || entry.section.isInterestList) {
       continue;
     }
-    if (!span || span.start > now || span.end < now) continue;
+    if (!span || termPhase(span, now) !== 'inProgress') continue;
     byTerm.set(term, [...(byTerm.get(term) ?? []), entry]);
   }
   return [...byTerm].map(([term, chosen]) => {

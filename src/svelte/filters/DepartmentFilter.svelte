@@ -20,7 +20,7 @@
   let search = $state('');
 
   const allDepartments = $derived(
-    filterService.getFilterOptions('department', allCourses) as string[],
+    [...new Set(allCourses.map(c => c.departmentAbbr))].sort(),
   );
 
   const activeDepartments = $derived<string[]>(

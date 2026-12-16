@@ -342,7 +342,7 @@ const originals = new WeakMap<Course, Course>();
 
 /**
  * Records `copy` as `original` with some of its sections left out (see
- * SectionFilterPipeline.reconstructCourses), so search reads the text it
+ * reconstructCourses, in SectionFilterPipeline.ts), so search reads the text it
  * already built for the original rather than building it again.
  */
 export function noteCourseCopy(copy: Course, original: Course): void {

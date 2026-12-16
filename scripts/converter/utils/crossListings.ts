@@ -1,16 +1,5 @@
 import { WorkdaySection } from '../types/workdayTypes.js';
-import {
-  crnOf,
-  isCanceledSection,
-} from '../transformers/sectionTransformer.js';
-
-/** "CS 1101" from "CS 1101-AL01 - Introduction To Program Design". */
-export function courseCodeOf(section: WorkdaySection): string {
-  return section.Course_Section.substring(
-    0,
-    section.Course_Section.indexOf('-'),
-  );
-}
+import { courseCodeOf, crnOf } from './workdayRow.js';
 
 /**
  * Workday lists a cross-listed section once per course code under the same
@@ -27,7 +16,6 @@ export function indexCrossListings(
 ): (courseSections: WorkdaySection[]) => string[] {
   const codesByCrn = new Map<number, Set<string>>();
   for (const section of sections) {
-    if (isCanceledSection(section.Course_Section)) continue;
     const crn = crnOf(section);
     let codes = codesByCrn.get(crn);
     if (!codes) codesByCrn.set(crn, (codes = new Set()));

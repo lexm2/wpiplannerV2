@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   ConflictFilter,
-  setCalendarSlotSource,
+  setActiveScheduleSource,
 } from '../../src/core/filtering/filters/ConflictFilter';
 import {
   DayOfWeek,
@@ -17,6 +17,8 @@ import {
 } from '../../src/types/types';
 import { AcademicTerm, type WeeklyTimeSlot } from '../../src/types/schedule';
 import type { FilterableSection } from '../../src/types/filterableUnit';
+import { AutoScheduler } from '../../src/services/scheduling/AutoScheduler';
+import type { FilterService } from '../../src/services/filtering/FilterService';
 
 function mondaySection(number: string, hour: number): Section {
   return {
@@ -68,10 +70,13 @@ const numbers = (sections: FilterableSection[]): string[] =>
   sections.map(fs => fs.section.number);
 
 describe('ConflictFilter avoidCalendarEvents', () => {
-  afterEach(() => setCalendarSlotSource(null));
+  afterEach(() => setActiveScheduleSource(null));
 
   it('hides sections that clash with the calendar events', () => {
-    setCalendarSlotSource(() => [eventSlot(9, 10)]);
+    setActiveScheduleSource({
+      calendarSlots: () => [eventSlot(9, 10)],
+      selectedCourses: () => [],
+    });
     const result = new ConflictFilter().apply([unit(nine), unit(noon)], {
       avoidConflicts: false,
       blockedSlots: [],
@@ -82,7 +87,10 @@ describe('ConflictFilter avoidCalendarEvents', () => {
 
   it('reads the source on every run, so a changed event applies at once', () => {
     let slots: WeeklyTimeSlot[] = [eventSlot(9, 10)];
-    setCalendarSlotSource(() => slots);
+    setActiveScheduleSource({
+      calendarSlots: () => slots,
+      selectedCourses: () => [],
+    });
     const filter = new ConflictFilter();
     const criteria = {
       avoidConflicts: false,
@@ -99,7 +107,10 @@ describe('ConflictFilter avoidCalendarEvents', () => {
   });
 
   it('ignores the calendar without the flag', () => {
-    setCalendarSlotSource(() => [eventSlot(9, 10)]);
+    setActiveScheduleSource({
+      calendarSlots: () => [eventSlot(9, 10)],
+      selectedCourses: () => [],
+    });
     const result = new ConflictFilter().apply([unit(nine), unit(noon)], {
       avoidConflicts: true,
       blockedSlots: [],
@@ -117,7 +128,10 @@ describe('ConflictFilter avoidCalendarEvents', () => {
   });
 
   it('still honours its own blockedSlots next to the calendar', () => {
-    setCalendarSlotSource(() => [eventSlot(9, 10)]);
+    setActiveScheduleSource({
+      calendarSlots: () => [eventSlot(9, 10)],
+      selectedCourses: () => [],
+    });
     const result = new ConflictFilter().apply([unit(nine), unit(noon)], {
       avoidConflicts: true,
       blockedSlots: [eventSlot(12, 13)],
@@ -126,14 +140,14 @@ describe('ConflictFilter avoidCalendarEvents', () => {
     expect(numbers(result)).toEqual([]);
   });
 
-  it('includes the calendar in the blocked masks', () => {
-    setCalendarSlotSource(() => [eventSlot(9, 10)]);
-    const masks = new ConflictFilter().getBlockedMasksByTerm({
-      avoidConflicts: true,
-      blockedSlots: [],
-      avoidCalendarEvents: true,
-    });
-    expect(masks.get('A')).not.toBe(0n);
+  it("includes the calendar in the scheduler's blocked masks", () => {
+    const masks = new AutoScheduler({
+      getActiveFilters: () => [],
+    } as unknown as FilterService).getBlockedMasksByTerm(
+      [],
+      [eventSlot(9, 10)],
+    );
     expect(masks.get('A')).toBeDefined();
+    expect(masks.get('A')).not.toBe(0n);
   });
 });

@@ -1,8 +1,7 @@
 <script lang="ts">
   import { appState } from '../core/state/appState.svelte';
   import { getInlineSVG } from '../utils/iconPaths';
-  import { wizardState } from './wizardState.svelte';
-  import { tutorialOverlayState } from './tutorial/tutorialOverlayState.svelte';
+  import { historyFrozen } from './historyLock';
 
   let {
     onUndo,
@@ -16,9 +15,7 @@
   // change, so the buttons' disabled state stays in sync automatically.
   const canUndo = $derived(appState.canUndo);
   const canRedo = $derived(appState.canRedo);
-  // History would rewrite the schedule behind the open section wizard, or the
-  // one a tutorial step is built on (its Back button is the way to undo there).
-  const frozen = $derived(wizardState.isOpen || !!tutorialOverlayState.step);
+  const frozen = $derived(historyFrozen());
 </script>
 
 <button

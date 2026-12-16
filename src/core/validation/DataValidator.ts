@@ -1,7 +1,6 @@
 /**
  * Validates course data integrity and format consistency
  */
-import type { SelectedCourse } from '../../types/schedule';
 import type { Course } from '../../types/types';
 import { getAllSections } from '../../utils/courseUtils';
 
@@ -187,15 +186,6 @@ export class DataValidator {
     }
 
     return result;
-  }
-
-  /** Repairs `selectedCourse` in place; returns whether anything changed. */
-  repairSelectedCourse(selectedCourse: SelectedCourse): boolean {
-    if (typeof selectedCourse.isRequired !== 'boolean') {
-      selectedCourse.isRequired = false;
-      return true;
-    }
-    return false;
   }
 
   private validateRequiredField(

@@ -298,7 +298,7 @@
                     <span class={styles['event-term-text']}>Term {term}</span>
                     <input
                       type="checkbox"
-                      class={styles['event-term-toggle']}
+                      class="filter-toggle filter-toggle--compact"
                       name="terms"
                       value={term}
                       checked={selectedTerms.has(term)}

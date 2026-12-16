@@ -1,9 +1,6 @@
 <script lang="ts">
   import { appState } from '../../core/state/appState.svelte';
-  import {
-    buildConflictMatrix,
-    type BitMaskEngine,
-  } from '../../core/scheduling/BitMaskEngine';
+  import { buildConflictMatrix } from '../../core/scheduling/BitMaskEngine';
   import type { CourseColorService } from '../../services/scheduling/CourseColorService';
   import { schedulePreviewState } from './schedulePreviewState.svelte';
   import {
@@ -30,12 +27,10 @@
 
   let {
     colorService,
-    conflictEngine,
     onOpenSectionInfo,
     onOpenEvent,
   }: {
     colorService: CourseColorService;
-    conflictEngine: BitMaskEngine | null;
     onOpenSectionInfo: (courseId: string, sectionNumber: string) => void;
     onOpenEvent: (eventId: string) => void;
   } = $props();
@@ -53,9 +48,7 @@
   // One memoized conflict matrix over every committed section - rebuilds only
   // when the set of selected section CRNs changes.
   const conflictMap = $derived(
-    conflictEngine
-      ? buildConflictMatrix(collectSelectedSections(selected), conflictEngine)
-      : new Map<number, Set<number>>(),
+    buildConflictMatrix(collectSelectedSections(selected)),
   );
 
   const hoverCourse = $derived(

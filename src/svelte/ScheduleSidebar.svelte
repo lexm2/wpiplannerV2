@@ -1,15 +1,11 @@
 <script lang="ts">
   import { appState } from '../core/state/appState.svelte';
-  import { getComputedTerm } from '../utils/typeGuards';
+  import { getComputedTerm, termRank } from '../utils/typeGuards';
   import { AcademicTerm } from '../types/schedule';
   import SelectedCourseItem from './SelectedCourseItem.svelte';
   import ClearAllSectionsButton from './ClearAllSectionsButton.svelte';
   import { sectionsOf } from '../utils/courseUtils';
-  import {
-    compareSelectedCourses,
-    TERM_ORDER,
-    TERM_LABELS,
-  } from './selectedCourseUtils';
+  import { compareSelectedCourses, TERM_LABELS } from './selectedCourseUtils';
   import type { SelectedCourse } from '../types/schedule';
   import type { Course } from '../types/types';
   import type { CourseSelectionService } from '../services/selection/CourseSelectionService';
@@ -41,14 +37,9 @@
       byTerm.get(term)!.push(sc);
     }
 
-    const sortedKeys = [...byTerm.keys()].sort((a, b) => {
-      const ai = a === 'UNSCHEDULED' ? -1 : TERM_ORDER.indexOf(a);
-      const bi = b === 'UNSCHEDULED' ? -1 : TERM_ORDER.indexOf(b);
-      if (ai === -1 && bi === -1) return 0;
-      if (ai === -1) return 1;
-      if (bi === -1) return -1;
-      return ai - bi;
-    });
+    const sortedKeys = [...byTerm.keys()].sort(
+      (a, b) => termRank(a) - termRank(b),
+    );
 
     return sortedKeys.map(termKey => ({
       termKey,

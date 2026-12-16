@@ -1,5 +1,4 @@
 import { SelectedCourse } from '../../types/schedule';
-import type { WeeklyTimeSlot } from '../../types/schedule';
 import type { CourseComponentSelections } from '../../types/scheduling';
 import type { Course } from '../../types/types';
 import { CourseSelectionService } from '../selection/CourseSelectionService';
@@ -10,11 +9,10 @@ import { SmartScheduler } from './SmartScheduler';
 import { ScheduleWorkerManager } from '../../workers/ScheduleWorkerManager';
 import { rateMyProfessorService } from '../external/RateMyProfessorService';
 import { logger } from '../../utils/logger';
-
-export interface CalendarEventProvider {
-  getAllLocalEventBlockedTimes(): WeeklyTimeSlot[];
-  getLocalEventCount(): number;
-}
+import {
+  blockingEventCount,
+  calendarBlockedSlots,
+} from './calendarEventProvider';
 
 /** Why generateSchedules did or didn't produce a schedule. */
 export type GenerateOutcome =
@@ -24,7 +22,7 @@ export type GenerateOutcome =
       status: 'no-candidates';
       courses: Course[];
       /** The ones that would have a usable section without the calendar events. */
-      blockedByEvents?: Course[];
+      blockedByEvents: Course[];
     }
   | { status: 'no-schedules' }
   /** The student switched schedules or changed courses while it ran. */
@@ -40,7 +38,6 @@ export class AutoScheduleOrchestrator {
   private selectionEpoch = 0;
   private courseSelectionService: CourseSelectionService;
   private filterService: FilterService;
-  private calendarEventProvider: CalendarEventProvider | null = null;
 
   constructor(
     courseSelectionService: CourseSelectionService,
@@ -48,10 +45,6 @@ export class AutoScheduleOrchestrator {
   ) {
     this.courseSelectionService = courseSelectionService;
     this.filterService = filterService;
-  }
-
-  setCalendarEventProvider(provider: CalendarEventProvider): void {
-    this.calendarEventProvider = provider;
   }
 
   // Publish the result count + applied index the AutoScheduleControls footer reads.
@@ -75,12 +68,8 @@ export class AutoScheduleOrchestrator {
     return this.generatedSchedules;
   }
 
-  getAllCalendarBlockedTimes(): WeeklyTimeSlot[] {
-    return this.calendarEventProvider?.getAllLocalEventBlockedTimes() ?? [];
-  }
-
   getLocalEventCount(): number {
-    return this.calendarEventProvider?.getLocalEventCount() ?? 0;
+    return blockingEventCount();
   }
 
   async navigateSchedule(direction: 1 | -1): Promise<void> {
@@ -105,7 +94,7 @@ export class AutoScheduleOrchestrator {
       const calendarSlots =
         appState.preferences.avoidCalendarEvents === false
           ? []
-          : this.getAllCalendarBlockedTimes();
+          : calendarBlockedSlots();
       const preferences = appState.rankingPreferences;
       const build = (slots: typeof calendarSlots) =>
         new SmartScheduler(this.filterService, slots).buildCandidateData(

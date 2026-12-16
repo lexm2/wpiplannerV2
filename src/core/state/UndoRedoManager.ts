@@ -1,12 +1,12 @@
 import { setReplacer, setReviver } from '../../utils/jsonSerializer';
-import type { Schedule, SchedulePreferences } from '../../types/schedule';
+import type { Schedule } from '../../types/schedule';
 import { appState } from './appState.svelte';
 
 export interface StateSnapshot {
   timestamp: number;
   activeScheduleId: string | null;
-  schedules: Map<string, Schedule>;
-  preferences: SchedulePreferences;
+  schedules: Schedule[];
+  bookmarks: string[];
   /** Whatever the registered slice captured alongside the schedules. */
   extra?: unknown;
 }
@@ -16,7 +16,7 @@ interface HistoryEntry {
   activeScheduleId: string | null;
   /** One serialized schedule per id, shared with every entry that holds it unchanged. */
   schedules: Array<[string, string]>;
-  /** Preferences and the undo slice's capture, serialized together. */
+  /** Bookmarks and the undo slice's capture, serialized together. */
   rest: string;
 }
 
@@ -40,11 +40,6 @@ export class UndoRedoManager {
     return json;
   }
 
-  /** For a schedule whose courses were edited in place, so its cached JSON is stale. */
-  forget(schedule: Schedule): void {
-    this.serialized.delete(schedule);
-  }
-
   private static sameEntry(a: HistoryEntry, b: HistoryEntry): boolean {
     return (
       a.activeScheduleId === b.activeScheduleId &&
@@ -59,18 +54,15 @@ export class UndoRedoManager {
 
   captureSnapshot(
     activeScheduleId: string | null,
-    schedules: Map<string, Schedule>,
-    preferences: SchedulePreferences,
+    schedules: readonly Schedule[],
+    bookmarks: readonly string[],
     extra?: unknown,
   ): void {
     const entry: HistoryEntry = {
       timestamp: Date.now(),
       activeScheduleId,
-      schedules: Array.from(schedules, ([id, schedule]) => [
-        id,
-        this.serializeSchedule(schedule),
-      ]),
-      rest: JSON.stringify([preferences, extra], setReplacer),
+      schedules: schedules.map(s => [s.id, this.serializeSchedule(s)]),
+      rest: JSON.stringify([bookmarks, extra], setReplacer),
     };
     // One action can reach save() more than once (a no-op edit, or several
     // steps that each save). An unchanged state is not a new step, and must
@@ -101,13 +93,13 @@ export class UndoRedoManager {
    */
   captureBaseline(
     activeScheduleId: string | null,
-    schedules: Map<string, Schedule>,
-    preferences: SchedulePreferences,
+    schedules: readonly Schedule[],
+    bookmarks: readonly string[],
     extra?: unknown,
   ): void {
     this.history = [];
     this.currentIndex = -1;
-    this.captureSnapshot(activeScheduleId, schedules, preferences, extra);
+    this.captureSnapshot(activeScheduleId, schedules, bookmarks, extra);
   }
 
   /**
@@ -154,24 +146,20 @@ export class UndoRedoManager {
   ): StateSnapshot {
     const entry = this.history[index];
     const live = new Map(present.map(schedule => [schedule.id, schedule]));
-    const [preferences, extra] = JSON.parse(entry.rest, setReviver) as [
-      SchedulePreferences,
+    const [bookmarks, extra] = JSON.parse(entry.rest, setReviver) as [
+      string[],
       unknown,
     ];
     return {
       timestamp: entry.timestamp,
       activeScheduleId: entry.activeScheduleId,
-      schedules: new Map(
-        entry.schedules.map(([id, json]) => {
-          const current = live.get(id);
-          const schedule =
-            current && this.serializeSchedule(current) === json
-              ? current
-              : (JSON.parse(json, setReviver) as Schedule);
-          return [id, schedule];
-        }),
-      ),
-      preferences,
+      schedules: entry.schedules.map(([id, json]) => {
+        const current = live.get(id);
+        return current && this.serializeSchedule(current) === json
+          ? current
+          : (JSON.parse(json, setReviver) as Schedule);
+      }),
+      bookmarks,
       extra,
     };
   }

@@ -65,17 +65,9 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<!--
-  Global classes (.theme-dropdown/.theme-options/.dropdown-arrow) live in
-  theme-selector-base.css and are written as plain strings. The dynamic state
-  classes (.open/.theme-option/.active/...) come from the CSS *module*, so
-  they're hashed and must be pulled from the imported `styles` object - meaning
-  the `class:` directive (which needs a literal key) can't express them. We use
-  the object form of the `class` attribute instead.
--->
 <button
   type="button"
-  class={['theme-dropdown', { [styles['open']]: open }]}
+  class={[styles['theme-dropdown'], { [styles['open']]: open }]}
   id="theme-dropdown"
   bind:this={trigger}
   aria-label="Theme: {currentName}"
@@ -89,13 +81,13 @@
   }}
 >
   <span id="current-theme-name">{currentName}</span>
-  <span class="dropdown-arrow" id="theme-dropdown-arrow"
+  <span class={styles['dropdown-arrow']} id="theme-dropdown-arrow"
     >{@html getInlineSVG('CHEVRON_DOWN', 'dropdown-arrow-icon')}</span
   >
 </button>
 {#if open}
   <div
-    class="theme-options"
+    class={styles['theme-options']}
     id="theme-options"
     role="menu"
     aria-label="Theme"

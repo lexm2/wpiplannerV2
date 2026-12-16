@@ -144,7 +144,7 @@
   {#if mode === 'filter'}
     <CourseLevelFilter {filterService} />
   {/if}
-  <AvailabilityFilter {filterService} {courseSelectionService} />
+  <AvailabilityFilter {filterService} />
 {/snippet}
 
 {#snippet advancedFilters()}
@@ -158,7 +158,6 @@
   {/if}
   <AvailabilityDetailsFilter
     {filterService}
-    {courseSelectionService}
     {autoScheduleOrchestrator}
     {mode}
   />

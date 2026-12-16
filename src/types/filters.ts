@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { DayOfWeek } from './types';
 import { AcademicTerm } from './schedule';
-import type { SelectedCourse, WeeklyTimeSlot } from './schedule';
+import type { WeeklyTimeSlot } from './schedule';
 
 export interface ActiveFilter<TCriteria = unknown> {
   id: string;
@@ -144,7 +144,6 @@ export const ConflictCriteriaSchema = z.object({
    * adding or deleting one takes effect at once.
    */
   avoidCalendarEvents: z.boolean().optional(),
-  selectedCourses: z.array(z.custom<SelectedCourse>()).optional(),
 });
 export type ConflictCriteria = z.output<typeof ConflictCriteriaSchema>;
 
@@ -183,9 +182,12 @@ export type RMPRatingFilterCriteria = z.output<
   typeof RMPRatingFilterCriteriaSchema
 >;
 
-export interface BookmarkFilterCriteria {
-  showBookmarkedOnly: boolean;
-}
+export const BookmarkFilterCriteriaSchema = z.object({
+  showBookmarkedOnly: z.boolean(),
+});
+export type BookmarkFilterCriteria = z.output<
+  typeof BookmarkFilterCriteriaSchema
+>;
 
 const TimeGridModeSchema = z.enum(['only', 'avoid']);
 export type TimeGridMode = z.output<typeof TimeGridModeSchema>;

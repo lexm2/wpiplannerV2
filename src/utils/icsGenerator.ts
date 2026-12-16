@@ -9,7 +9,7 @@ import type { DateRange } from '../types/common';
 import { TermBoundsService } from './termBounds';
 import { getSelectedSections } from './courseUtils';
 import { parseLocalDate } from './localDate';
-import { timezoneOffsetMs } from './timezone';
+import { zonedWallToUtcMs } from './timezone';
 import {
   PLANNER_KIND_COURSE,
   PLANNER_KIND_PROPERTY,
@@ -49,11 +49,7 @@ function untilEndOfDay(day: Date, timezone: string): string {
   );
   let utcMs: number;
   try {
-    const offset = timezoneOffsetMs(wall, timezone);
-    utcMs = wall - offset;
-    // Re-check at the corrected instant in case a DST change lies between.
-    const corrected = timezoneOffsetMs(utcMs, timezone);
-    if (corrected !== offset) utcMs = wall - corrected;
+    utcMs = zonedWallToUtcMs(wall, timezone);
   } catch {
     // Unknown timezone: fall back to the browser's own.
     utcMs = new Date(
@@ -384,20 +380,15 @@ export class ICSGenerator {
           if (!localEvent.date) continue;
 
           const eventDate = parseLocalDate(localEvent.date);
-          const startDateTime = new Date(eventDate);
-          startDateTime.setHours(
+          const startDateTime = this.createDateTime(
+            eventDate,
             localEvent.startTime.hours,
             localEvent.startTime.minutes,
-            0,
-            0,
           );
-
-          const endDateTime = new Date(eventDate);
-          endDateTime.setHours(
+          const endDateTime = this.createDateTime(
+            eventDate,
             localEvent.endTime.hours,
             localEvent.endTime.minutes,
-            0,
-            0,
           );
 
           const uid = `local-${localEvent.id}@wpiplannerv2`;
@@ -423,27 +414,23 @@ export class ICSGenerator {
             );
             if (!firstOccurrence) continue;
 
-            firstOccurrence.setHours(
+            const start = this.createDateTime(
+              firstOccurrence,
               localEvent.startTime.hours,
               localEvent.startTime.minutes,
-              0,
-              0,
             );
-
-            const endTime = new Date(firstOccurrence);
-            endTime.setHours(
+            const end = this.createDateTime(
+              firstOccurrence,
               localEvent.endTime.hours,
               localEvent.endTime.minutes,
-              0,
-              0,
             );
 
             const uid = `local-${localEvent.id}-${term}@wpiplannerv2`;
 
             calendar.createEvent({
               id: uid,
-              start: firstOccurrence,
-              end: endTime,
+              start,
+              end,
               summary: localEvent.title,
               description: localEvent.description || undefined,
               timezone: timezone,

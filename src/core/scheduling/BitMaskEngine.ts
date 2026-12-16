@@ -34,12 +34,6 @@ function sectionScope(section: Section): TermScope {
   };
 }
 
-export interface SectionMask {
-  section: Section;
-  mask: bigint;
-  term: string;
-}
-
 function timeToSlot(hours: number, minutes: number): number {
   return Math.floor((hours * 60 + minutes) / SLOT_MINUTES);
 }
@@ -112,48 +106,11 @@ export function masksConflict(mask1: bigint, mask2: bigint): boolean {
   return (mask1 & mask2) !== 0n;
 }
 
-export class BitMaskEngine {
-  // Keyed by the Section object, not its CRN: CRNs can repeat across
-  // academic years, and a catalog refresh builds new Section objects, which
-  // must not pick up the old masks. Stale entries are collected with them.
-  private sectionMasks = new WeakMap<Section, SectionMask>();
-
-  addSection(section: Section): SectionMask {
-    const existing = this.sectionMasks.get(section);
-    if (existing) return existing;
-
-    const mask = sectionToMask(section);
-    const sectionMask: SectionMask = {
-      section,
-      mask,
-      term: section.computedTerm,
-    };
-
-    this.sectionMasks.set(section, sectionMask);
-    return sectionMask;
-  }
-
-  getMask(section: Section): SectionMask {
-    const existing = this.sectionMasks.get(section);
-    if (existing) return existing;
-    return this.addSection(section);
-  }
-
-  sectionsConflict(section1: Section, section2: Section): boolean {
-    if (!scopesOverlap(sectionScope(section1), sectionScope(section2))) {
-      return false;
-    }
-    const mask1 = this.getMask(section1);
-    const mask2 = this.getMask(section2);
-    return masksConflict(mask1.mask, mask2.mask);
-  }
-}
-
 /** Build conflict matrix - O(n^2) but each check is O(1) */
 export function buildConflictMatrix(
   sections: Section[],
-  engine: BitMaskEngine,
 ): Map<number, Set<number>> {
+  const masks = sections.map(sectionToMask);
   const matrix = new Map<number, Set<number>>();
 
   for (const section of sections) {
@@ -162,7 +119,10 @@ export function buildConflictMatrix(
 
   for (let i = 0; i < sections.length; i++) {
     for (let j = i + 1; j < sections.length; j++) {
-      if (engine.sectionsConflict(sections[i], sections[j])) {
+      if (
+        scopesOverlap(sectionScope(sections[i]), sectionScope(sections[j])) &&
+        masksConflict(masks[i], masks[j])
+      ) {
         matrix.get(sections[i].crn)!.add(sections[j].crn);
         matrix.get(sections[j].crn)!.add(sections[i].crn);
       }

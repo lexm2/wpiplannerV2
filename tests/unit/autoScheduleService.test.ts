@@ -8,7 +8,6 @@ import { uiState } from '../../src/services/ui/uiState.svelte';
 import { appState } from '../../src/core/state/appState.svelte';
 import type { AutoScheduleOrchestrator } from '../../src/services/scheduling/AutoScheduleOrchestrator';
 import type { CourseSelectionService } from '../../src/services/selection/CourseSelectionService';
-import type { FilterService } from '../../src/services/filtering/FilterService';
 import type { CourseColorService } from '../../src/services/scheduling/CourseColorService';
 import type { SelectedCourse } from '../../src/types/schedule';
 
@@ -20,7 +19,6 @@ function setup(generateSchedules: () => Promise<unknown>): void {
     {
       getSelectedCourses: () => selection,
     } as unknown as CourseSelectionService,
-    {} as FilterService,
     {} as CourseColorService,
     { generateSchedules } as unknown as AutoScheduleOrchestrator,
   );
@@ -69,6 +67,7 @@ describe('autoScheduleService error reporting', () => {
           { departmentAbbr: 'CS', number: '2102' },
           { departmentAbbr: 'MA', number: '1022' },
         ],
+        blockedByEvents: [],
       }),
     );
 
@@ -132,7 +131,6 @@ describe('runAutoSchedule', () => {
       {
         getSelectedCourses: () => selection,
       } as unknown as CourseSelectionService,
-      {} as FilterService,
       {} as CourseColorService,
       { generateSchedules: generate } as unknown as AutoScheduleOrchestrator,
     );

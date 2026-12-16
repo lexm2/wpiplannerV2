@@ -69,6 +69,7 @@ body {
   font-family: var(--font-family);
   background-color: var(--color-background);
   color: var(--color-text);
+  font-weight: var(--font-weight-regular);
   transition: var(--effect-transition);
 }
 

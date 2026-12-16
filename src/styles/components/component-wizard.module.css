@@ -395,10 +395,6 @@
 }
 
 /* `html.is-mobile` is a global class set on <html>, so it can't be module-scoped. */
-:global(html.is-mobile) .wizard-header h2 {
-  font-size: 1.1rem;
-}
-
 :global(html.is-mobile) .wizard-step-title {
   font-size: 1rem;
 }
@@ -480,13 +476,9 @@
   border-color: var(--color-primary);
 }
 
-/* Phone widths: the drawer's 1rem gutter, as html.is-mobile already gives the
-   content above; the filter banner and footer follow it too. */
+/* Phone widths: the filter banner and footer take the drawer's 1rem gutter,
+   like the content above. */
 @media (max-width: 560px) {
-  .wizard-content {
-    padding: 1rem 1rem 80px;
-  }
-
   .wizard-filter-status,
   .wizard-footer {
     padding-left: 1rem;
@@ -522,7 +514,8 @@
     padding-bottom: 0.2rem;
   }
 
-  .wizard-content {
+  .wizard-content,
+  :global(html.is-mobile) .wizard-content {
     padding-top: 0.5rem;
     padding-bottom: 3.5rem;
     scroll-padding-bottom: 3.5rem;
@@ -538,7 +531,8 @@
     margin-bottom: 0.4rem;
   }
 
-  .wizard-sections-grid {
+  .wizard-sections-grid,
+  :global(html.is-mobile) .wizard-sections-grid {
     gap: 0.5rem;
   }
 

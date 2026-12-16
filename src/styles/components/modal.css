@@ -23,7 +23,7 @@
 }
 
 /* Modal Dialog - enter/exit lives in Modal.svelte (backdrop darken + dialog
-   fade/rise; a `no-transform` dialog class keeps the fade, drops the rise). */
+   fade/rise; Modal's `noTransform` keeps the fade, drops the rise). */
 .modal-dialog {
   background: var(--color-surface);
   border-radius: var(--effect-border-radius-large);
@@ -218,18 +218,9 @@ html.is-mobile .modal-btn {
   line-height: 1.3;
 }
 
-.section-info-modal .modal-footer {
-  display: none;
-}
-
 .section-info-modal .modal-body {
   background: var(--color-background);
   padding: 1rem;
-}
-
-.section-info-modal .modal-footer {
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
 }
 
 .section-modal-content {
@@ -566,26 +557,6 @@ html.is-mobile .modal-btn {
   opacity: 0.7;
 }
 
-.section-card--note {
-  border-left: 3px solid var(--color-warning);
-  background: rgba(255, 149, 0, 0.06);
-}
-
-.section-info-modal .section-card--note .section-card-header {
-  background: rgba(255, 149, 0, 0.08);
-}
-
-.section-info-modal .section-card--note .section-card-header-label {
-  color: var(--color-warning);
-}
-
-.section-note-text {
-  font-size: 0.85rem;
-  color: var(--color-text-secondary);
-  line-height: 1.55;
-  margin: 0;
-}
-
 html.is-mobile .section-info-modal .modal-dialog {
   max-width: 100%;
   margin: 0;
@@ -642,8 +613,7 @@ html.is-mobile .section-enrollment-waitlist {
   }
 
   .section-card--primary,
-  .section-card--schedule,
-  .section-card--note {
+  .section-card--schedule {
     border-left-width: 4px;
   }
 
@@ -1332,17 +1302,17 @@ html.is-mobile .filter-preview {
   border-color: var(--color-primary);
 }
 
-.filter-term-row .filter-toggle {
+.filter-toggle--compact {
   width: 44px;
   height: 22px;
 }
 
-.filter-term-row .filter-toggle::before {
+.filter-toggle--compact::before {
   width: 18px;
   height: 18px;
 }
 
-.filter-term-row .filter-toggle:checked::before {
+.filter-toggle--compact:checked::before {
   transform: translateX(22px);
 }
 

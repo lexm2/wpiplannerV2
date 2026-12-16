@@ -6,16 +6,15 @@
   import { instructorsOf } from '../core/filtering/filters/RMPRatingFilter';
   import { courseListState } from './courseListState.svelte';
   import { formatCredits } from './selectedCourseUtils';
-  import { isAsyncPeriod } from './wizardLogic';
+  import {
+    discussionsOf,
+    isAsyncPeriod,
+    isLabOnly,
+    labsOf,
+    sectionMeetings,
+  } from './wizardLogic';
   import { effectiveCategory } from '../utils/alternatingYears';
-  import type { CourseDataService } from '../services/data/courseDataService';
   import type { Course, Section } from '../types/types';
-
-  let {
-    courseDataService,
-  }: {
-    courseDataService: CourseDataService;
-  } = $props();
 
   const CATEGORY_DESCRIPTIONS: Record<1 | 2 | 3, string> = {
     1: 'Cat. I courses cover core material of interest to large numbers of students and are offered at least once a year.',
@@ -33,35 +32,23 @@
       : '',
   );
 
-  const isHierarchical = $derived(
-    course ? courseDataService.isHierarchicalCourse(course) : false,
-  );
-  const isLabOnly = $derived(
-    course ? courseDataService.isLabOnlyCourse(course) : false,
-  );
+  const isHierarchical = $derived(!!course?.lectures?.length);
+  const labOnly = $derived(course ? isLabOnly(course) : false);
 
   // The course's lecture groups, computed once per course change and reused by
   // every tab-visibility derived + sectionsForTab below.
-  const lectures = $derived(
-    course ? courseDataService.getLecturesForCourse(course) : [],
-  );
+  const lectures = $derived(course?.lectures ?? []);
 
   const showLectures = $derived(isHierarchical);
   const showDiscussions = $derived(
-    isHierarchical && lectures.some(lg => lg.compatibleDiscussions.length > 0),
+    course ? discussionsOf(course).length > 0 : false,
   );
-  const showLabs = $derived(
-    course
-      ? isHierarchical
-        ? lectures.some(lg => lg.compatibleLabs.length > 0)
-        : isLabOnly
-      : false,
-  );
+  const showLabs = $derived(course ? labsOf(course).length > 0 : false);
   const showInterestLists = $derived(
     isHierarchical && lectures.some(lg => lg.section.isInterestList),
   );
 
-  const showTabs = $derived(isHierarchical || isLabOnly);
+  const showTabs = $derived(isHierarchical || labOnly);
 
   interface TabDef {
     id: string;
@@ -73,7 +60,7 @@
       { id: 'discussions', label: 'Discussions', show: showDiscussions },
       {
         id: 'labs',
-        label: isLabOnly ? 'Lab Sections' : 'Labs',
+        label: labOnly ? 'Lab Sections' : 'Labs',
         show: showLabs,
       },
       {
@@ -95,11 +82,6 @@
     sections: Section[];
   }
 
-  // A lab or discussion open to several lectures is listed under each.
-  function uniqueByCrn(sections: Section[]): Section[] {
-    return [...new Map(sections.map(s => [s.crn, s])).values()];
-  }
-
   function sectionsForTab(c: Course, tabId: string): SectionGroup {
     if (tabId === 'lectures') {
       const lectureGroups = lectures.filter(lg => !lg.section.isInterestList);
@@ -110,9 +92,7 @@
       };
     }
     if (tabId === 'discussions') {
-      const discussions = uniqueByCrn(
-        lectures.flatMap(lg => lg.compatibleDiscussions),
-      );
+      const discussions = discussionsOf(c);
       return {
         heading: `Available Discussions (${discussions.length})`,
         type: 'Discussion',
@@ -120,17 +100,9 @@
       };
     }
     if (tabId === 'labs') {
-      if (courseDataService.isLabOnlyCourse(c)) {
-        const labs = courseDataService.getStandaloneLabs(c);
-        return {
-          heading: `Available Lab Sections (${labs.length})`,
-          type: 'Lab',
-          sections: labs,
-        };
-      }
-      const labs = uniqueByCrn(lectures.flatMap(lg => lg.compatibleLabs));
+      const labs = labsOf(c);
       return {
-        heading: `Available Labs (${labs.length})`,
+        heading: `Available ${labOnly ? 'Lab Sections' : 'Labs'} (${labs.length})`,
         type: 'Lab',
         sections: labs,
       };
@@ -150,19 +122,6 @@
     course ? sectionsForTab(course, activeTab) : null,
   );
 
-  function sectionDays(section: Section): string {
-    const period = section.periods[0];
-    return period ? Array.from(period.days).join(', ').toUpperCase() : 'TBA';
-  }
-  function sectionTime(section: Section): string {
-    const period = section.periods[0];
-    return period
-      ? `${period.startTime.displayTime} - ${period.endTime.displayTime}`
-      : 'TBA';
-  }
-  function sectionLocation(section: Section): string {
-    return section.periods[0]?.location || 'TBA';
-  }
   // Each instructor on their own, with the Rate My Professor link and ratings
   // where it has them.
   function sectionProfessors(section: Section) {
@@ -237,7 +196,6 @@
             <div class={styles['sections-list']}>
               {#each activeGroup.sections as section (section.crn)}
                 {@const interest = section.isInterestList}
-                {@const async = isAsyncPeriod(section.periods[0])}
                 {@const professors = sectionProfessors(section)}
                 <div class={styles['section-list-item']}>
                   <div class={styles['section-header']}>
@@ -253,19 +211,33 @@
                   <div class={styles['section-details']}>
                     {#if interest}
                       <!-- interest lists have no time/location -->
-                    {:else if async}
-                      <div class="section-card-async-badge">
-                        {@html getInlineSVG('CLOCK', 'async-icon')}
-                        Asynchronous
-                      </div>
                     {:else}
-                      <div class={styles['section-time']}>
-                        <strong>{sectionDays(section)}</strong>
-                        {sectionTime(section)}
-                      </div>
-                      <div class={styles['section-location']}>
-                        {sectionLocation(section)}
-                      </div>
+                      {#each sectionMeetings(section) as period, m (m)}
+                        {#if isAsyncPeriod(period)}
+                          <div class="section-card-async-badge">
+                            {@html getInlineSVG('CLOCK', 'async-icon')}
+                            Asynchronous
+                          </div>
+                        {:else}
+                          <div class={styles['section-time']}>
+                            <strong
+                              >{Array.from(period.days)
+                                .join(', ')
+                                .toUpperCase()}</strong
+                            >
+                            {period.startTime.displayTime} - {period.endTime
+                              .displayTime}
+                          </div>
+                          <div class={styles['section-location']}>
+                            {period.location || 'TBA'}
+                          </div>
+                        {/if}
+                      {:else}
+                        <div class={styles['section-time']}>
+                          <strong>TBA</strong> TBA
+                        </div>
+                        <div class={styles['section-location']}>TBA</div>
+                      {/each}
                     {/if}
                     {#if !interest}
                       <div class={styles['section-professor']}>

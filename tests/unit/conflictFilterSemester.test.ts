@@ -3,8 +3,11 @@
  * section (F/S) conflicts with the quarters it runs through (A/B, C/D); off,
  * terms only conflict when they match exactly.
  */
-import { describe, it, expect } from 'vitest';
-import { ConflictFilter } from '../../src/core/filtering/filters/ConflictFilter';
+import { afterEach, describe, it, expect } from 'vitest';
+import {
+  ConflictFilter,
+  setActiveScheduleSource,
+} from '../../src/core/filtering/filters/ConflictFilter';
 import { AutoScheduler } from '../../src/services/scheduling/AutoScheduler';
 import type { FilterService } from '../../src/services/filtering/FilterService';
 import {
@@ -93,11 +96,16 @@ function candidateShown(
   const criteria: ConflictCriteria = {
     avoidConflicts: true,
     blockedSlots: [],
-    selectedCourses: [selected],
     ...(semesterSpansQuarters === undefined ? {} : { semesterSpansQuarters }),
   };
+  setActiveScheduleSource({
+    calendarSlots: () => [],
+    selectedCourses: () => [selected],
+  });
   return new ConflictFilter().apply(units, criteria).length === 1;
 }
+
+afterEach(() => setActiveScheduleSource(null));
 
 describe('ConflictFilter course list, semester sections spanning quarters', () => {
   it('hides an A section that clashes with a selected F section', () => {
@@ -137,16 +145,7 @@ function fSlot(): WeeklyTimeSlot {
   };
 }
 
-describe('ConflictFilter blocked masks, semester sections spanning quarters', () => {
-  it('keys an F slot by F alone when turned off', () => {
-    const masks = new ConflictFilter().getBlockedMasksByTerm({
-      avoidConflicts: true,
-      blockedSlots: [fSlot()],
-      semesterSpansQuarters: false,
-    });
-    expect([...masks.keys()]).toEqual(['F']);
-  });
-
+describe('scheduler blocked masks, semester sections spanning quarters', () => {
   it('the auto-scheduler always spreads F across A and B', () => {
     // Even with the course-list toggle off, the scheduler books per quarter.
     const filterService = {
@@ -180,7 +179,10 @@ describe('ConflictFilter course list, sections running part of a term', () => {
     const criteria: ConflictCriteria = {
       avoidConflicts: true,
       blockedSlots: [],
-      selectedCourses: [
+    };
+    setActiveScheduleSource({
+      calendarSlots: () => [],
+      selectedCourses: () => [
         {
           course: course('BB3813', pickedSection),
           selected: { lecture: pickedSection },
@@ -188,7 +190,7 @@ describe('ConflictFilter course list, sections running part of a term', () => {
           lockedSections: new Set(),
         },
       ],
-    };
+    });
     const other = course('BB3814', candidateSection);
     const units: FilterableSection[] = [
       {

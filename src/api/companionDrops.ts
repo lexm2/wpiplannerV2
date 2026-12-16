@@ -2,7 +2,7 @@
  * Courses a search lost through their labs and discussions alone. The
  * filters judge every section a student attends, so a lecture that fits
  * the times but whose every discussion falls in an avoided band is
- * dropped with them (SectionFilterPipeline.reconstructCourses), and the
+ * dropped with them (reconstructCourses, in SectionFilterPipeline.ts), and the
  * student never sees the reason. This finds those lectures and says which
  * filter their companions failed, or that each failed a different one.
  */

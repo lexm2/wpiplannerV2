@@ -11,7 +11,7 @@ import { parseCatalog } from '../services/data/parseCatalog';
 import { RateMyProfessorService } from '../services/external/RateMyProfessorService';
 import { TermBoundsService } from '../utils/termBounds';
 import type { FilterableSection } from '../types/filterableUnit';
-import { SectionFilterPipeline } from '../core/filtering/SectionFilterPipeline';
+import { flattenCoursesToSections } from '../core/filtering/SectionFilterPipeline';
 import { logger } from '../utils/logger';
 import { SearchIndex } from '../utils/searchUtils';
 
@@ -63,9 +63,7 @@ async function readJson(path: string): Promise<unknown> {
 function indexSections(courses: Course[]): Map<number, CrnEntry> {
   const index = new Map<number, CrnEntry>();
   // A lab compatible with several lectures appears once per lecture group.
-  for (const fs of new SectionFilterPipeline().flattenCoursesToSections(
-    courses,
-  )) {
+  for (const fs of flattenCoursesToSections(courses)) {
     const entry = index.get(fs.section.crn);
     if (!entry) {
       index.set(fs.section.crn, {
@@ -162,7 +160,7 @@ export class CatalogSource {
   private async load(): Promise<Catalog> {
     const catalogPath = await this.resolve(CATALOG_FILE);
     const { mtimeMs } = await stat(catalogPath);
-    const db = parseCatalog(await readJson(catalogPath));
+    const departments = parseCatalog(await readJson(catalogPath));
 
     // Ratings, term bounds and the timestamp are optional: without them the
     // catalog still serves, with no ratings and the newest year as current.
@@ -191,7 +189,7 @@ export class CatalogSource {
       // No timestamp file; meta reports null.
     }
 
-    const courses = db.departments.flatMap(d => d.courses);
+    const courses = departments.flatMap(d => d.courses);
     const years = [
       ...new Set(
         courses
@@ -206,7 +204,7 @@ export class CatalogSource {
     // learns code reading ("CS2" as every CS 2xxx) and acronyms from course
     // text, so its index reads every course now, not on the first search.
     const catalog: Catalog = {
-      departments: db.departments,
+      departments,
       courses,
       lastUpdated,
       years,

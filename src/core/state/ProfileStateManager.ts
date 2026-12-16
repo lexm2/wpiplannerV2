@@ -12,7 +12,7 @@ import type {
 } from '../../types/types';
 import { COMPONENT_KINDS } from '../../types/types';
 import { ApplicationState } from '../../types/ApplicationState';
-import { ScheduleState } from '../../types/ScheduleState';
+import { ScheduleState, findCourseById } from '../../types/ScheduleState';
 import type {
   RemoteChange,
   TransactionResult,
@@ -25,10 +25,9 @@ import type {
 import { getAllSections } from '../../utils/courseUtils';
 import { TERM_ORDER } from '../../utils/typeGuards';
 import { logger } from '../../utils/logger';
-import { deepClone, setReplacer } from '../../utils/jsonSerializer';
 import { errorMessage } from '../../utils/errorMessage';
 import { ExportDataSchema } from '../../types/export';
-import { UndoRedoManager } from './UndoRedoManager';
+import { UndoRedoManager, type StateSnapshot } from './UndoRedoManager';
 import { appState } from './appState.svelte';
 import { TermBoundsService } from '../../utils/termBounds';
 import { isYearPublished } from '../../utils/yearPublished';
@@ -38,11 +37,8 @@ import { showConfirm } from '../../svelte/modals/modalState.svelte';
 export interface ProfileState {
   activeScheduleId: string | null;
   schedules: Schedule[];
-  selectedCourses: SelectedCourse[];
+  readonly selectedCourses: SelectedCourse[];
   preferences: SchedulePreferences;
-  isLoading: boolean;
-  lastSaved: number;
-  hasUnsavedChanges: boolean;
 }
 
 /**
@@ -79,7 +75,7 @@ interface DriftSink {
   into: CatalogDrift[];
 }
 
-const unchanged: TransactionResult = { success: true, transactionId: 'clean' };
+const unchanged: TransactionResult = { success: true };
 
 const courseLabel = (course: Course): string =>
   `${course.departmentAbbr}${course.number}`;
@@ -93,15 +89,10 @@ function isOtherYearCopy(a: Course, b: Course): boolean {
   );
 }
 
-function sameSchedule(a: Schedule, b: Schedule): boolean {
-  return JSON.stringify(a, setReplacer) === JSON.stringify(b, setReplacer);
-}
-
 /** Single source of truth for application state with synchronous persistence and event-driven updates. */
 export class ProfileStateManager {
   private static instance: ProfileStateManager | null = null;
   private storageManager: TransactionalStorageManager;
-  private isLoadingFlag = false;
   private allDepartments: Department[] = [];
   private undoRedoManager: UndoRedoManager;
   private undoSlice: UndoSlice | null = null;
@@ -122,7 +113,7 @@ export class ProfileStateManager {
   // pending is moot and must not be written, and the leave-page prompt would
   // only nag.
   private discardingState = false;
-  public isBatchUpdate = false;
+  private isBatchUpdate = false;
   private driftReported = false;
 
   private constructor(storageManager?: TransactionalStorageManager) {
@@ -134,7 +125,7 @@ export class ProfileStateManager {
 
   /**
    * The reactive application state. Reads/writes go to the runes singleton;
-   * assigning a `$state.raw` field (e.g. `this.state.selectedCourses = [...]`)
+   * assigning a `$state.raw` field (e.g. `this.state.schedules = [...]`)
    * triggers reactivity, but in-place mutation does not - mutations below
    * always reassign immutably.
    */
@@ -161,7 +152,7 @@ export class ProfileStateManager {
   }
 
   /** Whether leaving the page now would lose a change still being written. */
-  shouldWarnBeforeUnload(): boolean {
+  private shouldWarnBeforeUnload(): boolean {
     return this.pendingSavePromises.size > 0 && !this.discardingState;
   }
 
@@ -194,9 +185,6 @@ export class ProfileStateManager {
       }
       return resolved;
     });
-    this.state.selectedCourses = this.resolveCourseReferences(
-      this.state.selectedCourses,
-    );
     this.reportCatalogDrift(drift);
   }
 
@@ -234,20 +222,6 @@ export class ProfileStateManager {
       notice: true,
       onConfirm: () => {},
     });
-  }
-
-  getState(): Readonly<ProfileState> {
-    // Explicit copy (not `{...this.state}`): appState is a runes class whose
-    // fields are accessors, so spreading would not capture values reliably.
-    return {
-      activeScheduleId: appState.activeScheduleId,
-      schedules: appState.schedules,
-      selectedCourses: appState.selectedCourses,
-      preferences: appState.preferences,
-      isLoading: appState.isLoading,
-      lastSaved: appState.lastSaved,
-      hasUnsavedChanges: appState.hasUnsavedChanges,
-    };
   }
 
   getActiveSchedule(): Schedule | null {
@@ -288,14 +262,24 @@ export class ProfileStateManager {
     patch: (sc: SelectedCourse) => SelectedCourse,
   ): boolean {
     let found = false;
-    this.state.selectedCourses = this.state.selectedCourses.map(sc => {
+    const next = this.state.selectedCourses.map(sc => {
       if (sc.course.id === courseId) {
         found = true;
         return patch(sc);
       }
       return sc;
     });
+    if (found) this.setActiveCourses(next);
     return found;
+  }
+
+  /** Replaces the active schedule's courses; the live selection derives from it. */
+  private setActiveCourses(next: SelectedCourse[]): void {
+    this.state.schedules = this.state.schedules.map(s =>
+      s.id === this.state.activeScheduleId
+        ? { ...s, selectedCourses: next }
+        : s,
+    );
   }
 
   /**
@@ -327,7 +311,7 @@ export class ProfileStateManager {
     isRequired: boolean = false,
     _source: string = 'user',
   ): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const existing = this.state.selectedCourses.find(
         sc => sc.course.id === course.id,
       );
@@ -349,8 +333,8 @@ export class ProfileStateManager {
         );
         if (staleIndex >= 0) {
           const stale = this.state.selectedCourses[staleIndex];
-          this.state.selectedCourses = this.state.selectedCourses.map(
-            (sc, i) =>
+          this.setActiveCourses(
+            this.state.selectedCourses.map((sc, i) =>
               i === staleIndex
                 ? {
                     ...selectedCourse,
@@ -359,29 +343,27 @@ export class ProfileStateManager {
                     allowedTerms: stale.allowedTerms,
                   }
                 : sc,
+            ),
           );
         } else {
-          this.state.selectedCourses = [
+          this.setActiveCourses([
             ...this.state.selectedCourses,
             selectedCourse,
-          ];
+          ]);
         }
       }
-
-      this.updateActiveScheduleWithCurrentCourses();
     });
   }
 
   unselectCourse(course: Course, _source: string = 'user'): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const index = this.state.selectedCourses.findIndex(
         sc => sc.course.id === course.id,
       );
       if (index >= 0) {
-        this.state.selectedCourses = this.state.selectedCourses.filter(
-          sc => sc.course.id !== course.id,
+        this.setActiveCourses(
+          this.state.selectedCourses.filter(sc => sc.course.id !== course.id),
         );
-        this.updateActiveScheduleWithCurrentCourses();
       }
     });
   }
@@ -391,7 +373,7 @@ export class ProfileStateManager {
     sectionNumber: string | null,
     _source: string = 'user',
   ): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const selectedCourse = this.state.selectedCourses.find(
         sc => sc.course.id === course.id,
       );
@@ -448,7 +430,6 @@ export class ProfileStateManager {
       } else {
         this.setComponent(course.id, hit.kind, hit.section);
       }
-      this.updateActiveScheduleWithCurrentCourses();
     });
   }
 
@@ -457,14 +438,8 @@ export class ProfileStateManager {
     selected: SectionsByKind,
     _source: string = 'user',
   ): void {
-    this.withStateUpdate(() => {
-      const found = this.patchSelectedCourse(course.id, sc => ({
-        ...sc,
-        selected,
-      }));
-      if (found) {
-        this.updateActiveScheduleWithCurrentCourses();
-      }
+    this.update(() => {
+      this.patchSelectedCourse(course.id, sc => ({ ...sc, selected }));
     });
   }
 
@@ -473,14 +448,11 @@ export class ProfileStateManager {
     color: string,
     _source: string = 'user',
   ): void {
-    this.withStateUpdate(() => {
-      const found = this.patchSelectedCourse(courseId, sc => ({
+    this.update(() => {
+      this.patchSelectedCourse(courseId, sc => ({
         ...sc,
         customColor: color,
       }));
-      if (found) {
-        this.updateActiveScheduleWithCurrentCourses();
-      }
     });
   }
 
@@ -516,7 +488,7 @@ export class ProfileStateManager {
     id?: string,
     year?: number,
   ): Schedule {
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const schedule: Schedule = {
         id: id ?? this.generateScheduleId(),
         name,
@@ -532,7 +504,7 @@ export class ProfileStateManager {
 
   /** Adds a schedule built elsewhere (an import) under a fresh id. */
   createScheduleFrom(content: Omit<Schedule, 'id'>): Schedule {
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const schedule: Schedule = {
         ...content,
         id: this.generateScheduleId(),
@@ -544,21 +516,15 @@ export class ProfileStateManager {
   }
 
   setActiveSchedule(scheduleId: string, source: string = 'user'): boolean {
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const schedule = this.state.schedules.find(s => s.id === scheduleId);
       if (!schedule) return false;
 
-      this.isLoadingFlag = true;
       this.state.activeScheduleId = scheduleId;
 
       this.undoRedoManager.clear();
 
-      const loadedCourses = [...schedule.selectedCourses];
-      this.state.selectedCourses = this.resolveCourseReferences(loadedCourses);
-
       this.signalActivation(source);
-
-      this.isLoadingFlag = false;
       return true;
     });
   }
@@ -568,43 +534,35 @@ export class ProfileStateManager {
     updates: Partial<Schedule>,
     source: string = 'user',
   ): boolean {
-    const isAutomated = source === 'storage-service';
-    const update = () => {
+    return this.update(() => {
       const index = this.state.schedules.findIndex(s => s.id === scheduleId);
       if (index < 0) return false;
 
-      const updated = { ...this.state.schedules[index], ...updates };
+      const updated = {
+        ...this.state.schedules[index],
+        ...updates,
+        ...(updates.selectedCourses && {
+          selectedCourses: this.resolveCourseReferences(
+            updates.selectedCourses,
+          ),
+        }),
+      };
       this.state.schedules = this.state.schedules.map(s =>
         s.id === scheduleId ? updated : s,
       );
 
       if (scheduleId === this.state.activeScheduleId) {
-        // The live selection mirrors the active schedule, so a course-list
-        // change has to reach it too. Doing it here, rather than through
-        // setActiveSchedule, keeps the undo history.
-        if (updates.selectedCourses) {
-          this.state.selectedCourses = this.resolveCourseReferences([
-            ...updates.selectedCourses,
-          ]);
-        }
+        // Consumers of the active schedule refresh on this, for a course-list
+        // change as well as a rename.
         this.signalActivation(source);
       }
       return true;
-    };
-    return isAutomated
-      ? this.withPersistSync(update)
-      : this.withStateUpdateSync(update);
+    });
   }
 
-  async deleteSchedule(
-    scheduleId: string,
-    source: string = 'user',
-  ): Promise<boolean> {
-    return this.withStateUpdateAsync(async () => {
-      const scheduleIndex = this.state.schedules.findIndex(
-        s => s.id === scheduleId,
-      );
-      if (scheduleIndex < 0) return false;
+  deleteSchedule(scheduleId: string, source: string = 'user'): boolean {
+    return this.update(() => {
+      if (!this.state.schedules.some(s => s.id === scheduleId)) return false;
 
       if (this.state.schedules.length <= 1) {
         logger.warn('Cannot delete the only remaining schedule');
@@ -614,24 +572,17 @@ export class ProfileStateManager {
       this.state.schedules = this.state.schedules.filter(
         s => s.id !== scheduleId,
       );
-
-      this.savedSchedules.delete(scheduleId);
-      const deleteResult = await this.storageManager.deleteSchedule(scheduleId);
-      if (!deleteResult.success) {
-        logger.warn(
-          'Failed to delete schedule from storage:',
-          deleteResult.error,
-        );
-      }
-
       if (this.state.activeScheduleId === scheduleId) {
-        const nextSchedule = this.state.schedules[0];
-        this.state.activeScheduleId = nextSchedule.id;
-        this.state.selectedCourses = [...nextSchedule.selectedCourses];
-        this.signalActivation(source);
+        this.activateFirstSchedule(source);
       }
       return true;
     });
+  }
+
+  private activateFirstSchedule(source: string): void {
+    const next = this.state.schedules[0];
+    this.state.activeScheduleId = next.id;
+    this.signalActivation(source);
   }
 
   renameSchedule(
@@ -652,7 +603,7 @@ export class ProfileStateManager {
     );
     if (!originalSchedule) return null;
 
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const duplicatedSchedule: Schedule = {
         id: this.generateScheduleId(),
         name: newName,
@@ -675,13 +626,13 @@ export class ProfileStateManager {
     updates: Partial<SchedulePreferences>,
     _source: string = 'user',
   ): void {
-    this.withPersist(() => {
+    this.update(() => {
       this.state.preferences = { ...this.state.preferences, ...updates };
-    });
+    }, false);
   }
 
   bookmarkCourse(courseId: string, _source: string = 'user'): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const bookmarks = this.state.preferences.bookmarkedCourseIds ?? [];
       if (!bookmarks.includes(courseId)) {
         this.state.preferences = {
@@ -693,7 +644,7 @@ export class ProfileStateManager {
   }
 
   unbookmarkCourse(courseId: string, _source: string = 'user'): void {
-    this.withStateUpdate(() => {
+    this.update(() => {
       const bookmarks = this.state.preferences.bookmarkedCourseIds ?? [];
       const index = bookmarks.indexOf(courseId);
       if (index >= 0) {
@@ -705,35 +656,25 @@ export class ProfileStateManager {
     });
   }
 
-  isBookmarked(courseId: string): boolean {
-    return (
-      this.state.preferences.bookmarkedCourseIds?.includes(courseId) ?? false
-    );
-  }
-
   getBookmarkedCourseIds(): string[] {
     return [...(this.state.preferences.bookmarkedCourseIds ?? [])];
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await -- consumed as a promise by callers
   async undo(): Promise<boolean> {
-    const snapshot = this.undoRedoManager.undo(this.state.schedules);
-    if (!snapshot) return false;
-
-    this.isRestoringState = true;
-    try {
-      this.restoreFromSnapshot(snapshot);
-      if (snapshot.extra !== undefined) this.undoSlice?.restore(snapshot.extra);
-      this.save();
-      return true;
-    } finally {
-      this.isRestoringState = false;
-    }
+    return this.applyHistoryStep(
+      this.undoRedoManager.undo(this.state.schedules),
+    );
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await -- consumed as a promise by callers
   async redo(): Promise<boolean> {
-    const snapshot = this.undoRedoManager.redo(this.state.schedules);
+    return this.applyHistoryStep(
+      this.undoRedoManager.redo(this.state.schedules),
+    );
+  }
+
+  private applyHistoryStep(snapshot: StateSnapshot | null): boolean {
     if (!snapshot) return false;
 
     this.isRestoringState = true;
@@ -759,53 +700,33 @@ export class ProfileStateManager {
     if (this.isRestoringState) return;
     this.undoRedoManager.captureSnapshot(
       this.state.activeScheduleId,
-      new Map(this.state.schedules.map(s => [s.id, s])),
-      this.state.preferences,
+      this.state.schedules,
+      this.state.preferences.bookmarkedCourseIds ?? [],
       this.undoSlice?.capture(),
     );
   }
 
-  private restoreFromSnapshot(snapshot: {
-    activeScheduleId: string | null;
-    schedules: Map<string, Schedule>;
-    preferences: SchedulePreferences;
-  }): void {
+  private restoreFromSnapshot(snapshot: StateSnapshot): void {
     this.state.activeScheduleId = snapshot.activeScheduleId;
 
-    // A schedule the snapshot shares with the present keeps its object (and
-    // so its clean state): only schedules the step really changed are
-    // rewritten. The rest are cloned, which detaches every Course from the
-    // catalog, so they are pointed back at it (as loadFromStorage and
-    // setCourseData do) - for all of them, not just the active one, because
-    // switching to another schedule reads these.
-    const present = new Map(this.state.schedules.map(s => [s.id, s]));
-    this.state.schedules = Array.from(snapshot.schedules.values()).map(snap => {
-      const current = present.get(snap.id);
-      if (current && (current === snap || sameSchedule(current, snap))) {
-        return current;
-      }
-      const cloned = deepClone(snap);
-      return {
-        ...cloned,
-        selectedCourses: this.resolveCourseReferences(cloned.selectedCourses),
-      };
-    });
-    this.state.preferences = deepClone(snapshot.preferences);
-
-    if (this.state.activeScheduleId) {
-      const activeSchedule = this.state.schedules.find(
-        s => s.id === this.state.activeScheduleId,
-      );
-      if (activeSchedule) {
-        this.state.selectedCourses = this.resolveCourseReferences(
-          activeSchedule.selectedCourses,
-        );
-      } else {
-        this.state.selectedCourses = [];
-      }
-    } else {
-      this.state.selectedCourses = [];
-    }
+    // A schedule the step left unchanged comes back as the live object and
+    // keeps it (and so its clean state). The rest are parsed copies that no
+    // longer point at the catalog, so they are resolved again (as
+    // loadFromStorage and setCourseData do) - all of them, not just the
+    // active one, because switching to another schedule reads these.
+    const live = new Set(this.state.schedules);
+    this.state.schedules = snapshot.schedules.map(s =>
+      live.has(s)
+        ? s
+        : {
+            ...s,
+            selectedCourses: this.resolveCourseReferences(s.selectedCourses),
+          },
+    );
+    this.state.preferences = {
+      ...this.state.preferences,
+      bookmarkedCourseIds: snapshot.bookmarks,
+    };
   }
 
   /**
@@ -817,8 +738,8 @@ export class ProfileStateManager {
   seedUndoBaseline(): void {
     this.undoRedoManager.captureBaseline(
       this.state.activeScheduleId,
-      new Map(this.state.schedules.map(s => [s.id, s])),
-      this.state.preferences,
+      this.state.schedules,
+      this.state.preferences.bookmarkedCourseIds ?? [],
       this.undoSlice?.capture(),
     );
   }
@@ -827,32 +748,13 @@ export class ProfileStateManager {
     return this.undoRedoManager.canUndo();
   }
 
-  canRedo(): boolean {
-    return this.undoRedoManager.canRedo();
-  }
-
-  /**
-   * Make the next save write the active schedule. save() skips a schedule
-   * whose object is unchanged, so a caller that edited its courses in place
-   * calls this first.
-   */
-  markActiveScheduleChanged(): void {
-    const active = this.state.schedules.find(
-      s => s.id === this.state.activeScheduleId,
-    );
-    if (!active) return;
-    this.savedSchedules.delete(active.id);
-    this.undoRedoManager.forget(active);
-  }
-
   save(skipSnapshot = false): void {
     if (this.discardingState) return;
     if (!this.isRestoringState && !skipSnapshot) {
-      const schedulesMap = new Map(this.state.schedules.map(s => [s.id, s]));
       this.undoRedoManager.captureSnapshot(
         this.state.activeScheduleId,
-        schedulesMap,
-        this.state.preferences,
+        this.state.schedules,
+        this.state.preferences.bookmarkedCourseIds ?? [],
         this.undoSlice?.capture(),
       );
     }
@@ -961,26 +863,13 @@ export class ProfileStateManager {
         );
         return;
       }
-
-      this.state.hasUnsavedChanges = false;
-      this.state.lastSaved = Date.now();
     } catch (error) {
       logger.error('Save failed:', error);
     }
   }
 
   async loadFromStorage(): Promise<boolean> {
-    if (this.isLoadingFlag) {
-      return false;
-    }
-
-    if (this.state.schedules.length > 0 && !this.state.isLoading) {
-      return true;
-    }
-
     try {
-      this.state.isLoading = true;
-      this.isLoadingFlag = true;
       this.savedSchedules.clear();
 
       const preferencesResult = this.storageManager.loadPreferences();
@@ -990,6 +879,9 @@ export class ProfileStateManager {
       }
 
       const schedulesResult = await this.storageManager.loadAllSchedules();
+      if (!schedulesResult.valid) {
+        logger.error('Could not load saved schedules:', schedulesResult.error);
+      }
 
       const drift: CatalogDrift[] = [];
       if (schedulesResult.valid && schedulesResult.data) {
@@ -1029,68 +921,16 @@ export class ProfileStateManager {
         ? savedId
         : (this.state.schedules[0]?.id ?? null);
 
-      // Selected courses come from the active schedule only (no fallback)
-      let loadedCourses: SelectedCourse[] = [];
-      if (this.state.activeScheduleId) {
-        const activeSchedule = this.state.schedules.find(
-          s => s.id === this.state.activeScheduleId,
-        );
-        if (activeSchedule) {
-          loadedCourses = activeSchedule.selectedCourses;
-        }
-      }
-
-      this.state.selectedCourses = loadedCourses;
-
-      logger.log(
-        '%cLOADED - Parsed Data:',
-        'color: #2196F3; font-weight: bold',
-      );
-      const loadedData = {
-        activeScheduleId: this.state.activeScheduleId,
-        schedulesCount: this.state.schedules.length,
-        schedules: this.state.schedules.map(s => ({
-          id: s.id,
-          name: s.name,
-          coursesCount: s.selectedCourses.length,
-          selectedCourses: s.selectedCourses.map(sc => ({
-            courseId: sc.course.id,
-            courseName: `${sc.course.departmentAbbr}${sc.course.number}`,
-            selectedComponents: sc.selected,
-            isRequired: sc.isRequired,
-          })),
-        })),
-        selectedCoursesCount: loadedCourses.length,
-        selectedCourses: loadedCourses.map(sc => ({
-          courseId: sc.course.id,
-          courseName: `${sc.course.departmentAbbr}${sc.course.number}`,
-          selectedComponents: sc.selected,
-        })),
-      };
-      logger.log(JSON.stringify(loadedData, null, 2));
-      logger.log('---');
-
       if (this.state.schedules.length === 0) {
         logger.log('No schedules found, creating default schedule');
         const defaultSchedule = this.createSchedule('My Schedule', 'system');
         this.state.activeScheduleId = defaultSchedule.id;
       }
 
-      if (!this.state.activeScheduleId && this.state.schedules.length > 0) {
-        logger.log('No active schedule, setting last schedule as active');
-        this.state.activeScheduleId =
-          this.state.schedules[this.state.schedules.length - 1].id;
-      }
-
-      this.state.hasUnsavedChanges = false;
-      this.state.lastSaved = Date.now();
       return true;
     } catch (error) {
       logger.error('Load failed:', error);
       return false;
-    } finally {
-      this.state.isLoading = false;
-      this.isLoadingFlag = false;
     }
   }
 
@@ -1154,23 +994,6 @@ export class ProfileStateManager {
     };
   }
 
-  isHealthy(): { healthy: boolean; issues: string[] } {
-    const storageHealth = this.storageManager.isHealthy();
-    const issues = [...storageHealth.issues];
-
-    if (
-      this.state.activeScheduleId &&
-      !this.state.schedules.find(s => s.id === this.state.activeScheduleId)
-    ) {
-      issues.push('Active schedule ID references non-existent schedule');
-    }
-
-    return {
-      healthy: issues.length === 0,
-      issues,
-    };
-  }
-
   private resolveCourseReferences(
     selectedCourses: SelectedCourse[],
     sink?: DriftSink,
@@ -1186,11 +1009,7 @@ export class ProfileStateManager {
     return selectedCourses.map(selectedCourse => {
       const courseId = selectedCourse.course.id;
 
-      let liveCourse: Course | undefined;
-      for (const dept of this.allDepartments) {
-        liveCourse = dept.courses.find(c => c.id === courseId);
-        if (liveCourse) break;
-      }
+      const liveCourse = findCourseById(courseId, this.allDepartments);
 
       if (!liveCourse) {
         logger.warn(
@@ -1286,53 +1105,9 @@ export class ProfileStateManager {
   }
 
   // In batch mode the trailing save is skipped; withBatch saves once at the end.
-  private withStateUpdate(updateFn: () => void): void {
-    updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save();
-    }
-  }
-
-  private async withStateUpdateAsync<T>(
-    updateFn: () => Promise<T>,
-  ): Promise<T> {
-    const result = await updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save();
-    }
-    return result;
-  }
-
-  private withStateUpdateSync<T>(updateFn: () => T): T {
-    const result = updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save();
-    }
-    return result;
-  }
-
-  private withPersist(updateFn: () => void): void {
-    updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save(true);
-    }
-  }
-
-  private withPersistSync<T>(updateFn: () => T): T {
-    const result = updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save(true);
-    }
+  private update<T>(fn: () => T, undoable = true): T {
+    const result = fn();
+    if (!this.isBatchUpdate) this.save(!undoable);
     return result;
   }
 
@@ -1354,16 +1129,6 @@ export class ProfileStateManager {
         this.save(skipSnapshot);
       }
     }
-  }
-
-  private updateActiveScheduleWithCurrentCourses(): void {
-    const activeId = this.state.activeScheduleId;
-    if (!activeId) return;
-    if (!this.state.schedules.some(s => s.id === activeId)) return;
-    const currentCourses = [...this.state.selectedCourses];
-    this.state.schedules = this.state.schedules.map(s =>
-      s.id === activeId ? { ...s, selectedCourses: currentCourses } : s,
-    );
   }
 
   private generateScheduleId(): string {
@@ -1398,7 +1163,6 @@ export class ProfileStateManager {
       this.savedActiveId = undefined;
       this.undoRedoManager.clear();
       this.state.schedules = [];
-      this.state.selectedCourses = [];
       this.state.activeScheduleId = null;
       this.state.preferences = { theme: 'wpi-dark', bookmarkedCourseIds: [] };
 
@@ -1470,7 +1234,6 @@ export class ProfileStateManager {
     this.savedSchedules.set(id, resolved);
 
     if (id === this.state.activeScheduleId) {
-      this.state.selectedCourses = resolved.selectedCourses;
       this.signalActivation('remote');
     }
   }
@@ -1483,11 +1246,8 @@ export class ProfileStateManager {
     this.state.schedules = this.state.schedules.filter(s => s.id !== id);
     if (id !== this.state.activeScheduleId) return;
 
-    const next = this.state.schedules[0];
-    if (next) {
-      this.state.activeScheduleId = next.id;
-      this.state.selectedCourses = next.selectedCourses;
-      this.signalActivation('remote');
+    if (this.state.schedules.length > 0) {
+      this.activateFirstSchedule('remote');
     } else {
       // The other tab deleted the last one (or cleared everything).
       const fresh = this.createSchedule('My Schedule', 'system');

@@ -1,11 +1,12 @@
 import type { Tutorial, TutorialPicks } from '../../types/tutorial';
 
 // What the avoid-conflicts toggle itself sets, so the panel reads the same
-// either way. The sections it blocks against are filled in from the selection.
+// either way.
 const AVOID_CONFLICTS = {
   avoidConflicts: true,
   blockedSlots: [],
   semesterSpansQuarters: true,
+  avoidCalendarEvents: false,
 };
 
 // A fuller schedule for the filtering tutorial to work on: B term has only two
@@ -28,6 +29,7 @@ const FILLED_SCHEDULE: Record<string, TutorialPicks> = {
 
 const welcome: Tutorial = {
   id: 'welcome',
+  label: 'Getting Started',
   start: { page: 'planner' },
   steps: [
     {
@@ -136,6 +138,7 @@ const welcome: Tutorial = {
 
 const filtering: Tutorial = {
   id: 'filtering',
+  label: 'Filtering Courses',
   start: { page: 'schedule', courses: FILLED_SCHEDULE },
   steps: [
     {
@@ -199,6 +202,7 @@ const filtering: Tutorial = {
 
 const autoSchedule: Tutorial = {
   id: 'autoSchedule',
+  label: 'Auto Schedule',
   start: {
     page: 'schedule',
     courses: {
@@ -270,7 +274,7 @@ const autoSchedule: Tutorial = {
 
 const schedules: Tutorial = {
   id: 'schedules',
-  lastStepLabel: 'Finish',
+  label: 'Managing Schedules',
   start: { page: 'planner' },
   steps: [
     {

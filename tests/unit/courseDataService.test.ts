@@ -45,10 +45,10 @@ describe('CourseDataService prefetch', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(appState.loadedDepartments).toEqual([]);
 
-    const db = await service.loadCourseData();
+    const departments = await service.loadCourseData();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(db.departments[0].courses[0].id).toBe('CS-1101');
-    expect(appState.loadedDepartments).toBe(db.departments);
+    expect(departments[0].courses[0].id).toBe('CS-1101');
+    expect(appState.loadedDepartments).toBe(departments);
   });
 
   it('surfaces a failed prefetch from loadCourseData', async () => {

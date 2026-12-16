@@ -6,7 +6,7 @@
  */
 import type { Course, Period, Section, Time } from '../types/types';
 import { getAllSections, seatsLabel } from '../utils/courseUtils';
-import { TERM_ORDER } from '../utils/typeGuards';
+import { termRank } from '../utils/typeGuards';
 import { TimeUtils } from '../utils/timeUtils';
 import { timedPeriods } from '../utils/timeWindows';
 import type { RateMyProfessorService } from '../services/external/RateMyProfessorService';
@@ -240,11 +240,6 @@ function professorsOf(sections: Section[]): string[] {
   }
   return [...names];
 }
-
-const termRank = (t: string) => {
-  const i = TERM_ORDER.indexOf(t);
-  return i === -1 ? TERM_ORDER.length : i;
-};
 
 /** The sections' terms, A-D quarters then F/S semesters. */
 export function termsOf(sections: Section[]): string[] {

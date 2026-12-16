@@ -67,7 +67,6 @@ export interface Section {
   seatsAvailable: number;
   actualWaitlist: number;
   maxWaitlist: number;
-  note?: string;
   computedTerm: AcademicTerm; // A, B, C, D, E, F
   isInterestList?: boolean; // placeholder section for an interest list
   /** Part of WPI's online graduate offering. */
@@ -158,9 +157,4 @@ export enum DayOfWeek {
   FRIDAY = 'F',
   SATURDAY = 'S',
   SUNDAY = 'U',
-}
-
-export interface ScheduleDB {
-  departments: Department[];
-  generated: string;
 }

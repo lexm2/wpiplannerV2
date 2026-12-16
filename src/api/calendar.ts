@@ -69,6 +69,15 @@ export function termDates(
   };
 }
 
+/** Where `today` (YYYY-MM-DD) falls against a term's dates; both ends are days of the term. */
+export function termPhase(
+  span: DateSpan,
+  today: string,
+): 'upcoming' | 'inProgress' | 'ended' {
+  if (span.end < today) return 'ended';
+  return span.start <= today ? 'inProgress' : 'upcoming';
+}
+
 /**
  * Terms of `year` that ended before today. Every term of a past year has
  * ended; a year without term bounds reports none.
@@ -77,7 +86,9 @@ export function endedTerms(catalog: Catalog, year: number): TermLetter[] {
   const dates = termDates(catalog, year);
   if (!dates) return [];
   const now = today(catalog);
-  return (Object.keys(dates) as TermLetter[]).filter(t => dates[t].end < now);
+  return (Object.keys(dates) as TermLetter[]).filter(
+    t => termPhase(dates[t], now) === 'ended',
+  );
 }
 
 /** Terms of `year` under way today (B, and F with it, say). */
@@ -86,7 +97,7 @@ export function termsInProgress(catalog: Catalog, year: number): TermLetter[] {
   if (!dates) return [];
   const now = today(catalog);
   return (Object.keys(dates) as TermLetter[]).filter(
-    t => dates[t].start <= now && now <= dates[t].end,
+    t => termPhase(dates[t], now) === 'inProgress',
   );
 }
 

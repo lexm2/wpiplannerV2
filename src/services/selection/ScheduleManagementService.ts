@@ -32,8 +32,6 @@ function describeCourses(ids: string[]): string {
 
 export interface ScheduleCreationOptions {
   id?: string;
-  includeCurrentCourses?: boolean;
-  copyFromSchedule?: string;
   autoActivate?: boolean;
 }
 
@@ -92,12 +90,7 @@ export class ScheduleManagementService {
   ): Promise<ScheduleOperationResult> {
     await this.ensureInitialized();
 
-    const {
-      id,
-      includeCurrentCourses = false,
-      copyFromSchedule,
-      autoActivate = true,
-    } = options;
+    const { id, autoActivate = true } = options;
 
     try {
       if (!name || name.trim().length === 0) {
@@ -108,25 +101,7 @@ export class ScheduleManagementService {
       }
 
       // Auto-generate a unique name instead of rejecting duplicates
-      const existingSchedules = this.profileStateManager.getAllSchedules();
       name = this.generateUniqueScheduleName(name);
-
-      let selectedCourses: SelectedCourse[] = [];
-
-      if (copyFromSchedule) {
-        const sourceSchedule = existingSchedules.find(
-          s => s.id === copyFromSchedule,
-        );
-        if (!sourceSchedule) {
-          return {
-            success: false,
-            error: `Source schedule with ID "${copyFromSchedule}" not found`,
-          };
-        }
-        selectedCourses = [...sourceSchedule.selectedCourses];
-      } else if (includeCurrentCourses) {
-        selectedCourses = this.profileStateManager.getSelectedCourses();
-      }
 
       // Each step below saves on its own; batched, they save once.
       return await this.profileStateManager.withBatch(async () => {
@@ -135,19 +110,6 @@ export class ScheduleManagementService {
           'api',
           id,
         );
-
-        if (selectedCourses.length > 0) {
-          const updateResult = await this.updateScheduleCourses(
-            schedule.id,
-            selectedCourses,
-          );
-          if (!updateResult.success) {
-            return {
-              success: false,
-              error: `Schedule created but failed to add courses: ${updateResult.error}`,
-            };
-          }
-        }
 
         if (autoActivate) {
           const activateResult = await this.setActiveSchedule(schedule.id);
@@ -361,9 +323,9 @@ export class ScheduleManagementService {
         };
       }
 
-      // Saves on its own, once activeScheduleId has moved off the deleted
-      // schedule (which happens only after storage resolves).
-      const deleted = await this.profileStateManager.deleteSchedule(
+      // The edit saves through the normal flush, which also removes the row
+      // from storage and retries if that fails.
+      const deleted = this.profileStateManager.deleteSchedule(
         scheduleId,
         'api',
       );
@@ -386,7 +348,6 @@ export class ScheduleManagementService {
   }
 
   getActiveSchedule(): Schedule | null {
-    if (!this.isInitialized) return null;
     return this.profileStateManager.getActiveSchedule();
   }
 
@@ -396,46 +357,12 @@ export class ScheduleManagementService {
   }
 
   getAllSchedules(): Schedule[] {
-    if (!this.isInitialized) return [];
     return this.profileStateManager.getAllSchedules();
   }
 
   getScheduleById(scheduleId: string): Schedule | null {
     const schedules = this.getAllSchedules();
     return schedules.find(s => s.id === scheduleId) || null;
-  }
-
-  private async updateScheduleCourses(
-    scheduleId: string,
-    selectedCourses: SelectedCourse[],
-  ): Promise<{ success: boolean; error?: string }> {
-    try {
-      const validation = this.dataValidator.validateBatch(
-        selectedCourses,
-        course => this.dataValidator.validateSelectedCourse(course),
-      );
-
-      if (!validation.valid) {
-        return {
-          success: false,
-          error: `Course validation failed: ${validation.errors.map(e => e.message).join(', ')}`,
-        };
-      }
-
-      const updateResult = await this.updateSchedule(scheduleId, {
-        selectedCourses: [...selectedCourses],
-      });
-
-      return {
-        success: updateResult.success,
-        error: updateResult.error,
-      };
-    } catch (error) {
-      return {
-        success: false,
-        error: `Failed to update schedule courses: ${errorMessage(error)}`,
-      };
-    }
   }
 
   async exportSchedule(
@@ -727,7 +654,7 @@ export class ScheduleManagementService {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await -- awaited by its caller
-  async initializeDefaultScheduleIfNeeded(): Promise<void> {
+  private async initializeDefaultScheduleIfNeeded(): Promise<void> {
     const existingSchedules = this.profileStateManager.getAllSchedules();
 
     if (existingSchedules.length === 0) {
@@ -738,9 +665,7 @@ export class ScheduleManagementService {
       );
       this.profileStateManager.setActiveSchedule(defaultSchedule.id, 'system');
     } else if (!this.profileStateManager.getActiveSchedule()) {
-      // No active schedule recorded: fall back to the most recent one. (Asks
-      // ProfileStateManager directly: this.getActiveScheduleId() reads null
-      // until initialization finishes, which is exactly when this runs.)
+      // No active schedule recorded: fall back to the most recent one.
       this.profileStateManager.setActiveSchedule(
         existingSchedules[existingSchedules.length - 1].id,
         'system',
@@ -749,8 +674,6 @@ export class ScheduleManagementService {
   }
 
   private generateUniqueScheduleName(name: string): string {
-    // Straight from ProfileStateManager: getAllSchedules() reads empty until
-    // initialization finishes.
     const existingNames = new Set(
       this.profileStateManager.getAllSchedules().map(s => s.name.trim()),
     );

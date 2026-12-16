@@ -1,8 +1,4 @@
-import type {
-  Schedule,
-  SelectedCourse,
-  SchedulePreferences,
-} from '../../types/schedule';
+import type { Schedule, SchedulePreferences } from '../../types/schedule';
 import type { Department } from '../../types/types';
 import { catalogGridRange } from '../../utils/timeWindows';
 import {
@@ -26,14 +22,10 @@ import {
 class AppState {
   activeScheduleId = $state<string | null>(null);
   schedules = $state.raw<Schedule[]>([]);
-  selectedCourses = $state.raw<SelectedCourse[]>([]);
   preferences = $state.raw<SchedulePreferences>({
     theme: 'wpi-dark',
     bookmarkedCourseIds: [],
   });
-  isLoading = $state(false);
-  lastSaved = $state(0);
-  hasUnsavedChanges = $state(false);
 
   /**
    * The most recent active-schedule (re)activation event.
@@ -94,6 +86,9 @@ class AppState {
   activeSchedule = $derived(
     this.schedules.find(s => s.id === this.activeScheduleId) ?? null,
   );
+
+  /** The active schedule's courses. */
+  selectedCourses = $derived(this.activeSchedule?.selectedCourses ?? []);
 
   /** Fast `courseId -> SelectedCourse` lookup over the active selection. */
   selectedById = $derived(

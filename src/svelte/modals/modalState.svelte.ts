@@ -1,4 +1,4 @@
-import type { SectionData } from '../../types/modal';
+import type { Course, Section } from '../../types/types';
 import { openModal } from '../../services/ui/uiState.svelte';
 import type { LocalCalendarEvent, SelectedCourse } from '../../types/schedule';
 import type { IcsImportResult } from '../../services/scheduling/weeklyEventDetection';
@@ -60,6 +60,13 @@ interface FilterModalPayload {
   sectionsShown?: () => { shown: number; total: number };
 }
 
+interface SectionInfoPayload {
+  course: Course;
+  section: Section;
+  currentColor: string;
+  onColorChange: (color: string) => void;
+}
+
 interface AutoScheduleIntroPayload {
   selectedCourses: SelectedCourse[];
   getColor: (courseId: string) => string;
@@ -68,7 +75,7 @@ interface AutoScheduleIntroPayload {
 }
 
 class ModalState {
-  sectionInfo = $state.raw<SectionData | null>(null);
+  sectionInfo = $state.raw<SectionInfoPayload | null>(null);
   confirm = $state.raw<ConfirmPayload | null>(null);
   localEvent = $state.raw<LocalEventPayload | null>(null);
   icsImport = $state.raw<IcsImportPayload | null>(null);

@@ -12,7 +12,7 @@ import { scrollParent } from '../../utils/scrollParent';
 import { headerCollapsed } from '../../svelte/phoneLayout.svelte';
 import {
   clickTarget,
-  targetOnScreen,
+  stepOnScreen,
 } from '../../svelte/tutorial/floatingBox.position';
 import { logger } from '../../utils/logger';
 
@@ -33,7 +33,6 @@ const NEXT_SELECTOR = '[data-tutorial-next]';
 const ABOUT_ATTR = 'data-tutorial-about';
 
 export class TutorialService {
-  private tutorials: Map<string, Tutorial> = new Map();
   private activeTutorial: Tutorial | null = null;
   private currentStepIndex = 0;
   private establishCallback: EstablishCallback | null = null;
@@ -45,7 +44,6 @@ export class TutorialService {
   private svgOverlay: SVGSVGElement | null = null;
   private arrowOverlay: HTMLElement | null = null;
   private intersectionObserver: IntersectionObserver | null = null;
-  private positionFrame: number | null = null;
   private actionCleanup: (() => void) | null = null;
   private highlightObserver: MutationObserver | null = null;
   private aboutObserver: MutationObserver | null = null;
@@ -59,7 +57,7 @@ export class TutorialService {
   // can tell it has been overtaken.
   private applyRun = 0;
 
-  constructor() {
+  constructor(private readonly tutorials: readonly Tutorial[]) {
     // The second half of a double-click lands after the step has moved on, where
     // it would undo the first (unpick the section just picked) or hit whatever
     // just opened under the pointer. Registered first, so it also keeps the next
@@ -76,12 +74,8 @@ export class TutorialService {
     );
   }
 
-  register(tutorial: Tutorial): void {
-    this.tutorials.set(tutorial.id, tutorial);
-  }
-
   start(id: string): void {
-    const tutorial = this.tutorials.get(id);
+    const tutorial = this.tutorials.find(t => t.id === id);
     if (!tutorial || tutorial.steps.length === 0) return;
     this.activeTutorial = tutorial;
     this.currentStepIndex = 0;
@@ -91,24 +85,39 @@ export class TutorialService {
   // Abandon the current tutorial and move on to the next one in the chain, as
   // if it had been completed.
   skipToNextTutorial(): void {
-    this.cleanup();
-    this.activeTutorial = null;
-    tutorialOverlayState.set(null, 0, 0);
-    this.completionCallback?.();
+    this.advance();
   }
 
   // Leave the tutorial system entirely - no further tutorial is started.
   exit(): void {
-    this.cleanup();
-    this.activeTutorial = null;
-    tutorialOverlayState.set(null, 0, 0);
+    this.finish();
     this.exitCallback?.();
   }
 
   cancel(): void {
+    this.finish();
+  }
+
+  private finish(): void {
     this.cleanup();
     this.activeTutorial = null;
     tutorialOverlayState.set(null, 0, 0);
+  }
+
+  // Ends the running tutorial and starts the one after it, or reports that the
+  // chain is finished.
+  private advance(): void {
+    const done = this.activeTutorial;
+    if (!done) return;
+    this.finish();
+    const next = this.tutorials[this.tutorials.indexOf(done) + 1];
+    if (next) this.start(next.id);
+    else this.completionCallback?.();
+  }
+
+  hasNextTutorial(): boolean {
+    const t = this.activeTutorial;
+    return !!t && this.tutorials.indexOf(t) < this.tutorials.length - 1;
   }
 
   nextStep(): void {
@@ -116,9 +125,7 @@ export class TutorialService {
     this.cleanup();
     this.currentStepIndex++;
     if (this.currentStepIndex >= this.activeTutorial.steps.length) {
-      this.activeTutorial = null;
-      tutorialOverlayState.set(null, 0, 0);
-      this.completionCallback?.();
+      this.advance();
     } else {
       void this.applyStep();
     }
@@ -145,8 +152,7 @@ export class TutorialService {
     if (
       !force &&
       step.selector === this.currentSelector &&
-      targetOnScreen(clickTarget(step)) &&
-      (!step.about || targetOnScreen(step.about))
+      stepOnScreen(step)
     ) {
       return;
     }
@@ -390,15 +396,6 @@ export class TutorialService {
   }
 
   private attachSvgOverlay(el: Element, scrollArrow: boolean): void {
-    this.svgOverlay?.remove();
-    this.arrowOverlay?.remove();
-    this.intersectionObserver?.disconnect();
-    this.resizeObserver?.disconnect();
-    if (this.positionFrame !== null) {
-      cancelAnimationFrame(this.positionFrame);
-      this.positionFrame = null;
-    }
-
     // The highlight is always a child of its target, so it moves and resizes
     // with it; every target is a control or a container, never a void element.
     const htmlEl = el as HTMLElement;
@@ -522,10 +519,6 @@ export class TutorialService {
     this.intersectionObserver = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    if (this.positionFrame !== null) {
-      cancelAnimationFrame(this.positionFrame);
-      this.positionFrame = null;
-    }
     if (this.svgContainer) {
       this.svgContainer.style.position = this.originalPosition ?? '';
       this.svgContainer = null;

@@ -14,6 +14,7 @@ import {
 import { extractPrerequisites } from '../utils/prerequisites.js';
 import { ConverterConfig } from '../ConverterConfig.js';
 import { offeringCategory, unionTagValues } from '../utils/courseTags.js';
+import { courseCodeOf } from '../utils/workdayRow.js';
 
 const COMPANION_FORMATS = new Set(['Laboratory', 'Discussion']);
 
@@ -33,8 +34,7 @@ export function transformCourse(
   const firstSection = workdaySections[0];
 
   const courseSection = firstSection.Course_Section;
-  const dashIndex = courseSection.indexOf('-');
-  const subjectAndNumber = courseSection.substring(0, dashIndex);
+  const subjectAndNumber = courseCodeOf(firstSection);
   const courseNumber = subjectAndNumber.substring(
     subjectAndNumber.indexOf(' ') + 1,
   );
@@ -67,11 +67,9 @@ export function transformCourse(
   // Parse fall year from "2025 - 2026 Academic Year"
   const academicYear = parseInt(firstSection.Academic_Year);
 
-  const converted = workdaySections.map(ws => ({
-    ws,
-    sections: transformSection(ws, config),
-  }));
-  const plannerSections = converted.flatMap(c => c.sections);
+  const plannerSections = workdaySections.map(ws =>
+    transformSection(ws, config),
+  );
 
   // Interest lists are waitlist placeholders, mostly listed at 0 credits, so
   // only sections a student can enroll in set the range, and of those the
@@ -79,9 +77,9 @@ export function transformCourse(
   // credits, and the odd companion is mislabeled (PH 1110's AD08 says 0).
   // Lab-only courses use their labs, and a course with nothing but
   // placeholders falls back to them.
-  const enrollable = converted
-    .filter(c => c.sections.some(s => !s.isInterestList))
-    .map(c => c.ws);
+  const enrollable = workdaySections.filter(
+    ws => !ws.Course_Section.includes('Interest List'),
+  );
   const heads = enrollable.filter(
     ws => !COMPANION_FORMATS.has(ws.Instructional_Format),
   );

@@ -1,15 +1,11 @@
 /* Responsive design
  *
  * Two mechanisms, not interchangeable:
- *   1. Media queries. Breakpoints in use: 1600, 1440, 1400, 1250, 1200, 1024,
- *      991, 700, 560 (plus max-height 1100, 599, 499). Note 1200 is also used
- *      as a MIN-width in course-list.module.css and both schedule-picker-modal
- *      stylesheets.
+ *   1. Media queries, which follow the window.
  *   2. html.is-mobile, set by utils/deviceDetection.ts: on for a phone user
  *      agent (a phone in landscape is wider than 560px) and for any window of
  *      560px or less, live. It means "the phone layout", so a narrow desktop
- *      window gets it too. ~51 rules across 11 files use it, plus a JS read in
- *      DegreeImport.svelte.
+ *      window gets it too.
  *
  * A rule that must hold at every width belongs in a media query or the base
  * rule. .is-mobile is the phone layout, whichever way it was reached.
@@ -31,7 +27,6 @@ html.is-mobile .app-body {
 }
 
 html.is-mobile .header-controls {
-  flex-direction: row;
   gap: 0.5rem;
 }
 
@@ -39,11 +34,4 @@ html.is-mobile .content-header {
   flex-direction: column;
   align-items: stretch;
   gap: 1rem;
-}
-
-/* Schedule sidebar - same arrangement as the 1200px block above. */
-@media (max-width: 1024px) {
-  .schedule-page-layout {
-    grid-template-columns: 1fr;
-  }
 }

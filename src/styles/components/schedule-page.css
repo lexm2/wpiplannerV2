@@ -342,8 +342,7 @@
 }
 
 /* Scoped to this button: a bare .eraser-icon also styled the Clear-filters
-   button's icon (main-content.css). The hover state lives in header.css, next
-   to the remove button's matching rule. */
+   button's icon (main-content.css). */
 .course-clear-sections-btn .eraser-icon {
   width: 16px;
   height: 16px;
@@ -352,6 +351,11 @@
   stroke: currentColor;
   color: var(--color-text-secondary);
   opacity: 0.7;
+}
+
+.course-clear-sections-btn:hover .eraser-icon {
+  color: var(--color-text);
+  opacity: 1;
 }
 
 .schedule-main {
@@ -486,8 +490,8 @@
   overflow: hidden;
   min-height: 200px;
   cursor: pointer;
-  /* Deliberately not --effect-transition (`all 0.5s ease`): that would tween
-     the box on every focus change and fight the WAAPI zoom. */
+  /* Deliberately not --effect-transition: its `all` would tween the box on
+     every focus change and fight the WAAPI zoom. */
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
@@ -823,9 +827,11 @@
   text-overflow: ellipsis;
 }
 
+/* The schedule sidebar becomes a drawer at this width (drawerState.svelte.ts
+   mirrors the breakpoint), so the grid gives up its column. */
 @media (max-width: 1024px) {
   .schedule-page-layout {
-    grid-template-columns: 20rem 1fr;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -853,21 +859,6 @@ html.is-mobile .term-graph {
 }
 
 @media (max-width: 560px) {
-  .schedule-main {
-    padding: 0;
-  }
-
-  .terms-grid {
-    gap: 0;
-    border-radius: 0;
-    touch-action: none;
-  }
-
-  .term-graph {
-    min-height: 0;
-    border-radius: 0;
-  }
-
   /* The Courses drawer's rows take the drawer bar's 1rem gutter. */
   .schedule-sidebar-header,
   .schedule-sidebar-content,

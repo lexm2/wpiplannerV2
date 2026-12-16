@@ -1,4 +1,8 @@
-import { AcademicTerm, WeeklyTimeSlot } from '../../../types/schedule';
+import {
+  AcademicTerm,
+  type SelectedCourse,
+  type WeeklyTimeSlot,
+} from '../../../types/schedule';
 import {
   ConflictCriteriaSchema,
   type ConflictCriteria,
@@ -8,10 +12,8 @@ import { FilterableSection } from '../../../types/filterableUnit';
 import {
   scopesOverlap,
   sectionToWeeklySlots,
-  termsCovered,
   type TermScope,
 } from '../../../utils/timeSlotUtils';
-import { weeklySlotToMask } from '../../scheduling/BitMaskEngine';
 import { getSelectedSections } from '../../../utils/courseUtils';
 
 /** A blocked slot parsed once per apply: owning CRN, term scope, minute range. */
@@ -22,18 +24,23 @@ interface PreparedSlot {
   end: number;
 }
 
-/** Where the filter reads the active schedule's calendar-event slots from. */
-export type CalendarSlotSource = () => WeeklyTimeSlot[];
+/** What the filter reads from the active schedule each time it runs. */
+export interface ActiveScheduleSource {
+  calendarSlots(): WeeklyTimeSlot[];
+  selectedCourses(): readonly SelectedCourse[];
+}
 
-let calendarSlotSource: CalendarSlotSource | null = null;
+let activeSchedule: ActiveScheduleSource | null = null;
 
 /**
- * Injects the live calendar-event slots for criteria with `avoidCalendarEvents`.
- * Left unset on the server, where there is no calendar: the flag then adds
- * nothing.
+ * Injects the active schedule, which the filter reads live so that nothing
+ * about it is copied into the criteria and goes stale. Left unset on the
+ * server, where only `blockedSlots` apply.
  */
-export function setCalendarSlotSource(source: CalendarSlotSource | null): void {
-  calendarSlotSource = source;
+export function setActiveScheduleSource(
+  source: ActiveScheduleSource | null,
+): void {
+  activeSchedule = source;
 }
 
 export class ConflictFilter implements SectionBasedFilter {
@@ -46,16 +53,7 @@ export class ConflictFilter implements SectionBasedFilter {
     'Hide periods that conflict with selected sections or blocked times';
   readonly priority = 65;
 
-  private blockedMasksByTerm: Map<string, bigint> = new Map();
-
-  apply(sections: FilterableSection[], criteria: unknown): FilterableSection[] {
-    return this.applyToFilterableSections(
-      sections,
-      criteria as ConflictCriteria,
-    );
-  }
-
-  private applyToFilterableSections(
+  apply(
     sections: FilterableSection[],
     criteria: ConflictCriteria,
   ): FilterableSection[] {
@@ -72,7 +70,7 @@ export class ConflictFilter implements SectionBasedFilter {
     // Selected section CRNs per course: a course is never hidden for clashing
     // with its own picks, since another of its sections would replace them.
     const ownCrnsByCourse = new Map<string, Set<string>>();
-    for (const sc of criteria.selectedCourses ?? []) {
+    for (const sc of activeSchedule?.selectedCourses() ?? []) {
       ownCrnsByCourse.set(
         sc.course.id,
         new Set(getSelectedSections(sc).map(s => String(s.crn))),
@@ -147,64 +145,23 @@ export class ConflictFilter implements SectionBasedFilter {
         slots.push(...criteria.blockedSlots);
       }
 
-      for (const sc of criteria.selectedCourses ?? []) {
+      for (const sc of activeSchedule?.selectedCourses() ?? []) {
         for (const section of getSelectedSections(sc)) {
           slots.push(...sectionToWeeklySlots(section));
         }
       }
     }
 
-    if (criteria.avoidCalendarEvents && calendarSlotSource) {
-      slots.push(...calendarSlotSource());
+    if (criteria.avoidCalendarEvents) {
+      slots.push(...(activeSchedule?.calendarSlots() ?? []));
     }
 
     return slots;
   }
 
-  getDisplayValue(criteria: unknown): string {
-    if (!criteria || typeof criteria !== 'object') return 'Conflicts allowed';
-    const c = criteria as ConflictCriteria;
-    // The calendar slots are not counted: they change without this being
-    // rebuilt, and the display value is stored.
-    if (c.avoidConflicts) {
-      const blockedSlots = this.getBlockedSlots({
-        ...c,
-        avoidCalendarEvents: false,
-      });
-      if (blockedSlots.length > 0) {
-        return `Avoiding conflicts (${blockedSlots.length} blocked slots)`;
-      }
-      return 'Avoiding conflicts';
-    }
-    if (c.avoidCalendarEvents) return 'Avoiding calendar events';
+  getDisplayValue(criteria: ConflictCriteria): string {
+    if (criteria.avoidConflicts) return 'Avoiding conflicts';
+    if (criteria.avoidCalendarEvents) return 'Avoiding calendar events';
     return 'Conflicts allowed';
-  }
-
-  private precomputeBlockedMasks(
-    blockedSlots: WeeklyTimeSlot[],
-    spans: boolean,
-  ): Map<string, bigint> {
-    const masks = new Map<string, bigint>();
-
-    for (const slot of blockedSlots) {
-      const mask = weeklySlotToMask(slot);
-      if (mask === 0n) continue;
-
-      for (const term of termsCovered(slot.term, spans)) {
-        masks.set(term, (masks.get(term) || 0n) | mask);
-      }
-    }
-    return masks;
-  }
-
-  getBlockedMasksByTerm(criteria?: ConflictCriteria): Map<string, bigint> {
-    if (criteria) {
-      const blockedSlots = this.getBlockedSlots(criteria);
-      this.blockedMasksByTerm = this.precomputeBlockedMasks(
-        blockedSlots,
-        criteria.semesterSpansQuarters ?? true,
-      );
-    }
-    return new Map(this.blockedMasksByTerm);
   }
 }

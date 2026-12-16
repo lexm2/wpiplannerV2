@@ -4,6 +4,7 @@ import type { Tutorial } from '../../src/types/tutorial';
 
 const tutorial: Tutorial = {
   id: 't',
+  label: 't',
   start: { page: 'schedule', courses: { A: { lecture: 'L1' } } },
   steps: [
     {

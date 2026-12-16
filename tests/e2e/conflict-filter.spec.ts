@@ -50,7 +50,7 @@ test('turning the semester toggle off switches to exact-term conflicts', async (
   await page.locator(SPANS).uncheck();
   expect(await spansCriteria(page)).toBe(false);
 
-  // A selection change rewrites the criteria; the choice has to survive it.
+  // The choice has to survive a selection change.
   await page.evaluate(async () => {
     const svc: any = (window as any).services;
     const course = svc.courseDataService.getAllDepartments()[0].courses[0];

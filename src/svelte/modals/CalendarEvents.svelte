@@ -10,6 +10,7 @@
   } from '../../utils/localEventFormat';
   import { getInlineSVG } from '../../utils/iconPaths';
   import styles from '../../styles/components/calendar-events-modal.module.css';
+  import eventRows from '../../styles/components/event-rows.module.css';
 
   let { onRequestClose }: { onRequestClose: () => void } = $props();
 
@@ -101,31 +102,31 @@
             Delete selected ({chosen.length})
           </button>
         </div>
-        <ul class={styles.list}>
+        <ul class={[eventRows.list, styles.list]}>
           {#each events as event (event.id)}
             {@const oneTime = event.eventType === EventType.ONE_TIME}
-            <li class={styles.row} data-event-row data-title={event.title}>
+            <li class={eventRows.row} data-event-row data-title={event.title}>
               <input
                 type="checkbox"
                 aria-label="Select {event.title}"
                 checked={ticked.has(event.id)}
                 onchange={() => toggle(event.id)}
               />
-              <div class={styles['row-main']}>
-                <span class={styles['row-title']}>
+              <div class={eventRows['row-main']}>
+                <span class={eventRows['row-title']}>
                   {event.title}
-                  {#if oneTime}<span class={styles.tag}>One-time</span>{/if}
+                  {#if oneTime}<span class={eventRows.tag}>One-time</span>{/if}
                 </span>
                 {#if event.description}
                   <span class={styles.description}>{event.description}</span>
                 {/if}
-                <span class={styles['row-meta']}>
+                <span class={eventRows['row-meta']}>
                   <span>{whenLabel(event)}</span>
                   <span>{timeRangeLabel(event.startTime, event.endTime)}</span>
                   {#if !oneTime}
-                    <span class={styles.badges}>
+                    <span class={eventRows.badges}>
                       {#each event.terms ?? [] as t (t)}
-                        <span class={styles.badge} data-term-badge>{t}</span>
+                        <span class={eventRows.badge} data-term-badge>{t}</span>
                       {/each}
                     </span>
                   {/if}

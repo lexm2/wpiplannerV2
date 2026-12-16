@@ -11,6 +11,7 @@
     getPeriodTypeLabel,
   } from '../../utils/periodType';
   import { componentWizardService } from '../../services/scheduling/componentWizardService';
+  import { isAsyncPeriod } from '../wizardLogic';
   import type { Period } from '../../types/types';
 
   let { onRequestClose }: { onRequestClose: () => void } = $props();
@@ -54,14 +55,6 @@
       : '',
   );
 
-  function isAsyncPeriod(period: Period): boolean {
-    return (
-      !!period.isAsync ||
-      (period.startTime.displayTime === '12:00 PM' &&
-        period.endTime.displayTime === '12:00 PM')
-    );
-  }
-
   function periodDays(period: Period): string {
     // Week order: the day codes (M, T, W, R, F) do not sort alphabetically.
     return TimeUtils.DAYS_ORDER.filter(d => period.days.has(d)).join(', ');
@@ -78,7 +71,7 @@
   }
 
   function onColorInput(event: Event): void {
-    data?.onColorChange?.((event.target as HTMLInputElement).value);
+    data?.onColorChange((event.target as HTMLInputElement).value);
   }
 
   function changeSections(close: () => void): void {
@@ -91,7 +84,7 @@
 {#if data}
   <Modal
     typeId="section-info"
-    title={`${data.courseCode} - ${data.courseName}`}
+    title={`${data.course.departmentAbbr}${data.course.number} - ${data.course.name}`}
     showHeader
     extraClass="section-info-modal"
     {onRequestClose}
@@ -234,24 +227,7 @@
               </div>
             </div>
           </div>
-
-          {#if data.section.note}
-            <div
-              class="section-card section-card--note"
-              in:scaleFade|global={{ duration: 300 }}
-            >
-              <div class="section-card-header">
-                <span class="section-card-header-label">Section Note</span>
-              </div>
-              <div class="section-card-content">
-                <p class="section-note-text">{data.section.note}</p>
-              </div>
-            </div>
-          {/if}
         </div>
-      </div>
-      <div class="modal-footer">
-        <button class="modal-btn btn-primary" onclick={close}>Close</button>
       </div>
     {/snippet}
   </Modal>

@@ -5,6 +5,7 @@ import {
 } from '../../types/schedule';
 import { DayOfWeek, type SimpleTime } from '../../types/types';
 import { formatLocalDate } from '../../utils/localDate';
+import { termsCovered } from '../../utils/timeSlotUtils';
 
 /**
  * Turns a calendar's expanded occurrences into the weekly events a term
@@ -390,12 +391,8 @@ function expandTerms(
   terms: readonly AcademicTerm[] | undefined,
 ): Set<TermWindow['term']> {
   const out = new Set<TermWindow['term']>();
-  for (const t of terms ?? []) {
-    if (t === AcademicTerm.ALL) TERM_ORDER.forEach(x => out.add(x));
-    else if (t === AcademicTerm.F) ['A', 'B'].forEach(x => out.add(x as never));
-    else if (t === AcademicTerm.S) ['C', 'D'].forEach(x => out.add(x as never));
-    else out.add(t);
-  }
+  for (const t of terms ?? [])
+    for (const q of termsCovered(t)) out.add(q as TermWindow['term']);
   return out;
 }
 

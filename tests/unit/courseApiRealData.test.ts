@@ -12,15 +12,22 @@ import { resolveDepartments } from '../../src/api/lookup';
 import { findConflicts } from '../../src/api/conflicts';
 import type { ApiError } from '../../src/api/errors';
 import { notice } from '../../src/api/notices';
+import { termDates } from '../../src/api/calendar';
 
+let today = new Date();
 const source = new CatalogSource({
   publicDir: join(import.meta.dirname, '../../public'),
+  now: () => today,
 });
 const mcp = createMcpEndpoint(() => source.get());
 let catalog: Catalog;
 
 beforeAll(async () => {
   catalog = await source.get();
+  // The catalog's dates are fixed but the real clock is not, so pin a day in
+  // B term of its first year: A has ended, B and F run, next year is
+  // unpublished. Every test here was written against that state.
+  today = new Date(`${termDates(catalog, catalog.years[0])!.B.start}T12:00:00`);
 });
 
 async function toolText(name: string, args: unknown): Promise<string> {
@@ -345,9 +352,9 @@ describe('section dates on the real catalog', () => {
     const section = [...catalog.sectionsByCrn.values()].find(
       e =>
         (e.section.computedTerm as string) === 'F' &&
-        e.courses[0].academicYear === 2026 &&
+        e.courses[0].academicYear === catalog.years[0] &&
         e.section.endDate &&
-        e.section.endDate < '2026-12-01',
+        e.section.endDate < termDates(catalog, catalog.years[0])!.F.end,
     );
     expect(section).toBeDefined();
     const course = section!.courses[0];

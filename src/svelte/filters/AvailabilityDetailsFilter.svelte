@@ -4,11 +4,10 @@
   import FilterToggle from './FilterToggle.svelte';
   import type { FilterMode } from '../modals/modalState.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
-  import type { CourseSelectionService } from '../../services/selection/CourseSelectionService';
   import type { AutoScheduleOrchestrator } from '../../services/scheduling/AutoScheduleOrchestrator';
   import {
     readAvailability,
-    setCalendarConflicts,
+    setConflictFlags,
     setSemesterSpans,
     writeAvailability,
   } from '../../services/filtering/availabilityCriteria';
@@ -17,12 +16,10 @@
 
   let {
     filterService,
-    courseSelectionService,
     autoScheduleOrchestrator,
     mode,
   }: {
     filterService: FilterService;
-    courseSelectionService: CourseSelectionService;
     autoScheduleOrchestrator: AutoScheduleOrchestrator;
     mode: FilterMode;
   } = $props();
@@ -78,7 +75,7 @@
         label={`Hide sections that conflict with calendar events (${calendarCountText})`}
         checked={avail.hasCalendarEvents}
         onchange={checked =>
-          setCalendarConflicts(filterService, courseSelectionService, checked)}
+          setConflictFlags(filterService, { avoidCalendarEvents: checked })}
       />
     {/if}
   {/if}

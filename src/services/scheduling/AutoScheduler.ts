@@ -1,16 +1,16 @@
 import type { Course, Section, SectionsByKind } from '../../types/types';
 import type { SelectedCourse, WeeklyTimeSlot } from '../../types/schedule';
-import { AcademicTerm } from '../../types/schedule';
 import type { SectionCandidate } from '../../types/scheduling';
 import {
   sectionToMask,
   masksConflict,
+  weeklySlotToMask,
 } from '../../core/scheduling/BitMaskEngine';
 import type { FilterService } from '../filtering/FilterService';
 import { COURSE_FILTER_IDS } from '../filtering/sectionFilters';
-import { acceptsCriteria } from '../../core/filtering/SectionFilterPipeline';
-import { ConflictFilter } from '../../core/filtering/filters/ConflictFilter';
 import type { ConflictCriteria } from '../../types/filters';
+import { getSelectedSections } from '../../utils/courseUtils';
+import { sectionToWeeklySlots, termsCovered } from '../../utils/timeSlotUtils';
 import { instructorsOf } from '../../core/filtering/filters/RMPRatingFilter';
 
 export interface ScheduleResult {
@@ -18,19 +18,30 @@ export interface ScheduleResult {
   combination: SectionsByKind;
 }
 
-interface CourseTypeInfo {
-  hasLectures: boolean;
-  hasDiscussions: boolean;
-  hasLabs: boolean;
-  isStandaloneLab: boolean;
-}
-
 /**
  * Filters the auto-scheduler ignores. Conflicts are checked against the
- * blocked masks instead (see getBlockedMasksByTerm), so the conflict filter's
- * stale snapshot is skipped.
+ * blocked masks instead (see getBlockedMasksByTerm), so the conflict filter is
+ * skipped.
  */
 export const NON_SECTION_FILTER_IDS = ['periodConflict', ...COURSE_FILTER_IDS];
+
+/**
+ * Busy time per quarter. A semester slot always blocks both of its quarters:
+ * the scheduler books per quarter, whatever the course-list toggle says.
+ */
+export function blockedMasksByTerm(
+  slots: readonly WeeklyTimeSlot[],
+): Map<string, bigint> {
+  const masks = new Map<string, bigint>();
+  for (const slot of slots) {
+    const mask = weeklySlotToMask(slot);
+    if (mask === 0n) continue;
+    for (const term of termsCovered(slot.term, true)) {
+      masks.set(term, (masks.get(term) || 0n) | mask);
+    }
+  }
+  return masks;
+}
 
 export interface MaskedCandidate {
   combination: SectionsByKind;
@@ -64,31 +75,27 @@ export class AutoScheduler {
    * slots, plus the chosen sections of `fixedCourses` (courses locked in the
    * auto-schedule intro), which block whether or not the filter is on.
    *
-   * The filter's own `selectedCourses` is deliberately ignored: it is a
-   * snapshot from when "avoid conflicts" was switched on, and it holds the
-   * old sections of the very courses being rescheduled. The sections that
-   * stay put are exactly the fixed ones.
+   * The course list's selection is deliberately not used: it holds the old
+   * sections of the very courses being rescheduled. The sections that stay
+   * put are exactly the fixed ones.
    */
   getBlockedMasksByTerm(
     fixedCourses: SelectedCourse[] = [],
     calendarSlots: WeeklyTimeSlot[] = [],
   ): Map<string, bigint> {
-    const conflictFilter = new ConflictFilter();
     const criteria = this.filterService
       .getActiveFilters()
       .find(f => f.id === 'periodConflict')?.criteria;
-    const blockedSlots = acceptsCriteria(conflictFilter, criteria)
-      ? (criteria as ConflictCriteria).blockedSlots
-      : [];
+    const blockedSlots =
+      (criteria as ConflictCriteria | undefined)?.blockedSlots ?? [];
 
-    // The scheduler books time per quarter, so a semester slot always
-    // blocks both of its quarters, whatever the course-list toggle says.
-    return conflictFilter.getBlockedMasksByTerm({
-      avoidConflicts: true,
-      blockedSlots: [...(blockedSlots ?? []), ...calendarSlots],
-      selectedCourses: fixedCourses,
-      semesterSpansQuarters: true,
-    });
+    return blockedMasksByTerm([
+      ...blockedSlots,
+      ...calendarSlots,
+      ...fixedCourses.flatMap(sc =>
+        getSelectedSections(sc).flatMap(s => sectionToWeeklySlots(s)),
+      ),
+    ]);
   }
 
   getMaskedCandidates(
@@ -98,15 +105,15 @@ export class AutoScheduler {
   ): MaskedCandidate[] {
     const course = selectedCourse.course;
     const candidates: MaskedCandidate[] = [];
-    const typeInfo = this.detectCourseTypes(course);
 
     const allowedTerms = selectedCourse.allowedTerms;
     const passingCrns = this.getPassingCrns(course);
 
-    if (typeInfo.isStandaloneLab) {
+    if (!course.lectures?.length && course.standaloneLabs?.length) {
       const labs = course.standaloneLabs || [];
 
       for (const lab of labs) {
+        if (lab.isInterestList) continue;
         if (allowedTerms && !allowedTerms.includes(lab.computedTerm)) continue;
         const mask = this.validSectionMask(
           lab,
@@ -134,6 +141,7 @@ export class AutoScheduler {
 
     for (const lectureGroup of course.lectures) {
       const lecture = lectureGroup.section;
+      if (lecture.isInterestList) continue;
       if (allowedTerms && !allowedTerms.includes(lecture.computedTerm))
         continue;
       const lectureMask = this.validSectionMask(
@@ -144,43 +152,20 @@ export class AutoScheduler {
       if (lectureMask === null) continue;
       const rating = ratings && this.bestRating(lecture, ratings);
 
-      const discussionCandidates: SectionCandidate[] = [];
-      if (typeInfo.hasDiscussions) {
-        const discussions = lectureGroup.compatibleDiscussions || [];
-
-        for (const d of discussions) {
-          if (d.computedTerm !== lecture.computedTerm) continue;
-          const mask = this.validSectionMask(
-            d,
-            blockedMasksByTerm,
-            passingCrns,
-          );
-          if (mask === null) continue;
-          if (masksConflict(lectureMask, mask)) continue;
-          discussionCandidates.push({ section: d, mask });
-        }
-      } else {
-        discussionCandidates.push({ section: null, mask: 0n });
-      }
-
-      const labCandidates: SectionCandidate[] = [];
-      if (typeInfo.hasLabs) {
-        const labs = lectureGroup.compatibleLabs || [];
-
-        for (const l of labs) {
-          if (l.computedTerm !== lecture.computedTerm) continue;
-          const mask = this.validSectionMask(
-            l,
-            blockedMasksByTerm,
-            passingCrns,
-          );
-          if (mask === null) continue;
-          if (masksConflict(lectureMask, mask)) continue;
-          labCandidates.push({ section: l, mask });
-        }
-      } else {
-        labCandidates.push({ section: null, mask: 0n });
-      }
+      const discussionCandidates = this.childCandidates(
+        lectureGroup.compatibleDiscussions,
+        lecture,
+        lectureMask,
+        blockedMasksByTerm,
+        passingCrns,
+      );
+      const labCandidates = this.childCandidates(
+        lectureGroup.compatibleLabs,
+        lecture,
+        lectureMask,
+        blockedMasksByTerm,
+        passingCrns,
+      );
 
       if (discussionCandidates.length === 0 || labCandidates.length === 0)
         continue;
@@ -210,6 +195,32 @@ export class AutoScheduler {
     return candidates;
   }
 
+  /**
+   * The discussions or labs a lecture can be taken with. A lecture without
+   * any real ones needs none (a single empty choice); interest-list sections
+   * are placeholders and never count.
+   */
+  private childCandidates(
+    list: Section[] | undefined,
+    lecture: Section,
+    lectureMask: bigint,
+    blockedMasksByTerm: Map<string, bigint>,
+    passingCrns: Set<number>,
+  ): SectionCandidate[] {
+    const real = (list ?? []).filter(s => !s.isInterestList);
+    if (real.length === 0) return [{ section: null, mask: 0n }];
+
+    const candidates: SectionCandidate[] = [];
+    for (const s of real) {
+      if (s.computedTerm !== lecture.computedTerm) continue;
+      const mask = this.validSectionMask(s, blockedMasksByTerm, passingCrns);
+      if (mask === null) continue;
+      if (masksConflict(lectureMask, mask)) continue;
+      candidates.push({ section: s, mask });
+    }
+    return candidates;
+  }
+
   private bestRating(section: Section, ratings: RatingSource): number | null {
     let best: number | null = null;
     for (const name of instructorsOf(section)) {
@@ -230,41 +241,13 @@ export class AutoScheduler {
 
     // Check blocked time conflict using bitmask - O(1)
     const sectionMask = sectionToMask(section);
-    let blockedMask: bigint;
-    if (section.computedTerm === AcademicTerm.F) {
-      blockedMask =
-        (blockedMasksByTerm.get('A') || 0n) |
-        (blockedMasksByTerm.get('B') || 0n);
-    } else if (section.computedTerm === AcademicTerm.S) {
-      blockedMask =
-        (blockedMasksByTerm.get('C') || 0n) |
-        (blockedMasksByTerm.get('D') || 0n);
-    } else {
-      blockedMask = blockedMasksByTerm.get(section.computedTerm) || 0n;
+    let blockedMask = 0n;
+    for (const q of termsCovered(section.computedTerm)) {
+      blockedMask |= blockedMasksByTerm.get(q) ?? 0n;
     }
     if (masksConflict(sectionMask, blockedMask)) return null;
 
     return passingCrns.has(section.crn) ? sectionMask : null;
-  }
-
-  private detectCourseTypes(course: Course): CourseTypeInfo {
-    let hasLectures = false;
-    let hasDiscussions = false;
-    let hasLabs = false;
-
-    if (course.lectures && course.lectures.length > 0) {
-      hasLectures = true;
-
-      for (const lectureGroup of course.lectures) {
-        if (lectureGroup.compatibleDiscussions?.length) hasDiscussions = true;
-        if (lectureGroup.compatibleLabs?.length) hasLabs = true;
-      }
-    }
-
-    const isStandaloneLab = !hasLectures && !!course.standaloneLabs?.length;
-    if (isStandaloneLab) hasLabs = true;
-
-    return { hasLectures, hasDiscussions, hasLabs, isStandaloneLab };
   }
 
   private hasValidTimeSlot(section: Section): boolean {

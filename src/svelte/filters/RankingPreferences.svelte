@@ -72,7 +72,7 @@
       const hours = 7 + i;
       return {
         value: `${String(hours).padStart(2, '0')}:00`,
-        label: TimeUtils.formatTime({ hours, minutes: 0, displayTime: '' }),
+        label: TimeUtils.formatTime({ hours, minutes: 0 }),
       };
     },
   );
