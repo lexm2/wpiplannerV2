@@ -72,6 +72,31 @@ test('Escape cancels a rename and leaves the picker open', async ({
   expect(stored).toBe(before);
 });
 
+test('a new schedule needs a name, asked for in the app', async ({
+  app,
+  page,
+}) => {
+  let native = false;
+  page.on('dialog', dialog => {
+    native = true;
+    void dialog.dismiss();
+  });
+  await app.open();
+  await page.click('#schedule-picker-btn');
+  await page.click('#new-schedule-btn');
+  const confirm = page.locator('[data-modal-type="confirm"]');
+  const create = confirm.getByRole('button', { name: 'Create' });
+  await expect(create).toBeDisabled();
+  await confirm.getByRole('textbox').fill('   ');
+  await expect(create).toBeDisabled();
+  await confirm.getByRole('textbox').fill('Spring plan');
+  await create.click();
+  await expect(
+    page.locator(`${PICKER} .schedule-item-name`, { hasText: 'Spring plan' }),
+  ).toBeVisible();
+  expect(native).toBe(false);
+});
+
 test('a failed import of a new schedule leaves no empty schedule behind', async ({
   app,
   page,

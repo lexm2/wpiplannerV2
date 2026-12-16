@@ -85,7 +85,10 @@ export default defineConfig(({ mode }) => {
       plugins: () => [],
     },
     build: {
-      outDir: forTests ? 'dist-e2e' : 'dist',
+      // By port, so two test runs in one checkout don't empty each other's.
+      outDir: forTests
+        ? `dist-e2e/${process.env.E2E_PORT ?? 'default'}`
+        : 'dist',
       sourcemap: false,
       rollupOptions: {
         input: forTests

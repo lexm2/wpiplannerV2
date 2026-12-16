@@ -4,13 +4,15 @@ import { defineConfig, devices } from '@playwright/test';
 // the dev server's 3000: a server that was already there could be another
 // checkout or an older build, and testing it would go unnoticed. A port
 // already in use stops the run instead. E2E_PORT picks another port, for
-// running two checkouts' tests side by side.
+// running two sets of tests side by side: each port has its own build and
+// results folder, since a run empties both when it starts.
 const port = Number(process.env.E2E_PORT ?? 3100);
 
 // Firefox only: it is the one Playwright browser cached locally, so this
 // avoids a Chromium download.
 export default defineConfig({
   testDir: './tests/e2e',
+  outputDir: `test-results/${port}`,
   // Underscore-prefixed specs are gitignored local scratch files.
   testIgnore: '**/_*.spec.ts',
   // A test that needs longer sets its own (the tutorial walks do). Short

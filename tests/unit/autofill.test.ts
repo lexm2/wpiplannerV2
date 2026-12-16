@@ -1,14 +1,9 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 import { autofill } from '../../src/services/degree/sheet/autofill';
 import { fillSheet } from '../../src/services/degree/sheet/fillSheet';
 import { placeAll } from '../../src/services/degree/sheet/placement';
 import { buildSheetEntries } from '../../src/services/degree/sheet/sheetEntries';
 import { writtenKey } from '../../src/services/degree/sheet/writing';
-import type { StudentRecord } from '../../src/types/degree';
-import type { Course } from '../../src/types/types';
-import type { TrackingSheet } from '../../src/types/trackingSheet';
 import {
   CS,
   REQ,
@@ -18,43 +13,7 @@ import {
   scheduled,
   wd,
 } from './sheetFixtures';
-
-/** A sheet as published. */
-const published = (id: string): TrackingSheet =>
-  JSON.parse(
-    readFileSync(
-      join(import.meta.dirname, '../../public/tracking-sheets', `${id}.json`),
-      'utf-8',
-    ),
-  ) as TrackingSheet;
-
-type Pick = string | Course;
-
-interface Given {
-  sheet?: TrackingSheet;
-  transcript?: StudentRecord;
-  placements?: Record<string, string>;
-  written?: Record<string, string>;
-}
-
-/** Course code -> the box autofill gives it. */
-function placesFor(picks: Pick[], given: Given = {}): Record<string, string> {
-  const { sheet = csSheet, placements = {}, written = {} } = given;
-  const entries = buildSheetEntries(
-    given.transcript ?? null,
-    picks.map(p => {
-      if (typeof p !== 'string') return scheduled(p);
-      const [dept, number] = p.split(' ');
-      return scheduled(catalogCourse(dept, number));
-    }),
-    2026,
-  );
-  const fill = fillSheet(sheet, entries, placements, written);
-  const boxes = autofill(sheet, fill, written);
-  return Object.fromEntries(
-    entries.filter(e => boxes[e.key]).map(e => [e.code, boxes[e.key]]),
-  );
-}
+import { placesFor } from './autofillFixtures';
 
 describe('what autofill is sure of', () => {
   it('places a course in the row that prints it', () => {
@@ -170,30 +129,5 @@ describe('what is already on the sheet', () => {
       [CS.cs4000(1)]: { code: 'CS 4341' },
     });
     expect(after.list).toEqual([]);
-  });
-});
-
-describe('other sheets', () => {
-  it('ignores rows that print a topic it cannot read', () => {
-    // "Quantum Mechanics" and "Object Oriented (e.g., CS 2102)".
-    expect(
-      placesFor(['PH 2101'], { sheet: published('applied-physics-2029') }),
-    ).toEqual({});
-    expect(
-      placesFor(['CS 3516'], { sheet: published('robotics-engineering-2029') }),
-    ).toEqual({});
-  });
-
-  it('does not take "take CS 1004 first" for a place to put CS 1004', () => {
-    expect(
-      placesFor(['CS 1004'], {
-        sheet: published('business-business-analytics-2029'),
-      }),
-    ).toEqual({});
-  });
-
-  it('leaves a course two sections print', () => {
-    const sheet = published('information-systems-and-technology-2029');
-    expect(placesFor(['ECON 1110'], { sheet })).toEqual({});
   });
 });
