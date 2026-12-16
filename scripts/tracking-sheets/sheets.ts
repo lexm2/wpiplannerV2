@@ -130,9 +130,11 @@ export function readSheet(
   const firstHua = sections.find(s => kindOf(s.title) === 'hua');
 
   const sectionOf = (row: FoundRow): Section | undefined =>
-    sections.findLast(
-      s => s.column < row.column || (s.column === row.column && s.y < row.y1),
-    );
+    sections
+      .filter(
+        s => s.column < row.column || (s.column === row.column && s.y < row.y1),
+      )
+      .at(-1);
   const sectionKind = (s: Section): BoxKind => {
     const kind = kindOf(s.title);
     // Only the first is WPI's requirement; the Humanities major repeats the title.
@@ -143,8 +145,7 @@ export function readSheet(
   const boxes = found.rows.map((row): SheetBox => {
     const section = found.layout === 'grid' ? undefined : sectionOf(row);
     const project = projectRow(row.text);
-    const kind =
-      project ?? (section ? sectionKind(section) : kindOf(row.text));
+    const kind = project ?? (section ? sectionKind(section) : kindOf(row.text));
     const own =
       project || !row.text
         ? undefined

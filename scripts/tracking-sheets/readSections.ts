@@ -227,8 +227,7 @@ export function readSections(
         continue;
       }
       if (noteMode !== 'none') {
-        const item =
-          noteMode === 'bare' ? /^(\d+)\.\s+(.*)$/.exec(text) : null;
+        const item = noteMode === 'bare' ? /^(\d+)\.\s+(.*)$/.exec(text) : null;
         if (item)
           notes.push({ n: Number(item[1]), lines: [{ y, text: item[2] }] });
         else notes.at(-1)?.lines.push({ y, text });

@@ -244,7 +244,9 @@ export function findBoxes(page: PageContent): FoundBoxes {
       // WPI left a second copy of a box lying on top of another.
       const copy = parts.some(
         p =>
-          overlap(p, b) > 0.8 * (b.x1 - b.x0) && midY(b) > p.y0 && midY(b) < p.y1,
+          overlap(p, b) > 0.8 * (b.x1 - b.x0) &&
+          midY(b) > p.y0 &&
+          midY(b) < p.y1,
       );
       if (!copy) field(b, fieldLabel(b));
     }
@@ -276,9 +278,9 @@ function findTableRows(
   // the Grade box of a row that has a box too many.
   const gradeOf = ([0, 1] as const).map(column => {
     const usual = rows.filter(r => r.length === 3 && columnOf(r) === column);
-    const mid = usual
-      .map(r => (r[2].x0 + r[2].x1) / 2)
-      .sort((a, b) => a - b)[Math.floor(usual.length / 2)];
+    const mid = usual.map(r => (r[2].x0 + r[2].x1) / 2).sort((a, b) => a - b)[
+      Math.floor(usual.length / 2)
+    ];
     return mid ?? null;
   });
 
@@ -409,7 +411,8 @@ function findGrid(
     if (!PRINTED_COURSE.test(cell.text)) continue;
     if (
       widgets.some(
-        w => overlap(w, cell.area) > 0 &&
+        w =>
+          overlap(w, cell.area) > 0 &&
           midY(cell.area) > w.y0 &&
           midY(cell.area) < w.y1,
       )
