@@ -13,7 +13,6 @@ import {
   showAppError,
   uiState,
 } from '../ui/uiState.svelte';
-import { isCourseCode } from './catalogLookup';
 import { unpicked, workdayYears } from './workdaySchedule';
 
 /** What an import did with one academic year's courses. */
@@ -186,12 +185,7 @@ export class DegreeImportService {
     const result = this.storage.loadDegreeRecord();
     if (!result.valid || !result.data) return;
     if (isValidStudentRecord(result.data)) {
-      // Records saved before the parser skipped lines that name no course
-      // still hold them.
-      degreeState.record = {
-        ...result.data,
-        courses: result.data.courses.filter(c => isCourseCode(c.code)),
-      };
+      degreeState.record = result.data;
       degreeState.status = 'ready';
     } else {
       // Stale/incompatible schema - drop it rather than crash.

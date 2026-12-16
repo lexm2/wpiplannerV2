@@ -61,7 +61,7 @@ export interface Requirement {
 }
 
 export interface StudentRecord {
-  schemaVersion: 1;
+  schemaVersion: 2;
   major: string;
   degree: string; // "BS", "BA", ...
   startYear: number | null;
@@ -70,7 +70,8 @@ export interface StudentRecord {
   courses: AppliedCourse[]; // deduped master list
 }
 
-export const DEGREE_SCHEMA_VERSION = 1 as const;
+/** Raise it when the parser reads a file differently: an older record is dropped. */
+export const DEGREE_SCHEMA_VERSION = 2 as const;
 
 /**
  * What the student has decided on the Degree page, apart from the Workday

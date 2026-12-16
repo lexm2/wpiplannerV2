@@ -4,6 +4,7 @@ import type {
   Requirement,
   StudentRecord,
 } from '../../src/types/degree';
+import { DEGREE_SCHEMA_VERSION } from '../../src/types/degree';
 import type { SelectedCourse } from '../../src/types/schedule';
 import { AcademicTerm } from '../../src/types/schedule';
 import type { Course, Section } from '../../src/types/types';
@@ -109,7 +110,7 @@ export function record(
   extra: Partial<StudentRecord> = {},
 ): StudentRecord {
   return {
-    schemaVersion: 1,
+    schemaVersion: DEGREE_SCHEMA_VERSION,
     major: 'Computer Science',
     degree: 'BS',
     startYear: 2025,
