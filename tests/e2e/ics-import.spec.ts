@@ -328,9 +328,7 @@ test('a file that is not a calendar is explained in the modal, not the console',
   await expect(page.getByText('Drop an .ics file here')).toBeVisible();
 });
 
-test('dropping an .ics file on the schedule opens the import', async ({
-  page,
-}) => {
+test('dropping an .ics file opens the import', async ({ page }) => {
   await openSchedule(page);
   const text = readFileSync(FIXTURE, 'utf8');
   const main = page.locator('.schedule-main');
@@ -347,9 +345,10 @@ test('dropping an .ics file on the schedule opens the import', async ({
 
   await fire('dragenter');
   await fire('dragover');
-  await expect(page.getByText('Drop to import calendar events')).toBeVisible();
+  const overlay = page.locator('.file-drop-overlay');
+  await expect(overlay).toContainText('calendar (.ics)');
   await fire('drop');
-  await expect(page.getByText('Drop to import calendar events')).toBeHidden();
+  await expect(overlay).toBeHidden();
 
   const dialog = importModal(page);
   await expect(dialog.getByText(/Found 5 weekly events/)).toBeVisible();

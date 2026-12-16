@@ -24,7 +24,8 @@ import { componentWizardService } from '../services/scheduling/componentWizardSe
 import { localEventService } from '../services/scheduling/localEventService';
 import { sectionInfoService } from '../services/scheduling/sectionInfoService';
 import { autoScheduleService } from '../services/scheduling/autoScheduleService';
-import { degreeBucketService } from '../services/degree/degreeBucketService';
+import { degreeState } from '../svelte/degree/degreeState.svelte';
+import { degreeSheetService } from '../services/degree/degreeSheetService';
 import { degreePlanService } from '../services/degree/degreePlanService';
 import type { ServiceContainer } from './ServiceContainer';
 import { logger } from '../utils/logger';
@@ -83,8 +84,11 @@ export class AppBootstrap {
     // Uses its own storage-manager handle (degree data lives in localStorage,
     // independent of the schedule/IndexedDB collection).
     const degreeStorage = new TransactionalStorageManager();
-    const degreeImportService = new DegreeImportService(degreeStorage);
-    degreeBucketService.init(degreeStorage, profileStateManager);
+    const degreeImportService = new DegreeImportService(
+      degreeStorage,
+      scheduleManagementService,
+    );
+    degreeSheetService.init(degreeStorage, profileStateManager);
 
     return {
       profileStateManager,
@@ -180,7 +184,7 @@ export class AppBootstrap {
     await Promise.all([rmpLoad, termBoundsLoad]);
     await AppBootstrap.loadCatalog(services);
     await timestampLoad;
-    await AppBootstrap.loadDegree(services);
+    AppBootstrap.loadDegree(services);
   }
 
   /** Only the fetch is blamed on the network; see CatalogLoadError. */
@@ -194,13 +198,17 @@ export class AppBootstrap {
     }
   }
 
-  // Both rehydrate from saved data and need the catalog, so a catalog failure
-  // skips them until a retry.
-  private static async loadDegree(services: ServiceContainer): Promise<void> {
-    // Rehydrate a previously-imported degree record (no-op if none/invalid).
-    await services.degreeImportService.load();
-    // ...and the manual bucket layout / course placements layered over it.
-    degreeBucketService.load();
+  // Runs without the catalog too: the sheet works on its own, and would save
+  // over the student's work if it opened without it.
+  private static loadDegree(services: ServiceContainer): void {
+    try {
+      // Rehydrate a previously-imported degree record (no-op if none/invalid).
+      services.degreeImportService.load();
+      // ...and the sheet choice / course placements layered over it.
+      degreeSheetService.load();
+    } finally {
+      degreeState.loaded = true;
+    }
     // The undo baseline is taken before the placements load; take it again so
     // Undo never steps back to a state with none.
     services.profileStateManager.seedUndoBaseline();
@@ -236,6 +244,7 @@ export class AppBootstrap {
           "Couldn't load the course catalog. Check your connection and try again. Your saved schedules are untouched.",
           { onRetry: () => AppBootstrap.retryCatalog(services) },
         );
+        AppBootstrap.loadDegree(services);
         return;
       }
       // Storage is loaded first in initializeAsyncServices, so by the time a
@@ -257,7 +266,6 @@ export class AppBootstrap {
   private static async retryCatalog(services: ServiceContainer): Promise<void> {
     await AppBootstrap.loadCatalog(services);
     await loadServerTimestamp();
-    await AppBootstrap.loadDegree(services);
     await AppBootstrap.startFirstVisitTutorial(services);
   }
 

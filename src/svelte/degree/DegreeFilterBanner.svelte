@@ -21,8 +21,8 @@
   <div class="degree-filter-banner" role="status">
     <span class="degree-filter-banner-text">
       Showing courses that count toward
-      <strong>{criteria.label ?? 'a degree requirement'}</strong>, minus ones
-      already on your record or schedule
+      <strong>{criteria.label ?? 'a sheet slot'}</strong>, minus ones already on
+      your record or schedule
     </span>
     <button
       type="button"
@@ -33,8 +33,8 @@
       type="button"
       class="filter-btn degree-filter-banner-clear"
       id="degree-filter-clear"
-      title="Stop filtering by this requirement"
-      aria-label="Clear the degree requirement filter"
+      title="Stop filtering by this slot"
+      aria-label="Clear the slot filter"
       onclick={() => degreePlanService.endBrowse()}
       >{@html getInlineSVG('X', 'x-icon')}</button
     >

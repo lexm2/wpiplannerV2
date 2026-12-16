@@ -2,8 +2,8 @@ import { tick } from 'svelte';
 
 /**
  * Hand keyboard focus on after an action unmounts the control that held it
- * (a placed course leaving the rail, a removed tile): without this focus falls
- * to <body> and the next Tab starts from the top of the page. Waits for the DOM
+ * (a placed course leaving the list, one sent back to it): without this
+ * focus falls to <body> and the next Tab starts from the top of the page. Waits for the DOM
  * to catch up with the state change, then focuses the first candidate that is
  * still on the page.
  */
@@ -23,29 +23,18 @@ export async function refocusAfter(
 const esc = (value: string): string =>
   typeof CSS !== 'undefined' ? CSS.escape(value) : value;
 
-/** The element for a course's tile inside a bucket card, by a selector within it. */
-export function placedTile(
-  courseId: string,
-  inner: string,
-): HTMLElement | null {
+/** A course on the page, wherever it sits now: a box, or the list. */
+export function courseElement(entryKey: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(
-    `.degree-card-list [data-course-id="${esc(courseId)}"] ${inner}`,
+    `#degree-page [data-entry-key="${esc(entryKey)}"]`,
   );
 }
 
-/**
- * Where focus can go when a course's row is about to disappear: the same
- * control on the rows either side of it. Read before the state changes.
- */
-export function neighbourControls(
-  row: Element | null,
-  selector: string,
-): Array<() => HTMLElement | null> {
-  const find = (el: Element | null | undefined) => () =>
-    el?.matches(selector)
-      ? (el as HTMLElement)
-      : (el?.querySelector<HTMLElement>(selector) ?? null);
-  return [find(row?.nextElementSibling), find(row?.previousElementSibling)];
+/** What takes focus in a box: the course in it, its first line, or its tick. */
+export function boxElement(boxKey: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(
+    `#degree-page [data-box-key="${esc(boxKey)}"]`,
+  );
 }
 
 /**

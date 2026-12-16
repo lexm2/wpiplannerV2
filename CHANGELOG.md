@@ -2,11 +2,23 @@
 
 ## [2026-11-07]
 
+### Added
+- Download PDF on the Degree page saves your tracking sheet with everything you've put on it, ready to send to your advisor
+- Drop your Workday progress export (.xlsx) anywhere on the planner, or pick it with Import in Schedules, and this year's courses become a schedule. Each course is set to the term you registered for, and its sections are picked when that term has only one choice. The same import fills in your Degree page
+- Calendar (.ics) files can be dropped on any page, not only Schedule
+
 ### Changed
+- The Degree page is now your WPI program tracking sheet: WPI's own PDF, with your courses in its boxes. Your Workday import fills in the courses you've finished or are taking, and you drag the rest into any box you like. You can also click or tap a course and then a box, use the keyboard, or type straight into the boxes
+- The Degree page opens on a tracking sheet without importing anything. Pick yours by program, concentration and class year at the top
+- WPI's tracking sheets are read automatically every week, so new class years and revisions show up on their own
+- Find courses on an empty box lists only what that box takes, such as the Systems or Theory & Languages courses
 - The tutorials have two outlines now. The dashed one is always what you click to go on, and a solid one marks what a step is talking about. Find Element points at the solid one when a step has it
 
 ### Fixed
 - Where Schedules sits in the gear menu, the tutorial's outline moves from the gear onto Schedules once the menu is open, instead of staying on the gear while you had to click something else
+
+### Removed
+- The Degree page's requirement cards, custom buckets, Configure buckets and the course finder. Courses you had placed on the old cards are back in the To place list
 
 ## [2026-11-05]
 

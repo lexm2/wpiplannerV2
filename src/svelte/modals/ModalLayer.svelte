@@ -10,9 +10,6 @@
   import AutoScheduleIntro from './AutoScheduleIntro.svelte';
   import SchedulePicker from './SchedulePicker.svelte';
   import FilterModal from './FilterModal.svelte';
-  import BucketConfig from './BucketConfig.svelte';
-  import CourseFinderModal from './CourseFinderModal.svelte';
-  import MoveCourseSheet from './MoveCourseSheet.svelte';
   import DegreeImportWarning from './DegreeImportWarning.svelte';
   import TimeGridModal from './TimeGridModal.svelte';
   import type { TutorialSetup } from '../../services/tutorial/setupTutorial';
@@ -20,6 +17,7 @@
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { CourseSelectionService } from '../../services/selection/CourseSelectionService';
   import type { AutoScheduleOrchestrator } from '../../services/scheduling/AutoScheduleOrchestrator';
+  import type { DegreeImportService } from '../../services/degree/degreeImportService';
   import type { Department } from '../../types/types';
 
   let {
@@ -28,6 +26,7 @@
     filterService,
     courseSelectionService,
     autoScheduleOrchestrator,
+    degreeImportService,
     getDepartments,
   }: {
     // Thunk, not a value: services.tutorial is assigned after this layer
@@ -39,6 +38,7 @@
     filterService: FilterService;
     courseSelectionService: CourseSelectionService;
     autoScheduleOrchestrator: AutoScheduleOrchestrator;
+    degreeImportService: DegreeImportService;
     getDepartments: () => Department[];
   } = $props();
 
@@ -76,18 +76,13 @@
   {:else if id === 'schedule-picker'}
     <SchedulePicker
       {scheduleManagementService}
+      {degreeImportService}
       onRequestClose={() => closeModal('schedule-picker')}
     />
-  {:else if id === 'bucket-config'}
-    <BucketConfig onRequestClose={() => closeModal('bucket-config')} />
   {:else if id === 'degree-import-warning'}
     <DegreeImportWarning
       onRequestClose={() => closeModal('degree-import-warning')}
     />
-  {:else if id === 'course-finder'}
-    <CourseFinderModal onRequestClose={() => closeModal('course-finder')} />
-  {:else if id === 'move-course'}
-    <MoveCourseSheet onRequestClose={() => closeModal('move-course')} />
   {:else if id === 'filter-modal'}
     <FilterModal
       typeId="filter-modal"

@@ -5,7 +5,7 @@
   import { uiState } from '../../services/ui/uiState.svelte';
   import { fade } from 'svelte/transition';
   import { scrim, riseFade, dur } from '../transitions';
-  import { icsDropTarget } from '../schedule/icsDropTarget';
+  import { fileDropTarget } from '../fileDropTarget';
 
   let {
     typeId,
@@ -16,6 +16,7 @@
     dialogClass,
     noTransform = false,
     onFileDrop,
+    fileDropLabel = 'Drop to import calendar events',
     onRequestClose,
     children,
   }: {
@@ -34,8 +35,9 @@
     dialogClass?: string;
     /** Keeps the fade but drops the rise, for dialogs with position:fixed descendants (a transform would become their containing block). */
     noTransform?: boolean;
-    /** Makes the whole modal a drop target for a calendar file. */
+    /** Makes the whole modal a drop target for a file. */
     onFileDrop?: (file: File) => void;
+    fileDropLabel?: string;
     onRequestClose: () => void;
     children: Snippet<[() => void]>;
   } = $props();
@@ -82,7 +84,7 @@
   data-modal-type={typeId}
   transition:scrim|global
   onclick={backdropClick}
-  use:icsDropTarget={onFileDrop
+  use:fileDropTarget={onFileDrop
     ? { onActiveChange: active => (fileOver = active), onFile: onFileDrop }
     : undefined}
 >
@@ -98,7 +100,7 @@
   >
     {#if fileOver}
       <div class="modal-drop-overlay" transition:fade={{ duration: dur(150) }}>
-        <span>Drop to import calendar events</span>
+        <span>{fileDropLabel}</span>
       </div>
     {/if}
     <div class="modal-content">

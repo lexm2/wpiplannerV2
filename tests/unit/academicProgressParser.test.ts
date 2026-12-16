@@ -10,8 +10,8 @@ import {
   parseRemaining,
   parseRequirementName,
   classifyCategory,
-  isValidStudentRecord,
 } from '../../src/services/degree/academicProgressParser';
+import { isValidStudentRecord } from '../../src/services/degree/degreeImportService';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixturePath = resolve(here, '../fixtures/academic-progress-sample.xlsx');

@@ -20,6 +20,7 @@
     "convert": "bun run scripts/convert-course-data.ts",
     "generate-icons": "bun run scripts/generate-icon-paths.ts",
     "fetch-data": "bun run scripts/fetch-course-data.ts",
+    "fetch-tracking-sheets": "bun run scripts/tracking-sheets/fetchTrackingSheets.ts",
     "fetch-rmp-data": "bun run scripts/rateMyProfessor/fetchRateMyProfessor.ts",
     "merge-to-master": "bash scripts/merge-to-master.sh",
     "serve:api": "bun server.ts"
@@ -59,6 +60,8 @@
     "ical-generator": "^10.0.0",
     "ical.js": "^2.2.1",
     "lz-string": "^1.5.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "zod": "^4.6.7"
   }
 }

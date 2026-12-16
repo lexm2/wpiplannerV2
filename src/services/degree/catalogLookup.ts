@@ -1,7 +1,7 @@
 /**
  * The single place that maps a degree course (a Workday code string + academic
- * period) onto a catalog {@link Course}. degreeBuckets and degreePlanService use
- * it to take a tile back to its catalog entry. Pure (no service/state deps) so
+ * period) onto a catalog {@link Course}. The sheet entries and degreePlanService
+ * use it to take a course back to its catalog entry. Pure (no service/state deps) so
  * it's unit-testable.
  */
 import type { AppliedCourse } from '../../types/degree';
@@ -33,6 +33,11 @@ export function candidateCodes(
     if (m) out.push({ dept: m[1].toUpperCase(), number: m[2] });
   }
   return out;
+}
+
+/** Every "DEPT NUM" a code names, cross-listings split. */
+export function canonicalCodes(code: string): string[] {
+  return candidateCodes(code).map(c => `${c.dept} ${c.number}`);
 }
 
 export interface FindCatalogCourseOptions {

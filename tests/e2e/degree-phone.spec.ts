@@ -1,11 +1,19 @@
-import { test, expect, type Page } from './fixtures';
-import { fileURLToPath } from 'node:url';
+import { test, expect } from './fixtures';
+import {
+  BOX,
+  PDF_JS_NOISE,
+  box,
+  importRecord,
+  loadApp,
+  placed,
+  schedule,
+  tile,
+} from './degreePage';
 
 /**
- * The Degree page on a phone. Touch can't drag a course, so placing one goes
- * through the Move sheet; the Unassigned rail becomes the To place list at the
- * top of the page, the summary folds to one line, and the filters hide behind
- * a button beside the search bar.
+ * The sheet on a phone: it opens wide enough to read one of its two columns,
+ * the courses are a strip under it, and a tap picks a course up and a second
+ * tap puts it in a box. Dragging a finger scrolls.
  *
  * Firefox has no `isMobile`, so a phone is a 390x844 touch viewport with an
  * iPhone user agent, as in narrow-layout.spec.ts.
@@ -14,138 +22,66 @@ import { fileURLToPath } from 'node:url';
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
-const fixture = fileURLToPath(
-  new URL('../fixtures/academic-progress-sample.xlsx', import.meta.url),
-);
-
 test.use({
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   userAgent: IPHONE_UA,
+  expectedConsole: PDF_JS_NOISE,
 });
 
-/** Load the app, import the fixture, and put two courses in the schedule. */
-async function setup(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+test.beforeEach(async ({ page }) => {
+  await loadApp(page);
+  await schedule(page, ['CS 3733', 'CS 4241']);
   await page.locator('#degree-tab').tap();
-  await page.setInputFiles('#degree-import-file', fixture);
-  const warning = page.locator('[data-modal-type="degree-import-warning"]');
-  await warning.getByRole('button', { name: 'Got it' }).tap();
-  await warning.waitFor({ state: 'detached' });
-  await page.evaluate(async () => {
-    const s = (window as any).services;
-    const deps = s.courseDataService.getAllDepartments();
-    for (const n of ['1004', '2102']) {
-      const course = deps
-        .find((d: any) => d.abbreviation === 'CS')
-        .courses.find((c: any) => c.number === n);
-      await s.courseSelectionService.selectCourse(course);
-    }
-  });
-}
+  await importRecord(page);
+});
 
-test('unplaced courses are listed at the top, not in a rail', async ({
+test('taps a course and then a box', async ({ page }) => {
+  await tile(page, 'CS 3733').tap();
+  await expect(page.locator('.sheet-status')).toContainText('CS 3733');
+  await box(page, BOX.hua1).tap();
+  await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
+  await expect(tile(page, 'CS 3733')).toHaveCount(0);
+
+  await placed(page, BOX.hua1).tap();
+  await page.getByRole('button', { name: 'Take off sheet' }).tap();
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  // Not in the box it left: that would open the phone's keyboard.
+  await expect(box(page, BOX.hua1)).not.toBeFocused();
+});
+
+test('a tap just beside a box counts as on it', async ({ page }) => {
+  const target = box(page, BOX.hua1);
+  await target.scrollIntoViewIfNeeded();
+  const at = (await target.boundingBox())!;
+  await tile(page, 'CS 3733').tap();
+  await page.touchscreen.tap(at.x - 5, at.y + at.height / 2);
+  await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
+});
+
+test('only the sheet and the strip scroll, never the page', async ({
   page,
 }) => {
-  await setup(page);
-  await expect(page.locator('.degree-rail')).toHaveCount(0);
-  const list = page.locator('#degree-to-place');
-  await expect(list.locator('.degree-to-place-count')).toHaveText('2');
-  await expect(list.locator('.degree-to-place-row')).toHaveCount(2);
-
-  // Its count also sits in the bottom bar's left slot.
-  const barButton = page.locator('.drawer-toggle-to-place');
-  await expect(barButton).toBeVisible();
-  await expect(barButton.locator('.drawer-toggle-count')).toHaveText('2');
+  const size = await page.evaluate(() => ({
+    across: document.documentElement.scrollWidth,
+    pane: document.querySelector('.sheet-pane')!.scrollWidth,
+  }));
+  expect(size.across).toBe(390);
+  expect(size.pane).toBeGreaterThan(390);
 });
 
-test('tapping a course places it through the Move sheet', async ({ page }) => {
-  await setup(page);
-  await page.locator('.degree-to-place-row').first().tap();
-
-  const sheet = page.locator('[data-modal-type="move-course"]');
-  await expect(sheet).toBeVisible();
-  // The sheet reaches the bottom of the screen and fits on it.
-  // (Polled: it rises into place.)
-  const dialog = sheet.locator('.modal-dialog');
-  await expect
-    .poll(async () => {
-      const box = (await dialog.boundingBox())!;
-      return box.y >= 0 && Math.round(box.y + box.height);
-    })
-    .toBe(844);
-
-  await sheet.locator('.move-sheet-bucket', { hasText: 'Core' }).tap();
-  await expect(sheet).toHaveCount(0);
-
-  const core = page.locator('.requirement-card', { hasText: 'Core' });
-  await expect(core.locator('.requirement-course-tap.is-schedule')).toHaveCount(
-    1,
-  );
-  await expect(page.locator('.degree-to-place-row')).toHaveCount(1);
-
-  // From the bucket, the same sheet moves it on or takes it back out.
-  await core.locator('.requirement-course-tap.is-schedule').tap();
-  await expect(
-    sheet.locator('.move-sheet-bucket.is-current', { hasText: 'Core' }),
-  ).toBeDisabled();
-  await sheet.getByRole('button', { name: 'Remove from bucket' }).tap();
-  await expect(page.locator('.degree-to-place-row')).toHaveCount(2);
-});
-
-test('the summary folds to one line, with its actions in a menu', async ({
-  page,
-}) => {
-  await setup(page);
-  const summary = page.locator('.degree-summary');
-  expect((await summary.boundingBox())!.height).toBeLessThan(100);
-  await expect(summary.locator('.degree-credit-stats')).toHaveCount(0);
-
-  await summary.locator('.degree-summary-toggle').tap();
-  await expect(summary.locator('.degree-credit-stats')).toBeVisible();
-
-  await page.locator('#degree-summary-more-btn').tap();
-  await page.locator('#degree-configure-buckets-btn').tap();
-  await expect(page.locator('[data-modal-type="bucket-config"]')).toBeVisible();
-});
-
-test('filters live behind one button, and phones open on Grid', async ({
-  page,
-}) => {
-  await setup(page);
-  await expect(page.locator('.degree-progress-legend')).toHaveCount(0);
-  await expect(page.locator('.degree-filter-row')).toHaveCount(0);
-
-  await page.locator('#degree-filter-btn').tap();
-  await expect(page.locator('#degree-view-grid')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.locator('.degree-filter-chip', { hasText: 'Not satisfied' }).tap();
-  await expect(page.locator('#degree-filter-btn')).toHaveClass(/active/);
-});
-
-test('every phone control is at least 40px tall', async ({ page }) => {
-  await setup(page);
-  await page.locator('#degree-filter-btn').tap();
+test('every control off the sheet is at least 40px tall', async ({ page }) => {
+  await tile(page, 'CS 3733').tap();
+  await page.locator('#degree-more-btn').tap();
   const short = await page.evaluate(() =>
     [
       ...document.querySelectorAll<HTMLElement>(
-        '#degree-page button:not(.requirement-course-link)',
+        '#degree-page :is(button, select, a)',
       ),
     ]
-      .filter(b => b.offsetParent && b.getBoundingClientRect().height < 40)
-      .map(
-        b => `${b.className}: ${Math.round(b.getBoundingClientRect().height)}`,
-      ),
+      .filter(b => b.offsetParent && !b.closest('.sheet-page'))
+      .filter(b => b.offsetHeight < 40)
+      .map(b => `${b.className}: ${b.offsetHeight}`),
   );
   expect(short).toEqual([]);
 });

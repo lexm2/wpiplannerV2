@@ -9,6 +9,8 @@ import { QUARTERS } from '../utils/typeGuards';
 import { isYearPublished } from '../utils/yearPublished';
 import { currentAcademicYear, type Catalog } from './catalog';
 
+export { yearLabel } from '../utils/yearLabel';
+
 type Quarter = 'A' | 'B' | 'C' | 'D';
 export type TermLetter = Quarter | 'F' | 'S';
 
@@ -187,8 +189,3 @@ export const isEarlyEntry = (catalog: Catalog, course: Course) =>
   course.academicYear !== undefined &&
   course.academicYear > currentAcademicYear(catalog) &&
   isUnpublished(catalog, course.academicYear);
-
-/** "2026-27" for 2026. */
-export function yearLabel(year: number): string {
-  return `${year}-${String((year + 1) % 100).padStart(2, '0')}`;
-}

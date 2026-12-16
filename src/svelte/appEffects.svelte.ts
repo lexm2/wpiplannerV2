@@ -205,16 +205,18 @@ export function installAppEffects(services: ServiceContainer): void {
     });
   });
 
-  // Degree record or active schedule changed -> rebuild the degree filter. Its
-  // exclusion list (courses on the record or in the schedule) was computed when
-  // the user clicked Browse, so a different schedule or a re-imported record
-  // leaves it hiding the wrong courses; a cleared record removes it outright
-  // (refreshBrowse does both). Course selection changes are deliberately NOT
+  // Degree record, sheet or active schedule changed -> rebuild the degree
+  // filter. Its exclusion list (courses on the record or in the schedule) was
+  // computed when the user clicked Browse, so a different schedule or a
+  // re-imported record leaves it hiding the wrong courses; a cleared record or
+  // another sheet removes it outright (refreshBrowse does both, and waits out
+  // a sheet that is still downloading). Course selection changes are deliberately NOT
   // tracked: a course the user just added from the filtered list should not
   // vanish from under them. The initial run is skipped (nothing is filtered yet).
   let degreeFilterInit = false;
   $effect(() => {
     degreeState.record; // track the record
+    degreeState.view; // track the sheet, and its download finishing
     appState.activeScheduleId; // track the active schedule
     untrack(() => {
       if (!degreeFilterInit) {

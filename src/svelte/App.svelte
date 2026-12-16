@@ -18,7 +18,9 @@
   import { modalState } from './modals/modalState.svelte';
   import { componentWizardService } from '../services/scheduling/componentWizardService';
   import { localEventService } from '../services/scheduling/localEventService';
-  import { icsDropTarget } from './schedule/icsDropTarget';
+  import { fileDropTarget } from './fileDropTarget';
+  import { tutorialOverlayState } from './tutorial/tutorialOverlayState.svelte';
+  import { isWorkbook } from '../services/degree/degreeImportService';
   import { fade } from 'svelte/transition';
   import { dur } from './transitions';
   import { sectionInfoService } from '../services/scheduling/sectionInfoService';
@@ -49,8 +51,6 @@
   import DegreePage from './degree/DegreePage.svelte';
   import SidePanel from './SidePanel.svelte';
   import DrawerToggle from './DrawerToggle.svelte';
-  import ToPlaceButton from './degree/ToPlaceButton.svelte';
-  import { degreeState } from './degree/degreeState.svelte';
   import ErrorBanner from './ErrorBanner.svelte';
   import { PANEL_WIDTHS, applyStoredPanelWidths } from './panelWidths';
   import { logger } from '../utils/logger';
@@ -70,8 +70,21 @@
   // uiState.currentPage. {#if} is avoided so a page's reactive child components
   // are never torn down on a page switch.
   const currentPage = $derived(uiState.currentPage);
-  // A file drag is over the schedule grid area.
-  let icsDropActive = $state(false);
+  // A file drag is over the window.
+  let fileDropActive = $state(false);
+  // Not under a modal (some take files of their own) or a tutorial, whose steps
+  // are built on the schedule an import would switch away from.
+  const takesFiles = $derived(
+    uiState.openModals.length === 0 &&
+      !tutorialOverlayState.step &&
+      appState.loadedDepartments.length > 0,
+  );
+
+  function importFile(file: File): void {
+    if (isWorkbook(file))
+      void services.degreeImportService.importFromFile(file);
+    else void localEventService.importFile(file);
+  }
 
   const scheduleName = $derived(appState.activeSchedule?.name ?? 'Schedule');
 
@@ -159,6 +172,21 @@
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
+<svelte:body
+  use:fileDropTarget={takesFiles
+    ? {
+        onActiveChange: active => (fileDropActive = active),
+        onFile: importFile,
+      }
+    : undefined}
+/>
+
+{#if fileDropActive}
+  <div class="file-drop-overlay" transition:fade={{ duration: dur(150) }}>
+    <span>Drop to import</span>
+    <small>Workday progress (.xlsx) or a calendar (.ics)</small>
+  </div>
+{/if}
 
 <a class="skip-link" href="#main" onclick={skipToMain}>Skip to main content</a>
 
@@ -187,8 +215,6 @@
           icon="list"
           count={appState.selectedCourses.length}
         />
-      {:else if currentPage === 'degree' && degreeState.record}
-        <ToPlaceButton />
       {/if}
     </div>
     <nav class="header-navigation" aria-label="Main navigation">
@@ -360,19 +386,7 @@
       </div>
     </SidePanel>
 
-    <main
-      class="schedule-main"
-      tabindex="-1"
-      use:icsDropTarget={{
-        onActiveChange: active => (icsDropActive = active),
-        onFile: file => void localEventService.importFile(file),
-      }}
-    >
-      {#if icsDropActive}
-        <div class="ics-drop-overlay" transition:fade={{ duration: dur(150) }}>
-          <span>Drop to import calendar events</span>
-        </div>
-      {/if}
+    <main class="schedule-main" tabindex="-1">
       <ScheduleGrids
         colorService={services.colorService}
         onOpenSectionInfo={(courseId: string, sectionNumber: string) =>

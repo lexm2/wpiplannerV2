@@ -311,24 +311,3 @@ export function parseAcademicProgress(rows: string[][]): StudentRecord {
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
-
-// --- Validation (used to guard persisted records on load) ------------------
-
-/**
- * Lightweight structural guard for a persisted record. Keeps the module
- * dependency-free; the stored blob is our own output, so a shape + version
- * check is enough to reject stale/incompatible data on load.
- */
-export function isValidStudentRecord(data: unknown): data is StudentRecord {
-  if (!data || typeof data !== 'object') return false;
-  const r = data as Record<string, unknown>;
-  return (
-    r.schemaVersion === DEGREE_SCHEMA_VERSION &&
-    typeof r.major === 'string' &&
-    typeof r.degree === 'string' &&
-    Array.isArray(r.requirements) &&
-    Array.isArray(r.courses) &&
-    typeof r.credits === 'object' &&
-    r.credits !== null
-  );
-}

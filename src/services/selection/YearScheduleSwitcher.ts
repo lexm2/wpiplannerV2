@@ -5,11 +5,7 @@ import type { CourseSelectionService } from './CourseSelectionService';
 import { showConfirm } from '../../svelte/modals/modalState.svelte';
 import { showAppError } from '../ui/uiState.svelte';
 import { logger } from '../../utils/logger';
-
-/** "2027-28" for 2027. */
-function yearLabel(year: number): string {
-  return `${year}-${String((year + 1) % 100).padStart(2, '0')}`;
-}
+import { yearLabel } from '../../utils/yearLabel';
 
 /**
  * A schedule never mixes academic years, so a course from another year can only

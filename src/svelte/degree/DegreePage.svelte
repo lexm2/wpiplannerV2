@@ -1,64 +1,103 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { DegreeImportService } from '../../services/degree/degreeImportService';
-  import { degreeState } from './degreeState.svelte';
-  import DegreeImport from './DegreeImport.svelte';
-  import DegreeSummary from './DegreeSummary.svelte';
-  import RequirementList from './RequirementList.svelte';
-  import UnassignedRail from './UnassignedRail.svelte';
-  import ToPlaceList from './ToPlaceList.svelte';
-  import { railStacked } from '../phoneLayout.svelte';
+  import { degreeSheetService } from '../../services/degree/degreeSheetService';
+  import { uiState } from '../../services/ui/uiState.svelte';
+  import { listStacked } from '../phoneLayout.svelte';
   import SidePanel from '../SidePanel.svelte';
   import { PANEL_WIDTHS } from '../panelWidths';
+  import { courseDrag } from './courseDrag.svelte';
+  import { degreeState } from './degreeState.svelte';
+  import CourseList from './CourseList.svelte';
+  import PdfSheet from './PdfSheet.svelte';
+  import SheetBar from './SheetBar.svelte';
+  import SheetPrompt from './SheetPrompt.svelte';
+  import SheetStatus from './SheetStatus.svelte';
 
   let { degreeImportService }: { degreeImportService: DegreeImportService } =
     $props();
 
-  // A re-import that is still parsing, or that failed, keeps the old record on
-  // screen - DegreeSummary reports its progress instead.
-  const record = $derived(degreeState.record);
+  const view = $derived(degreeState.view);
+  // Not view.sheet: view is a new object after every placement, and whatever
+  // follows it would draw the PDF again each time.
+  const sheet = $derived(degreeState.activeSheet);
+  const here = $derived(uiState.currentPage === 'degree');
+
+  // The page stays mounted while another page shows, so what it needs is
+  // fetched when it is first in use: its tab is open, or a saved record means
+  // a sheet is wanted.
+  $effect(() => {
+    const inUse = here || degreeState.record !== null;
+    // Tracked, so a choice that changes or a download that ends is acted on.
+    void degreeState.choice;
+    void degreeState.indexStatus;
+    void degreeState.sheet;
+    untrack(() => degreeSheetService.ensureLoaded(inUse));
+  });
+
+  // A course in hand is forgotten about by the time the student is back.
+  $effect(() => {
+    if (!here) degreeState.hold(null);
+  });
+
+  const dragged = $derived(
+    degreeState.entries.find(e => e.key === courseDrag.entryKey),
+  );
 </script>
 
-{#if record}
-  <!-- Two independently-scrolling panes so the rail stays reachable while the
-       bucket list scrolls. The rail leads in the DOM because it leads visually;
-       keeping the two orders together is what makes tab order match the page. -->
-  <div class="degree-shell">
-    <!-- .degree-rail stays on the panel, not the scroller: courseDrag resolves
-         the unassign target with closest('.degree-rail'), so a drop on the
-         resize seam still counts as a drop on the rail. .degree-pane goes on
-         the scroller inside, which is what dragAutoScroll edge-scrolls.
-         Below 992px, where the rail could only stack above the buckets as a
-         cramped second scroller, ToPlaceList at the top of the one scroller
-         stands in for it. -->
-    {#if !railStacked.current}
-      <SidePanel
-        class="degree-rail"
-        label="Unassigned courses"
-        config={PANEL_WIDTHS.degreeRail}
-        edge="right"
-        resizeLabel="Resize the unassigned rail"
+<!-- The list comes first where it stands left of the sheet and last where it
+     is a strip below, so tab order matches the page. -->
+{#if sheet && !listStacked.current}
+  <!-- .degree-list is on the panel, not its scroller: courseDrag looks for
+       it, so a drop on the resize seam counts as one on the list. -->
+  <SidePanel
+    class="degree-list"
+    label="Courses to place"
+    config={PANEL_WIDTHS.degreeRail}
+    edge="right"
+    resizeLabel="Resize the course list"
+  >
+    <CourseList />
+  </SidePanel>
+{/if}
+<div class="degree-main">
+  <SheetBar {degreeImportService} />
+  {#if sheet}
+    <SheetStatus {sheet} />
+    <PdfSheet {sheet} />
+    {#if listStacked.current}
+      <section
+        class="degree-list degree-list-strip"
+        aria-label="Courses to place"
       >
-        <div class="degree-pane degree-side-scroll">
-          <UnassignedRail />
-        </div>
-      </SidePanel>
+        <CourseList />
+      </section>
     {/if}
-    <div class="degree-pane degree-main">
-      <div class="degree-content">
-        {#if railStacked.current}
-          <ToPlaceList />
-        {/if}
-        <DegreeSummary {record} {degreeImportService} />
-        <RequirementList />
-      </div>
+  {:else if view.kind === 'pick'}
+    <SheetPrompt choice={view} />
+  {:else if view.kind === 'loading'}
+    <p class="degree-note degree-prose" role="status">
+      Loading the tracking sheet...
+    </p>
+  {:else if view.kind === 'error'}
+    <div class="degree-prose" role="alert">
+      <p class="degree-error">{view.message}</p>
+      <button
+        type="button"
+        class="btn btn-primary"
+        onclick={() => degreeSheetService.retry()}>Try again</button
+      >
     </div>
-  </div>
-{:else}
-  <div class="degree-pane degree-main">
-    <!-- The import state is a reading column, not a dashboard: it keeps the
-         narrow width the bucket grid gave up. -->
-    <div class="degree-content degree-content-narrow">
-      <DegreeImport {degreeImportService} />
-    </div>
+  {/if}
+</div>
+
+{#if dragged}
+  <div
+    class="course-ghost is-{dragged.source}"
+    aria-hidden="true"
+    style:left="{courseDrag.x}px"
+    style:top="{courseDrag.y}px"
+  >
+    {dragged.code}
   </div>
 {/if}
