@@ -314,3 +314,37 @@ test('every side panel keeps its handle out of the scrolling element', async ({
     }
   }
 });
+
+for (const width of [390, 800]) {
+  test(`drawer leaves navigation clear and usable at ${width}px`, async ({
+    app,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 820 });
+    await app.open();
+    const opener = button(page, 'Departments');
+    await opener.click();
+    await expectShown(departments(page));
+    await app.settled();
+    const nav = (await page.locator('.app-header').boundingBox())!;
+    for (const layer of [
+      departments(page),
+      page.locator('.side-panel-backdrop'),
+    ]) {
+      const box = (await layer.boundingBox())!;
+      expect(box.y + box.height <= nav.y || box.y >= nav.y + nav.height).toBe(
+        true,
+      );
+    }
+    await opener.click();
+    await expect(departments(page)).toBeHidden();
+    await opener.click();
+    await expectShown(departments(page));
+    await page.click('#schedule-tab');
+    await expect(page.locator('#schedule-tab')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(page.locator('.side-panel-backdrop')).toHaveCount(0);
+  });
+}

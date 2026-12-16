@@ -397,8 +397,7 @@
     touch-action: pan-y pinch-zoom;
   }
 
-  /* Below the drawers (z-index 79/80) and modals, which cover it when open.
-     Like the tabs, none of the bar is selectable text. */
+  /* Like the tabs, none of the bar is selectable text. */
   .app-header {
     -webkit-user-select: none;
     user-select: none;
