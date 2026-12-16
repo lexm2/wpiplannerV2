@@ -7,7 +7,12 @@ import { appState } from '../../core/state/appState.svelte';
 import { modalState } from '../../svelte/modals/modalState.svelte';
 import { yearLabel } from '../../utils/yearLabel';
 import type { ScheduleManagementService } from '../selection/ScheduleManagementService';
-import { openModal, showAppError, uiState } from '../ui/uiState.svelte';
+import {
+  closeModal,
+  openModal,
+  showAppError,
+  uiState,
+} from '../ui/uiState.svelte';
 import { isCourseCode } from './catalogLookup';
 import { unpicked, workdayYears } from './workdaySchedule';
 
@@ -65,6 +70,7 @@ export class DegreeImportService {
    * page through degreeState, and in the error banner from anywhere else.
    */
   async importFromFile(file: File): Promise<void> {
+    closeModal('degree-import-warning');
     const first = degreeState.record === null;
     degreeState.status = 'parsing';
     degreeState.errorMessage = null;
@@ -84,10 +90,17 @@ export class DegreeImportService {
         );
       }
 
+      const saved = this.storage.saveDegreeRecord(record);
+      if (!saved.success) {
+        throw new Error(
+          'Could not save your degree record. ' +
+            (saved.error?.message ??
+              'Check your browser storage and try again.'),
+        );
+      }
       degreeState.record = record;
-      degreeState.status = 'ready';
-      this.storage.saveDegreeRecord(record);
       const results = await this.addToSchedules(record);
+      degreeState.status = 'ready';
       // A re-import on the Degree page that adds nothing shows on the sheet.
       if (
         first ||
@@ -119,6 +132,7 @@ export class DegreeImportService {
     const open =
       uiState.currentPage !== 'degree' || appState.selectedCourses.length === 0;
     const results: WorkdayScheduleResult[] = [];
+    const failures: string[] = [];
     const years = workdayYears(record, appState.loadedDepartments);
     for (const { year, courses, missing } of years) {
       const result: WorkdayScheduleResult = {
@@ -138,19 +152,28 @@ export class DegreeImportService {
         courses,
       );
       if (!saved.success || !saved.schedule) {
-        showAppError(
-          `Your Workday courses could not be put in a schedule: ${saved.error ?? 'unknown error'}`,
+        failures.push(
+          `Could not add courses to the ${yearLabel(year)} schedule: ${saved.error ?? 'unknown error'}.`,
         );
         continue;
       }
       const { schedule, added } = saved;
-      if (open && appState.activeSchedule?.id !== schedule.id)
-        await this.schedules.setActiveSchedule(schedule.id);
+      if (open && appState.activeSchedule?.id !== schedule.id) {
+        const activated = await this.schedules.setActiveSchedule(schedule.id);
+        if (!activated.success) {
+          failures.push(
+            `Could not open "${schedule.name}": ${activated.error ?? 'unknown error'}.`,
+          );
+        }
+      }
       result.name = schedule.name;
       result.isNew = saved.isNew;
       result.active = appState.activeSchedule?.id === schedule.id;
       result.added = added.length;
       result.unpicked = unpicked(added);
+    }
+    if (failures.length) {
+      throw new Error(`Your degree record was saved. ${failures.join(' ')}`);
     }
     return results;
   }

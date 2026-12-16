@@ -205,10 +205,14 @@ function toCredits(raw: string): number {
 
 export function parseAcademicProgress(rows: string[][]): StudentRecord {
   // Locate the header row by its first cell rather than hardcoding an index.
-  let headerRow = rows.findIndex(
+  const headerRow = rows.findIndex(
     r => (r[COL.requirement] ?? '').trim() === 'Requirement',
   );
-  if (headerRow < 0) headerRow = 0;
+  if (headerRow < 0) {
+    throw new Error(
+      'Missing the Requirement column. Upload the "View My Academic Progress" export from Workday.',
+    );
+  }
 
   const byName = new Map<string, Requirement>();
   // A course has a row under every requirement it counts for.

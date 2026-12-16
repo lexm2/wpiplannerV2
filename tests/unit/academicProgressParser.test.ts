@@ -177,6 +177,11 @@ describe('parseRequirementName & classifyCategory', () => {
 // --- End-to-end against the committed fixture -------------------------------
 
 describe('parseAcademicProgress', () => {
+  it('rejects unrelated spreadsheets with a populated first column', () => {
+    expect(() => parseAcademicProgress([['Name'], ['Example']])).toThrow(
+      /View My Academic Progress/,
+    );
+  });
   it('produces a valid record with the expected major/degree', () => {
     const record = parseFixture();
     expect(record.major).toBe('Computer Science');

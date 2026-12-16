@@ -161,3 +161,56 @@ test('Auto-Schedule starts from the term Workday names', async ({
     'A',
   );
 });
+
+for (const step of ['save record', 'add courses', 'open schedule'] as const) {
+  test.describe(`Workday import cannot ${step}`, () => {
+    if (step === 'save record')
+      test.use({ expectedConsole: /localStorage write failed: Error/ });
+    test('reports the failure without a completion dialog', async ({
+      app,
+      page,
+    }) => {
+      await app.open();
+      await page.evaluate(failure => {
+        const schedules = window.services.scheduleManagementService;
+        if (failure === 'save record') {
+          // Forward other writes with their original Storage receiver.
+          // eslint-disable-next-line @typescript-eslint/unbound-method
+          const setItem = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (key, value) {
+            if (key === 'wpi-planner-degree-record')
+              throw new Error('Storage full');
+            setItem.call(this, key, value);
+          };
+        } else if (failure === 'add courses') {
+          schedules.addCoursesToNamed = () =>
+            Promise.resolve({
+              success: false,
+              error: 'Schedule unavailable',
+              added: [],
+              isNew: false,
+            });
+        } else {
+          schedules.setActiveSchedule = () =>
+            Promise.resolve({
+              success: false,
+              error: 'Cannot switch schedules',
+            });
+        }
+      }, step);
+      await dropFile(page, '#planner-page main');
+      const banner = page.locator('.error-banner-message');
+      await expect(banner).toContainText('Import failed');
+      await expect(banner).toContainText(
+        {
+          'save record': 'Storage full',
+          'add courses': 'Schedule unavailable',
+          'open schedule': 'Cannot switch schedules',
+        }[step],
+      );
+      await expect(result(page)).toHaveCount(0);
+      if (step === 'save record')
+        expect((await schedules(page)).all).not.toContainEqual(IMPORTED);
+    });
+  });
+}
