@@ -252,14 +252,6 @@
       {@html getInlineSVG('ARROW_FORWARD_UP', 'menu-item-icon')}<span>Redo</span
       >
     </button>
-    <button
-      class="settings-menu-item"
-      role="menuitem"
-      id="changelog-btn"
-      onclick={choose(() => openModal('changelog'))}
-    >
-      {@html getInlineSVG('CLOCK', 'menu-item-icon')}<span>What's New</span>
-    </button>
     {#if getTutorial() && tutorialsAvailable()}
       <button
         class="settings-menu-item"

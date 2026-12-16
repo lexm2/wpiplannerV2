@@ -1,6 +1,5 @@
 <script lang="ts">
   import { uiState, closeModal } from '../../services/ui/uiState.svelte';
-  import Changelog from './Changelog.svelte';
   import Tutorials from './Tutorials.svelte';
   import SectionInfo from './SectionInfo.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
@@ -52,9 +51,7 @@
 </script>
 
 {#each uiState.openModals as id (id)}
-  {#if id === 'changelog'}
-    <Changelog onRequestClose={() => closeModal('changelog')} />
-  {:else if id === 'tutorials'}
+  {#if id === 'tutorials'}
     {@const tutorial = getTutorial()}
     {#if tutorial}
       <Tutorials {tutorial} onRequestClose={() => closeModal('tutorials')} />

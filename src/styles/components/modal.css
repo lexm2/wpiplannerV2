@@ -980,58 +980,6 @@ html.is-mobile .filter-preview {
   }
 }
 
-.changelog-modal-body {
-  gap: var(--space-6);
-}
-
-.changelog-entry {
-  width: 100%;
-}
-
-.changelog-date {
-  margin: 0 0 var(--space-3) 0;
-  font-size: var(--font-size-card);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-primary);
-  border-bottom: 1px solid var(--color-rule);
-  padding-bottom: var(--space-2);
-}
-
-.changelog-list {
-  margin: 0;
-  padding-left: var(--space-6);
-  list-style: disc;
-}
-
-.changelog-item {
-  margin-bottom: var(--space-2);
-  color: var(--color-text);
-  line-height: 1.6;
-  font-size: var(--font-size-body);
-}
-
-.changelog-section {
-  margin-bottom: var(--space-4);
-}
-
-.changelog-section-title {
-  margin: 0 0 var(--space-2) 0;
-  font-size: var(--font-size-card);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text);
-}
-
-.changelog-empty {
-  text-align: center;
-  color: var(--color-text-secondary);
-  font-style: italic;
-}
-
-html.is-mobile .changelog-modal-body {
-  padding: var(--space-4);
-  gap: var(--space-4);
-}
-
 .tutorials-modal-body {
   gap: var(--space-2);
 }
