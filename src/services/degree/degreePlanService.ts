@@ -7,28 +7,16 @@ import type {
   GraduateLevelFilterCriteria,
 } from '../../types/filters';
 import { findCatalogCourse } from './catalogLookup';
-import {
-  acceptsToBrowseCriteria,
-  effectiveAccepts,
-  hasRule,
-  sheetSlots,
-  type SheetSlotRef,
-} from './sheet/sheetAccepts';
-import type { TrackingSheet } from '../../types/trackingSheet';
+import { acceptsToBrowseCriteria, hasRule } from './sheet/sheetAccepts';
+import type { SheetBox, TrackingSheet } from '../../types/trackingSheet';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { courseListState } from '../../svelte/courseListState.svelte';
 
-/** Separates the sheet id from the slot key in the filter's `slotRef`. */
+/** Separates the sheet id from the box key in the filter's `slotRef`. */
 const SLOT_REF_SEPARATOR = '::';
 
-/** What the filter and its banner call a slot: "Slot 26: CS 4000 or higher". */
-function slotLabel({ section, slot }: SheetSlotRef): string {
-  if (!slot.hint) return section.title;
-  return slot.n ? `Slot ${slot.n}: ${slot.hint}` : slot.hint;
-}
-
 /**
- * Navigation out of the Degree page and into the planner: browsing for a slot
+ * Navigation out of the Degree page and into the planner: finding courses for a box
  * and opening a degree course's catalog entry. Dependencies are injected once
  * via init(), matching the other standalone scheduling services.
  */
@@ -51,32 +39,32 @@ class DegreePlanService {
   }
 
   /**
-   * Whether the slot names courses to browse. IQP and MQP slots do not:
-   * WPI's catalog has no such course.
+   * Whether the sheet says which courses the box takes. IQP and MQP rows do
+   * not: WPI's catalog has no such course.
    */
-  canBrowse({ section, slot }: SheetSlotRef): boolean {
-    return hasRule(effectiveAccepts(section, slot));
+  canBrowse(box: SheetBox): boolean {
+    return hasRule(box.accepts);
   }
 
   /**
-   * From an empty slot: filter the courses page to the courses the slot
-   * takes (+ the active academic year), leaving out any already taken or
-   * scheduled, and navigate there so the student can pick one. Does nothing
-   * for a slot with nothing to browse by (see canBrowse).
+   * From an empty box: filter the courses page to the courses it takes (+ the
+   * active academic year), leaving out any already taken or scheduled, and
+   * navigate there so the student can pick one. Does nothing for a box with
+   * nothing to browse by (see canBrowse).
    */
-  browseForSlot(sheet: TrackingSheet, ref: SheetSlotRef): void {
-    const criteria = this.browseCriteria(sheet, ref);
+  browseForBox(sheet: TrackingSheet, box: SheetBox): void {
+    const criteria = this.browseCriteria(sheet, box);
     if (criteria) this.browse(criteria);
   }
 
   /**
    * Bring the active degree filter back in step with the record and the active
    * schedule, which its exclusion list was computed from. Re-adds the criteria
-   * freshly computed for the same slot, without navigating or touching any
-   * other filter; drops the filter when its sheet or slot is gone (record
+   * freshly computed for the same box, without navigating or touching any
+   * other filter; drops the filter when its sheet or box is gone (record
    * cleared, another sheet chosen) or no longer has anything to browse by.
    * While the sheet is still downloading it leaves the filter alone, since
-   * nothing can be said yet. A filter that was not set from a slot is left alone.
+   * nothing can be said yet. A filter that was not set from a box is left alone.
    */
   refreshBrowse(): void {
     if (!this.filterService) return;
@@ -89,20 +77,19 @@ class DegreePlanService {
     const view = degreeState.view;
     if (view.kind === 'loading') return;
 
-    const [sheetId, ...rest] = current.slotRef.split(SLOT_REF_SEPARATOR);
-    const slotKey = rest.join(SLOT_REF_SEPARATOR);
+    const [sheetId, boxKey] = current.slotRef.split(SLOT_REF_SEPARATOR);
     const sheet = degreeState.activeSheet;
-    const ref =
+    const box =
       sheet?.id === sheetId
-        ? sheetSlots(sheet).find(r => r.key === slotKey)
+        ? sheet.boxes.find(b => b.key === boxKey)
         : undefined;
-    const criteria = sheet && ref ? this.browseCriteria(sheet, ref) : null;
+    const criteria = sheet && box ? this.browseCriteria(sheet, box) : null;
     if (criteria) this.filterService.addFilter('degreeBucket', criteria);
     else this.endBrowse();
   }
 
   /**
-   * Stop filtering by a slot and give back what Browse took over: the
+   * Stop filtering by a box and give back what Browse took over: the
    * course level goes back to what it was, unless the student has changed it
    * since (their choice wins).
    */
@@ -123,16 +110,16 @@ class DegreePlanService {
     else filters.removeFilter('graduateLevel');
   }
 
-  /** The degree filter for a slot: its rule, minus what is already covered. */
+  /** The degree filter for a box: its rule, minus what is already covered. */
   private browseCriteria(
     sheet: TrackingSheet,
-    ref: SheetSlotRef,
+    box: SheetBox,
   ): DegreeBucketFilterCriteria | null {
     return acceptsToBrowseCriteria(
-      effectiveAccepts(ref.section, ref.slot),
+      box.accepts,
       this.coveredCodes(),
-      slotLabel(ref),
-      `${sheet.id}${SLOT_REF_SEPARATOR}${ref.key}`,
+      box.label,
+      `${sheet.id}${SLOT_REF_SEPARATOR}${box.key}`,
     );
   }
 
@@ -151,7 +138,7 @@ class DegreePlanService {
   private browse(criteria: DegreeBucketFilterCriteria): void {
     if (!this.filterService) return;
 
-    // Capture the level only when a Browse is starting: switching slots while
+    // Capture the level only when a Browse is starting: switching boxes while
     // already browsing must not remember Browse's own undergraduate filter.
     if (!this.filterService.hasFilter('degreeBucket')) {
       this.levelBeforeBrowse =
@@ -167,7 +154,7 @@ class DegreePlanService {
     // would narrow it further, or to nothing.
     this.filterService.removeFilter('department');
 
-    // A search left behind by openCourse would narrow the slot's courses down
+    // A search left behind by openCourse would narrow the box's courses down
     // to that one code, or to nothing.
     this.filterService.removeFilter('searchText');
 

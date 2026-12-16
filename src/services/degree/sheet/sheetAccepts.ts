@@ -1,80 +1,7 @@
-/**
- * What a sheet slot takes: stable slot keys, the rule that applies to a slot,
- * and whether a course fits it.
- */
-import type {
-  SheetSection,
-  SheetSlot,
-  SlotAccepts,
-  TrackingSheet,
-} from '../../../types/trackingSheet';
+/** Whether and how well a course fits what a sheet says a box takes. */
+import type { SlotAccepts } from '../../../types/trackingSheet';
 import type { DegreeBucketFilterCriteria } from '../../../types/filters';
 import { candidateCodes } from '../catalogLookup';
-import type { SheetEntry } from './sheetEntries';
-
-export interface SheetSlotRef {
-  key: string;
-  section: SheetSection;
-  slot: SheetSlot;
-}
-
-/**
- * The number printed on the sheet, else a position-based key. Pins are saved
- * under this, so it must not change when the sheet's other slots do.
- */
-export function slotKey(
-  section: SheetSection,
-  slot: SheetSlot,
-  indexInContent: number,
-): string {
-  return slot.n ?? `${section.id}#${indexInContent}`;
-}
-
-/** Every slot in reading order. */
-export function sheetSlots(sheet: TrackingSheet): SheetSlotRef[] {
-  const out: SheetSlotRef[] = [];
-  const seen = new Set<string>();
-  for (const section of sheet.sections) {
-    section.content.forEach((item, i) => {
-      if (item.type !== 'slot') return;
-      let key = slotKey(section, item, i);
-      // A sheet that prints one number twice would make two slots share a pin.
-      if (seen.has(key)) key = `${section.id}#${i}`;
-      seen.add(key);
-      out.push({ key, section, slot: item });
-    });
-  }
-  return out;
-}
-
-/**
- * "MQP" or "IQP" when the slot's whole hint says so, optionally after a
- * department ("AE MQP" on the Aerospace sheets). Such a slot holds a project
- * whatever its code, so it ignores the section it sits in: CS prints its MQP
- * slots inside the COMPUTER SCIENCE section.
- */
-export function projectSlotKind(slot: SheetSlot): 'mqp' | 'iqp' | null {
-  const m = /^(?:[A-Z]{2,4}\s+)?(MQP|IQP)$/.exec(
-    slot.hint?.trim().toUpperCase() ?? '',
-  );
-  return m ? (m[1].toLowerCase() as 'mqp' | 'iqp') : null;
-}
-
-/**
- * The slot's own rule, else its section's, else what the kind implies. Only
- * Wellness & PE implies one: its classes all sit in the WPE department.
- */
-export function effectiveAccepts(
-  section: SheetSection,
-  slot: SheetSlot,
-): SlotAccepts | undefined {
-  if (projectSlotKind(slot)) return slot.accepts;
-  return (
-    slot.accepts ??
-    section.accepts ??
-    (section.kind === 'wpe' ? { departments: ['WPE'] } : undefined)
-  );
-}
 
 /**
  * Whether the rule names anything a course could match. An accepts that only
@@ -95,7 +22,7 @@ function levelOf(number: string): number | null {
 }
 
 /** How a course matched: by name, by department and level, or by department alone. */
-export type FitTier = 'course' | 'level' | 'department';
+type FitTier = 'course' | 'level' | 'department';
 
 /**
  * How the course fits the rule, or null when it does not. An exclusion on any
@@ -137,7 +64,7 @@ export interface SlotFit {
 }
 
 /**
- * How well a slot suits a course, for choosing among empty slots: a named
+ * How well a box suits a course, for choosing among empty boxes: a named
  * fit, then a level fit, then a department fit, then no rule, then a broken
  * rule. Among level fits the higher minimum comes first, because a 4000-level
  * course fits "CS 2000 or higher" too but only the 4000-level slot needs it;
@@ -161,17 +88,6 @@ export function slotFit(
 /** Negative when `a` is the better slot. */
 export function compareSlotFit(a: SlotFit, b: SlotFit): number {
   return a.rank - b.rank || b.level - a.level;
-}
-
-/**
- * True if the entry fits the rule. False covers both "does not fit" and "no
- * rule"; callers that must tell them apart ask {@link hasRule} first.
- */
-export function entryFits(
-  entry: Pick<SheetEntry, 'codes'>,
-  accepts: SlotAccepts | undefined,
-): boolean {
-  return fitTier(entry.codes, accepts) !== null;
 }
 
 /**

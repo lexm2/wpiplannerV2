@@ -1,14 +1,14 @@
 import type { DegreeSheetConfig, StudentRecord } from '../../types/degree';
 import { EMPTY_SHEET_CONFIG } from '../../types/degree';
 import type {
+  SheetBox,
   TrackingSheet,
   TrackingSheetIndex,
 } from '../../types/trackingSheet';
 import {
   chooseSheet,
   type SheetChoice,
-} from '../../services/degree/sheet/sheetChoice';
-import { sheetFromRecord } from '../../services/degree/sheet/sheetFromRecord';
+} from '../../services/degree/sheet/sheetSelection';
 import {
   buildSheetEntries,
   type SheetEntry,
@@ -17,14 +17,11 @@ import {
   fillSheet,
   type SheetFill,
 } from '../../services/degree/sheet/fillSheet';
-import {
-  slotsBySection,
-  type SheetSlotRefs,
-} from '../../services/degree/sheet/sectionSlots';
 import { appState } from '../../core/state/appState.svelte';
-import { openModal } from '../../services/ui/uiState.svelte';
 
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+type PickView = Extract<SheetChoice, { kind: 'pick' }>;
 
 /** What the Degree page is showing. */
 type DegreePageView =
@@ -32,95 +29,63 @@ type DegreePageView =
   | { kind: 'import' }
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | {
-      kind: 'sheet';
-      sheet: TrackingSheet;
-      /** True for the sheet built from the Workday export. */
-      workday: boolean;
-      /** Why a published sheet is not showing, when it is not. */
-      choice: SheetChoice | null;
-      /** A line to show when the sheet fell back because a download failed. */
-      note: string | null;
-    };
+  /** The student has to say which sheet. */
+  | PickView
+  | { kind: 'sheet'; sheet: TrackingSheet };
+
+const NOTHING: Record<string, string> = {};
 
 /**
  * Reactive state for the Degree page.
  *
- * `record` (the Workday import) and `config` (the student's sheet choice and
- * pins) are $state.raw: each is replaced wholesale and persisted, so they must
- * stay plain and structured-cloneable. The loaded sheet and index are raw too,
+ * `record` (the Workday import) and `config` (the student's work on the sheet)
+ * are $state.raw: each is replaced wholesale and persisted, so they must stay
+ * plain and structured-cloneable. The loaded sheet and index are raw too,
  * since nothing edits them in place.
  *
  * Everything else derives from them plus appState.selectedCourses, so the
- * fill and the rail track the active schedule live.
+ * sheet tracks the active schedule live.
  */
 class DegreeState {
   record = $state.raw<StudentRecord | null>(null);
   status = $state<'empty' | 'parsing' | 'ready' | 'error'>('empty');
   errorMessage = $state<string | null>(null);
 
-  /** Sheet choice and pins; persisted by DegreeSheetService. */
+  /** Persisted by DegreeSheetService. */
   config = $state.raw<DegreeSheetConfig>(EMPTY_SHEET_CONFIG);
 
   index = $state.raw<TrackingSheetIndex | null>(null);
   indexStatus = $state<LoadStatus>('idle');
-  indexError = $state<string | null>(null);
 
-  /** The last published sheet fetched; it only counts while its id is the chosen one. */
+  /** The last sheet fetched; it only counts while its id is the chosen one. */
   sheet = $state.raw<TrackingSheet | null>(null);
   sheetStatus = $state<LoadStatus>('idle');
-  sheetError = $state<string | null>(null);
 
   choice = $derived.by<SheetChoice>(() =>
     chooseSheet(this.config.sheetId, this.record, this.index),
   );
 
-  /** The sheet built from the Workday export, for when no published sheet applies. */
-  workdaySheet = $derived.by<TrackingSheet | null>(() =>
-    this.record ? sheetFromRecord(this.record) : null,
-  );
-
   view = $derived.by<DegreePageView>(() => {
     const choice = this.choice;
     if (choice.kind === 'none') return { kind: 'import' };
-
-    const fallback = this.workdaySheet;
-    const fallBackTo = (note: string): DegreePageView =>
-      fallback
-        ? { kind: 'sheet', sheet: fallback, workday: true, choice: null, note }
-        : {
-            kind: 'error',
-            message: this.sheetError ?? this.indexError ?? note,
-          };
-
-    if (choice.kind === 'waiting') {
+    if (choice.kind === 'pick') return choice;
+    if (choice.kind === 'waiting')
       return this.indexStatus === 'error'
-        ? fallBackTo(
-            "WPI's tracking sheets could not be loaded, so this is built from your Workday export.",
-          )
+        ? {
+            kind: 'error',
+            message: "WPI's tracking sheets could not be loaded.",
+          }
         : { kind: 'loading' };
-    }
-    if (choice.kind === 'workday') {
-      return fallback
-        ? { kind: 'sheet', sheet: fallback, workday: true, choice, note: null }
-        : { kind: 'import' };
-    }
     if (this.sheet?.id === choice.id)
-      return {
-        kind: 'sheet',
-        sheet: this.sheet,
-        workday: false,
-        choice,
-        note: null,
-      };
-    if (this.sheetStatus === 'error')
-      return fallBackTo(
-        'That tracking sheet could not be loaded, so this is built from your Workday export.',
-      );
-    return { kind: 'loading' };
+      return { kind: 'sheet', sheet: this.sheet };
+    return this.sheetStatus === 'error'
+      ? {
+          kind: 'error',
+          message: 'That tracking sheet could not be loaded.',
+        }
+      : { kind: 'loading' };
   });
 
-  /** The sheet being filled, whatever its source. */
   activeSheet = $derived.by<TrackingSheet | null>(() =>
     this.view.kind === 'sheet' ? this.view.sheet : null,
   );
@@ -134,53 +99,58 @@ class DegreeState {
     ),
   );
 
-  /** The pins for the active sheet. */
-  pins = $derived.by<Record<string, string>>(() => {
-    const id = this.activeSheet?.id;
-    return (id && this.config.pins[id]) || {};
-  });
+  /** Where the student put courses on the active sheet. */
+  placements = $derived.by<Record<string, string>>(
+    () => this.config.placed[this.activeSheet?.id ?? ''] ?? NOTHING,
+  );
+
+  /** What the student typed on the active sheet. */
+  written = $derived.by<Record<string, string>>(
+    () => this.config.written[this.activeSheet?.id ?? ''] ?? NOTHING,
+  );
 
   fill = $derived.by<SheetFill | null>(() =>
     this.activeSheet
-      ? fillSheet(this.activeSheet, this.entries, this.pins)
+      ? fillSheet(
+          this.activeSheet,
+          this.entries,
+          this.placements,
+          this.written,
+        )
       : null,
   );
 
-  /** The active sheet's slots, grouped by section. */
-  slotRefs = $derived.by<SheetSlotRefs | null>(() =>
-    this.activeSheet ? slotsBySection(this.activeSheet) : null,
-  );
-
-  /** Entry key -> entry, for the drag and the menus. */
-  entryByKey = $derived.by<Map<string, SheetEntry>>(
-    () => new Map(this.entries.map(e => [e.key, e])),
-  );
-
-  /** Entries the student can act on: everything on the rail but what Workday does not count. */
-  actionable = $derived.by<SheetEntry[]>(
+  /** Entry key -> the box it sits in. */
+  boxOf = $derived.by<Map<string, string>>(
     () =>
-      this.fill?.rail
-        .filter(r => r.reason !== 'not_counted')
-        .map(r => r.entry) ?? [],
+      new Map(
+        Object.entries(this.fill?.placed ?? {}).map(([box, e]) => [e.key, box]),
+      ),
   );
 
-  /** Whether the phone's "To place" list is open. Not persisted. */
-  toPlaceOpen = $state(true);
+  private heldKey = $state.raw<string | null>(null);
 
-  /** The entry the phone's Move sheet is placing, while it is open. */
-  moving = $state.raw<string | null>(null);
+  /** The course picked up and waiting for a box; the next box chosen gets it. */
+  held = $derived.by<SheetEntry | null>(
+    () => this.entries.find(e => e.key === this.heldKey) ?? null,
+  );
 
-  /** Whether the header's Change sheet panel is open. Not persisted. */
-  changing = $state(false);
+  hold(entryKey: string | null): void {
+    this.heldKey = entryKey;
+  }
+
+  private focusKey = $state.raw<string | null>(null);
+
+  /** The empty box the student was last in, which the status line talks about. */
+  focusedBox = $derived.by<SheetBox | null>(() =>
+    this.focusKey === null || this.fill?.placed[this.focusKey]
+      ? null
+      : (this.activeSheet?.boxes.find(b => b.key === this.focusKey) ?? null),
+  );
+
+  focusBox(key: string | null): void {
+    this.focusKey = key;
+  }
 }
 
 export const degreeState = new DegreeState();
-
-/**
- * Open the phone's Move sheet for an entry: the touch path for placing it,
- * standing in for both dragging and the Assign menu there.
- */
-export function openMoveSheet(entryKey: string): void {
-  degreeState.moving = entryKey;
-  openModal('move-course');
-}

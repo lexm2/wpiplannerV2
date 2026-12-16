@@ -1,6 +1,6 @@
 /**
- * Choosing which tracking sheet applies to a student: their class year from
- * the transcript, and the sheet(s) for their major and that year.
+ * Which tracking sheet the Degree page shows: the one the student chose, else
+ * the one for their major and class year.
  */
 import type { StudentRecord } from '../../../types/degree';
 import type {
@@ -8,6 +8,9 @@ import type {
   TrackingSheetIndexEntry,
 } from '../../../types/trackingSheet';
 import { academicYearForPeriod } from '../catalogLookup';
+
+export const TRACKING_SHEETS_URL =
+  'https://www.wpi.edu/student-experience/resources/academic-advising/program-tracking-sheets';
 
 /** Years from entering to graduating. */
 const YEARS_TO_DEGREE = 4;
@@ -46,78 +49,90 @@ function programMatches(program: string, major: string): boolean {
   return program === major || program.startsWith(`${major}-`);
 }
 
-export type SheetMatch =
-  | { kind: 'one'; entry: TrackingSheetIndexEntry }
-  /** Concentrations or variants; the student picks. */
-  | { kind: 'choices'; entries: TrackingSheetIndexEntry[] }
+export type SheetChoice =
+  /** Nothing to go by: no record and no chosen sheet. */
+  | { kind: 'none' }
+  /** The choice needs the index, which has not arrived. */
+  | { kind: 'waiting' }
+  | { kind: 'sheet'; id: string }
+  /** The record doesn't settle it, so the student picks. */
   | {
-      kind: 'none';
-      /**
-       * `no_program`: no sheet is published for this major. `no_year`: it has
-       * sheets, but not for this class year. `unparsed`: the year's sheet
-       * exists but could not be read. `no_class_year`: the class year is unknown.
-       */
-      reason: 'no_program' | 'no_year' | 'unparsed' | 'no_class_year';
-      /** Class years that do have a readable sheet for the major. */
-      availableYears: number[];
-      /**
-       * The year's sheet that could not be read, for a link to its PDF; set
-       * only for `unparsed`.
-       */
-      unreadable: TrackingSheetIndexEntry | null;
+      kind: 'pick';
+      /** `several`: the major has concentrations. The rest: no sheet to show. */
+      why: 'several' | 'no_program' | 'no_year' | 'no_class_year' | 'no_copy';
+      /** What the record does settle, to start the picker from. */
+      program: string | null;
+      classYear: number | null;
+      /** WPI's own file, for a sheet the app has no copy of. */
+      url: string | null;
     };
 
-export function matchSheets(
-  index: TrackingSheetIndex,
-  major: string,
-  classYear: number | null,
-): SheetMatch {
-  const wanted = normalizeName(major);
+export function chooseSheet(
+  sheetId: string | null,
+  record: StudentRecord | null,
+  index: TrackingSheetIndex | null,
+): SheetChoice {
+  // A sheet that left the index (a weekly refresh drops one) falls back to
+  // the automatic choice rather than a download that can only fail.
+  if (
+    sheetId &&
+    (!index || index.sheets.some(s => s.id === sheetId && !s.problem))
+  )
+    return { kind: 'sheet', id: sheetId };
+
+  if (!record) return { kind: 'none' };
+  if (!index) return { kind: 'waiting' };
+
+  const wanted = normalizeName(record.major);
   const ofProgram = index.sheets.filter(s =>
     programMatches(normalizeName(s.program), wanted),
   );
-  const availableYears = [
-    ...new Set(ofProgram.filter(s => s.status === 'ok').map(s => s.classYear)),
-  ].sort((a, b) => a - b);
-
-  if (!ofProgram.length)
-    return {
-      kind: 'none',
-      reason: 'no_program',
-      availableYears,
-      unreadable: null,
-    };
-  if (classYear === null)
-    return {
-      kind: 'none',
-      reason: 'no_class_year',
-      availableYears,
-      unreadable: null,
-    };
-
+  const classYear = classYearFromRecord(record);
   const ofYear = ofProgram.filter(s => s.classYear === classYear);
-  const ok = ofYear.filter(s => s.status === 'ok');
-  if (ok.length === 1) return { kind: 'one', entry: ok[0] };
-  if (ok.length > 1) return { kind: 'choices', entries: ok };
+  const usable = ofYear.filter(s => !s.problem);
+  if (usable.length === 1) return { kind: 'sheet', id: usable[0].id };
   return {
-    kind: 'none',
-    reason: ofYear.length ? 'unparsed' : 'no_year',
-    availableYears,
-    unreadable: ofYear[0] ?? null,
+    kind: 'pick',
+    why: !ofProgram.length
+      ? 'no_program'
+      : classYear === null
+        ? 'no_class_year'
+        : usable.length
+          ? 'several'
+          : ofYear.length
+            ? 'no_copy'
+            : 'no_year',
+    program: ofProgram[0]?.program ?? null,
+    classYear,
+    url: ofYear.find(s => s.problem)?.url ?? null,
   };
 }
 
-/** The index's program names that a Workday major refers to, for preselecting one in a picker. */
-export function programsForMajor(
-  index: TrackingSheetIndex,
-  major: string,
-): string[] {
-  const wanted = normalizeName(major);
-  return [
-    ...new Set(
-      index.sheets
-        .filter(s => programMatches(normalizeName(s.program), wanted))
-        .map(s => s.program),
-    ),
-  ];
+/**
+ * The sheet to switch to when one of the picker's choices changes: the closest
+ * one that matches it, keeping the other choices where they still apply. Class
+ * years go to the nearest, the newer on a tie.
+ */
+export function closestSheet(
+  sheets: readonly TrackingSheetIndexEntry[],
+  want: {
+    program: string;
+    concentration?: string | null;
+    classYear: number | null;
+  },
+): TrackingSheetIndexEntry | null {
+  const year = want.classYear ?? Infinity;
+  const off = (s: TrackingSheetIndexEntry): number =>
+    want.classYear === null ? -s.classYear : Math.abs(s.classYear - year);
+  return (
+    sheets
+      .filter(s => s.program === want.program)
+      .sort(
+        (a, b) =>
+          Number(a.concentration !== want.concentration) -
+            Number(b.concentration !== want.concentration) ||
+          off(a) - off(b) ||
+          b.classYear - a.classYear,
+      )[0] ?? null
+  );
 }

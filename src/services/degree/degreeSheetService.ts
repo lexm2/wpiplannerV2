@@ -1,23 +1,22 @@
 import type { ProfileStateManager } from '../../core/state/ProfileStateManager';
 import type { TransactionalStorageManager } from '../../core/storage/TransactionalStorageManager';
 import type { DegreeSheetConfig } from '../../types/degree';
-import {
-  DEGREE_SHEET_CONFIG_VERSION,
-  WORKDAY_SHEET_ID,
-} from '../../types/degree';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { logger } from '../../utils/logger';
-import { RAIL } from './sheet/fillSheet';
-import { applyMove, withoutPin } from './sheet/placement';
-import { bestEmptySlot } from './sheet/sectionSlots';
+import { applyMove } from './sheet/placement';
+import { withoutWriting } from './sheet/writing';
+import { readSheetConfig } from './sheet/sheetConfig';
 import { trackingSheetService } from './trackingSheetService';
+
+type Texts = Record<string, string>;
+type Marks = Pick<DegreeSheetConfig, 'placed' | 'written'>;
 
 /**
  * Owns what the student decided on the Degree page: which tracking sheet they
- * use and where they put each course on it. The UI talks only to this
- * service, which mutates degreeState and writes through to localStorage on
- * every change. The config is kept apart from the imported StudentRecord so a
- * re-import replaces the transcript without discarding the student's work.
+ * use, where they put each course on it and what they typed. The UI talks only
+ * to this service, which mutates degreeState and writes through to localStorage
+ * on every change. The config is kept apart from the imported StudentRecord so
+ * a re-import replaces the transcript without discarding the student's work.
  *
  * It also fetches the sheet index and the chosen sheet, since which of those
  * is needed follows from the same choice.
@@ -32,9 +31,9 @@ class DegreeSheetService {
   private failedSheetId: string | null = null;
 
   /**
-   * Pins join the schedules' undo history: Undo steps back through both in
-   * the order they were made, instead of reaching past a placement to the last
-   * schedule edit.
+   * Work on the sheet joins the schedules' undo history: Undo steps back
+   * through both in the order they were made, instead of reaching past a
+   * placement to the last schedule edit.
    */
   init(
     storage: TransactionalStorageManager,
@@ -43,28 +42,25 @@ class DegreeSheetService {
     this.storage = storage;
     this.profile = profile;
     profile.registerUndoSlice({
-      capture: () => degreeState.config.pins,
+      capture: (): Marks => {
+        const { placed, written } = degreeState.config;
+        return { placed, written };
+      },
       restore: value =>
-        this.update(
-          c => ({ ...c, pins: value as DegreeSheetConfig['pins'] }),
-          false,
-        ),
+        this.update(c => ({ ...c, ...(value as Marks) }), false),
     });
   }
 
-  /**
-   * Rehydrate the persisted config at startup. A config from the bucket page
-   * is dropped: it placed courses into Workday requirements that are not on a
-   * sheet, so those courses simply wait on the rail again.
-   */
+  /** Rehydrate the persisted config at startup. */
   load(): void {
     if (!this.storage) return;
     const result = this.storage.loadDegreeConfig();
     if (!result.valid || !result.data) return;
-    if (isValidConfig(result.data)) {
-      degreeState.config = result.data;
+    const config = readSheetConfig(result.data);
+    if (config) {
+      degreeState.config = config;
     } else {
-      logger.warn('Discarding the stored degree config from the bucket page');
+      logger.warn('Discarding a stored degree config that cannot be read');
       this.storage.saveDegreeConfig(null);
     }
   }
@@ -90,27 +86,23 @@ class DegreeSheetService {
     this.failedSheetId = null;
     if (degreeState.indexStatus === 'error') degreeState.indexStatus = 'idle';
     degreeState.sheetStatus = 'idle';
-    degreeState.sheetError = null;
     this.ensureLoaded(true);
   }
 
   private async loadIndex(): Promise<void> {
     degreeState.indexStatus = 'loading';
-    degreeState.indexError = null;
     try {
       degreeState.index = await trackingSheetService.index();
       degreeState.indexStatus = 'ready';
     } catch (error) {
       logger.warn('Could not load the tracking sheet index', error);
       degreeState.indexStatus = 'error';
-      degreeState.indexError = "WPI's tracking sheets could not be loaded.";
     }
   }
 
   private async loadSheet(id: string): Promise<void> {
     this.loadingSheetId = id;
     degreeState.sheetStatus = 'loading';
-    degreeState.sheetError = null;
     try {
       const sheet = await trackingSheetService.sheet(id);
       // The student may have chosen another sheet while this one downloaded.
@@ -123,113 +115,81 @@ class DegreeSheetService {
       if (this.loadingSheetId === id) {
         this.failedSheetId = id;
         degreeState.sheetStatus = 'error';
-        degreeState.sheetError = 'That tracking sheet could not be loaded.';
       }
     } finally {
       if (this.loadingSheetId === id) this.loadingSheetId = null;
     }
   }
 
-  /** Use this sheet, or null to go back to picking one from the Workday record. */
-  selectSheet(id: string | null): void {
+  selectSheet(id: string): void {
     this.update(c => ({ ...c, sheetId: id }), false);
   }
 
   /**
-   * Put an entry in a slot, or back on the rail, swapping with whatever sits
-   * in the slot. `from` is the slot it sits in now, null while on the rail.
+   * Put a course in a box, or on the list, swapping with the course already
+   * there. Anything typed in the box is erased to make room.
    */
-  move(entryKey: string, from: string | null, to: string): void {
-    const entry = degreeState.entryByKey.get(entryKey);
-    const sheet = degreeState.activeSheet;
-    if (!entry || !sheet) return;
-    const occupant =
-      to === RAIL ? null : (degreeState.fill?.placed[to]?.entry ?? null);
-    this.updatePins(sheet.id, pins =>
-      applyMove(pins, { entry, from, to, occupant }),
+  move(entryKey: string, to: string): void {
+    const { activeSheet: sheet, fill, placements, written } = degreeState;
+    if (!sheet || !fill) return;
+    const from = degreeState.boxOf.get(entryKey) ?? null;
+    const box = sheet.boxes.find(b => b.key === to);
+    this.mark(
+      sheet.id,
+      applyMove(placements, fill, { entryKey, from, to }),
+      box ? withoutWriting(box, written) : written,
     );
   }
 
-  /** The slot an entry sits in now, or null while it is on the rail. */
-  slotOf(entryKey: string): string | null {
-    const placed = degreeState.fill?.placed ?? {};
-    return (
-      Object.keys(placed).find(key => placed[key].entry.key === entryKey) ??
-      null
-    );
+  /** Save what the student typed, under a writtenKey() or a field's key. */
+  write(key: string, text: string): void {
+    const { activeSheet: sheet, placements, written } = degreeState;
+    if (!sheet || (written[key] ?? '') === text) return;
+    const { [key]: _old, ...others } = written;
+    this.mark(sheet.id, placements, text ? { ...others, [key]: text } : others);
   }
 
-  /**
-   * Put an entry in its best empty slot of a section (see bestEmptySlot).
-   * Returns the slot it took, or null if the section is full.
-   */
-  placeInSection(entryKey: string, sectionId: string): string | null {
-    const entry = degreeState.entryByKey.get(entryKey);
-    const fill = degreeState.fill;
-    const slots = degreeState.slotRefs?.get(sectionId);
-    if (!entry || !fill || !slots) return null;
-    const target = bestEmptySlot(slots, fill.placed, entry);
-    if (!target) return null;
-    this.move(entryKey, this.slotOf(entryKey), target.key);
-    return target.key;
-  }
-
-  /** Back to the rail. */
-  sendToRail(entryKey: string): void {
-    this.move(entryKey, this.slotOf(entryKey), RAIL);
-  }
-
-  /** Remove the pin, so Workday's evidence (or the rail, for a scheduled course) decides again. */
-  unpin(entryKey: string): void {
+  /** Back to the sheet as Workday alone fills it. */
+  startOver(): void {
     const sheet = degreeState.activeSheet;
-    if (sheet) this.updatePins(sheet.id, pins => withoutPin(pins, entryKey));
+    if (sheet) this.mark(sheet.id, {}, {});
   }
 
   /**
-   * The record is going away. Pins on its transcript courses and on the sheet
-   * built from it mean nothing without it; pins on scheduled courses and on
-   * published sheets are the student's and stay.
+   * The record is going away. Where its courses were put means nothing without
+   * it; scheduled courses and what was typed are the student's and stay.
    */
   forgetRecord(): void {
-    this.update(c => {
-      const pins: DegreeSheetConfig['pins'] = {};
-      for (const [sheetId, sheetPins] of Object.entries(c.pins)) {
-        if (sheetId.startsWith(`${WORKDAY_SHEET_ID}:`)) continue;
-        const kept = Object.fromEntries(
-          Object.entries(sheetPins).filter(([key]) => !key.startsWith('wd:')),
-        );
-        if (Object.keys(kept).length) pins[sheetId] = kept;
-      }
-      return {
-        ...c,
-        sheetId: c.sheetId === WORKDAY_SHEET_ID ? null : c.sheetId,
-        pins,
-      };
-    });
+    this.update(c => ({
+      ...c,
+      placed: Object.fromEntries(
+        Object.entries(c.placed).map(([id, placements]) => [
+          id,
+          Object.fromEntries(
+            Object.entries(placements).filter(([key]) => key.startsWith('sc:')),
+          ),
+        ]),
+      ),
+    }));
   }
 
-  private updatePins(
-    sheetId: string,
-    fn: (pins: Record<string, string>) => Record<string, string>,
-  ): void {
-    this.update(c => {
-      const before = c.pins[sheetId] ?? {};
-      const after = fn(before);
-      if (after === before) return c;
-      const { [sheetId]: _old, ...others } = c.pins;
-      return {
-        ...c,
-        pins: Object.keys(after).length
-          ? { ...others, [sheetId]: after }
-          : others,
-      };
-    });
+  private mark(sheetId: string, placements: Texts, written: Texts): void {
+    this.update(c =>
+      placements === (c.placed[sheetId] ?? null) &&
+      written === (c.written[sheetId] ?? null)
+        ? c
+        : {
+            ...c,
+            placed: { ...c.placed, [sheetId]: placements },
+            written: { ...c.written, [sheetId]: written },
+          },
+    );
   }
 
   /**
    * Config is $state.raw, so every write reassigns it immutably, then
-   * persists. A change to the pins also becomes an undo step (`recordUndo` is
-   * off for the undo restoring them, and for choosing a sheet).
+   * persists. Work on the sheet also becomes an undo step (`recordUndo` is off
+   * for the undo restoring it, and for choosing a sheet).
    */
   private update(
     fn: (config: DegreeSheetConfig) => DegreeSheetConfig,
@@ -243,19 +203,8 @@ class DegreeSheetService {
     if (result && !result.success) {
       logger.warn('Failed to persist degree config:', result.error);
     }
-    if (recordUndo && next.pins !== prev.pins) this.profile?.recordUndoStep();
+    if (recordUndo) this.profile?.recordUndoStep();
   }
-}
-
-function isValidConfig(value: unknown): value is DegreeSheetConfig {
-  if (typeof value !== 'object' || value === null) return false;
-  const c = value as Partial<DegreeSheetConfig>;
-  return (
-    c.schemaVersion === DEGREE_SHEET_CONFIG_VERSION &&
-    (c.sheetId === null || typeof c.sheetId === 'string') &&
-    typeof c.pins === 'object' &&
-    c.pins !== null
-  );
 }
 
 export const degreeSheetService = new DegreeSheetService();

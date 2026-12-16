@@ -83,27 +83,27 @@ export const DEGREE_SCHEMA_VERSION = 1 as const;
 
 /**
  * What the student has decided on the Degree page, apart from the Workday
- * record so a re-import replaces the transcript without discarding it.
+ * record so a re-import replaces the transcript without discarding it. Plain
+ * objects only: this is persisted.
  */
 export interface DegreeSheetConfig {
-  schemaVersion: 2;
-  /** The sheet the student chose: a tracking sheet id, `'workday'` for the sheet built from their export, or null to pick automatically. */
+  schemaVersion: 3;
+  /** The sheet the student chose, or null to go by their Workday record. */
   sheetId: string | null;
   /**
-   * Sheet id -> entry key -> slot key, or `'rail'`. A pin is where the
-   * student put a course; it outranks anything the fill would decide. Plain
-   * objects only: this is persisted.
+   * Sheet id -> course (a sheet entry's key) -> box key, or `'list'` for a
+   * course the student took off the sheet.
    */
-  pins: Record<string, Record<string, string>>;
+  placed: Record<string, Record<string, string>>;
+  /** Sheet id -> what the student typed, by writtenKey() or a field's key. */
+  written: Record<string, Record<string, string>>;
 }
 
-export const DEGREE_SHEET_CONFIG_VERSION = 2 as const;
+export const DEGREE_SHEET_CONFIG_VERSION = 3 as const;
 
 export const EMPTY_SHEET_CONFIG: DegreeSheetConfig = {
   schemaVersion: DEGREE_SHEET_CONFIG_VERSION,
   sheetId: null,
-  pins: {},
+  placed: {},
+  written: {},
 };
-
-/** The `sheetId` that picks the sheet built from the Workday export. */
-export const WORKDAY_SHEET_ID = 'workday';

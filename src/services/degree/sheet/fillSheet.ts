@@ -1,79 +1,45 @@
 /**
- * Decides which course sits in which slot of a tracking sheet.
+ * Decides which course sits in which box of a tracking sheet.
  *
- * Placement is by evidence only. A pin is the student's word and always wins.
- * A transcript course is placed on what Workday says it counts for (its
- * requirement's category) combined with the sheet's own text. A scheduled
- * course carries no such evidence and waits on the rail until it is pinned.
+ * Where the student put a course always wins. Beyond that only a transcript
+ * course places itself, on what Workday says it counts for (its requirement's
+ * category) together with what the sheet prints. A scheduled course carries no
+ * such evidence and waits on the list.
  *
  * Pure and deterministic: the same inputs give the same output.
  */
+import type { RequirementCategory } from '../../../types/degree';
 import type {
-  SectionKind,
-  SheetSection,
+  BoxKind,
+  SheetBox,
   TrackingSheet,
 } from '../../../types/trackingSheet';
-import type { RequirementCategory } from '../../../types/degree';
 import {
-  effectiveAccepts,
-  projectSlotKind,
   compareSlotFit,
   fitTier,
   hasRule,
-  sheetSlots,
   slotFit,
-  type SheetSlotRef,
   type SlotFit,
 } from './sheetAccepts';
 import type { SheetEntry } from './sheetEntries';
+import { hasWriting } from './writing';
 
-/** Pin value that sends an entry to the rail on purpose. */
-export const RAIL = 'rail';
-
-type RailReason =
-  /** Scheduled courses never place themselves. */
-  | 'schedule'
-  /** Workday does not count it toward a requirement. */
-  | 'not_counted'
-  /** Nothing the sheet offers fits, or every slot that fits is taken. */
-  | 'no_slot'
-  /** The student put it there. */
-  | 'pinned';
-
-interface PlacedEntry {
-  entry: SheetEntry;
-  by: 'pin' | 'auto';
-}
-
-interface RailEntry {
-  entry: SheetEntry;
-  reason: RailReason;
-}
-
-interface SectionProgress {
-  filledCredits: number;
-  totalCredits: number;
-  filledSlots: number;
-  totalSlots: number;
-}
+/** Where a course the student took off the sheet is "placed". */
+export const LIST = 'list';
 
 export interface SheetFill {
-  /** Slot key -> what sits there. A slot absent from it is empty. */
-  placed: Record<string, PlacedEntry>;
-  /** Entries without a slot, in entry order. */
-  rail: RailEntry[];
-  /** Section id -> progress. */
-  progress: Record<string, SectionProgress>;
+  /** Box key -> the course in it. */
+  placed: Record<string, SheetEntry>;
+  /** Courses without a box, in entry order. */
+  list: SheetEntry[];
 }
 
 /**
- * The sheet section kind each of Workday's categories points to. A gen-ed kind
- * takes the course on Workday's word alone; a major section still needs the
- * course to fit a slot's rule.
+ * The sheet requirement each of Workday's categories points to. A gen-ed kind
+ * takes the course on Workday's word alone; a major row still needs the course
+ * to fit what it prints.
  */
-export const KIND_FOR_CATEGORY: Partial<
-  Record<RequirementCategory, SectionKind>
-> = {
+const KIND_FOR_CATEGORY: Partial<Record<RequirementCategory, BoxKind>> = {
   hua: 'hua',
   social_science: 'social_science',
   physical_education: 'wpe',
@@ -83,74 +49,49 @@ export const KIND_FOR_CATEGORY: Partial<
   major_specific: 'major',
 };
 
-/**
- * Where the entry could go on Workday's evidence, best fit first, or null if
- * the evidence is only umbrella totals (or absent).
- */
-function candidateSlots(
+/** The boxes Workday's evidence allows for a course, best fit first. */
+function candidateBoxes(
   entry: SheetEntry,
-  slots: readonly SheetSlotRef[],
-  taken: ReadonlySet<string>,
-): SheetSlotRef[] | null {
-  const kinds = new Set<SectionKind>();
-  for (const category of entry.categories) {
-    const kind = KIND_FOR_CATEGORY[category];
-    if (kind) kinds.add(kind);
-  }
-  if (!kinds.size) return null;
-
-  const ranked: { ref: SheetSlotRef; fit: SlotFit; order: number }[] = [];
-  slots.forEach((ref, order) => {
-    if (taken.has(ref.key)) return;
-    const accepts = effectiveAccepts(ref.section, ref.slot);
-    const ruled = hasRule(accepts);
+  boxes: readonly SheetBox[],
+): string[] {
+  const kinds = new Set(entry.categories.map(c => KIND_FOR_CATEGORY[c]));
+  const ranked: { key: string; fit: SlotFit; order: number }[] = [];
+  if (!kinds.size) return [];
+  boxes.forEach(({ key, kind, accepts, blank }, order) => {
     const tier = fitTier(entry.codes, accepts);
-
-    const project = projectSlotKind(ref.slot);
-    let eligible: boolean;
-    if (project) {
-      // A project slot takes its own project's courses by category alone,
-      // whatever section it is printed in.
-      eligible = kinds.has(project);
-    } else if (ref.section.kind === 'major') {
-      // A major slot with no rule could be anything, so it is filled by hand.
-      eligible = kinds.has('major') && tier !== null;
-    } else {
-      // Workday's category is the evidence for a gen-ed kind, so a slot with
-      // no rule takes it; a slot with one still has to fit.
-      eligible = kinds.has(ref.section.kind) && (!ruled || tier !== null);
-    }
-    if (!eligible) return;
-    ranked.push({
-      ref,
-      fit: slotFit(tier, accepts),
-      order,
-    });
+    // A course printed on the sheet by name is that course wherever Workday
+    // counts it: BME prints MA 1021 under its own math heading.
+    const printed = blank === 'tick' && tier === 'course';
+    if (!printed && !kinds.has(kind)) return;
+    // A major row that prints no rule could be anything, so it is left to the
+    // student; a gen-ed row without one takes Workday's word.
+    if (tier === null && (kind === 'major' || hasRule(accepts))) return;
+    ranked.push({ key, fit: slotFit(tier, accepts), order });
   });
   ranked.sort((a, b) => compareSlotFit(a.fit, b.fit) || a.order - b.order);
-  return ranked.map(r => r.ref);
+  return ranked.map(r => r.key);
 }
 
 /**
- * Maximum matching of entries to slots (Kuhn's augmenting paths). A free slot
+ * Maximum matching of entries to boxes (Kuhn's augmenting paths). A free box
  * is taken in preference order before any placed entry is asked to move, so
- * an entry only leaves its best slot when that is the way to seat another.
+ * an entry only leaves its best box when that is the way to seat another.
  */
 function matchEntries(
-  order: readonly number[],
-  candidates: ReadonlyMap<number, SheetSlotRef[]>,
-): Map<string, number> {
-  const owner = new Map<string, number>();
+  order: readonly SheetEntry[],
+  candidates: ReadonlyMap<SheetEntry, string[]>,
+): Map<string, SheetEntry> {
+  const owner = new Map<string, SheetEntry>();
 
-  const augment = (entry: number, visited: Set<string>): boolean => {
+  const augment = (entry: SheetEntry, visited: Set<string>): boolean => {
     const options = candidates.get(entry) ?? [];
-    for (const { key } of options) {
+    for (const key of options) {
       if (visited.has(key) || owner.has(key)) continue;
       visited.add(key);
       owner.set(key, entry);
       return true;
     }
-    for (const { key } of options) {
+    for (const key of options) {
       if (visited.has(key)) continue;
       visited.add(key);
       const holder = owner.get(key);
@@ -166,103 +107,61 @@ function matchEntries(
   return owner;
 }
 
-function progressFor(
-  sections: readonly SheetSection[],
-  placed: Record<string, PlacedEntry>,
-  slots: readonly SheetSlotRef[],
-): Record<string, SectionProgress> {
-  const out: Record<string, SectionProgress> = {};
-  for (const section of sections) {
-    out[section.id] = {
-      filledCredits: 0,
-      totalCredits: 0,
-      filledSlots: 0,
-      totalSlots: 0,
-    };
+/**
+ * The box a course was given while it was only scheduled. Once the student
+ * takes it, Workday lists it as a new entry, which should stay where it was.
+ */
+function boxFromSchedule(
+  entry: SheetEntry,
+  placements: Record<string, string>,
+): string | undefined {
+  for (const [key, box] of Object.entries(placements)) {
+    const m = /^sc:([^-]+)-([^-]+)-\d+$/.exec(key);
+    if (m && box !== LIST && entry.codes.includes(`${m[1]} ${m[2]}`))
+      return box;
   }
-  for (const { key, section, slot } of slots) {
-    const p = out[section.id];
-    p.totalSlots += 1;
-    p.totalCredits += slot.credits;
-    const hit = placed[key];
-    if (hit) {
-      p.filledSlots += 1;
-      p.filledCredits += hit.entry.credits;
-    }
-  }
-  for (const p of Object.values(out)) {
-    p.totalCredits = Math.round(p.totalCredits * 100) / 100;
-    p.filledCredits = Math.round(p.filledCredits * 100) / 100;
-  }
-  return out;
+  return undefined;
 }
 
 /**
- * @param pins entry key -> slot key, or {@link RAIL}. A pin naming a slot or
- *   entry that does not exist is ignored, and when two pins name one slot the
- *   entry that comes first in `entries` keeps it; the other is handled as if
- *   unpinned.
+ * @param placements entry key -> box key, or {@link LIST}. One naming a box
+ *   the sheet no longer has is ignored, and when two name one box the entry
+ *   that comes first keeps it.
+ * @param written what the student typed; a row with writing in it is taken.
  */
 export function fillSheet(
   sheet: TrackingSheet,
-  entries: SheetEntry[],
-  pins: Record<string, string>,
+  entries: readonly SheetEntry[],
+  placements: Record<string, string>,
+  written: Record<string, string> = {},
 ): SheetFill {
-  const slots = sheetSlots(sheet);
-  const slotKeys = new Set(slots.map(s => s.key));
+  const free = new Set(
+    sheet.boxes.filter(b => !hasWriting(b, written)).map(b => b.key),
+  );
+  const placed: Record<string, SheetEntry> = {};
+  const waiting: SheetEntry[] = [];
 
-  const placed: Record<string, PlacedEntry> = {};
-  const railed = new Map<string, RailReason>();
-  const unplaced: number[] = [];
-
-  entries.forEach((entry, i) => {
-    const pin = Object.hasOwn(pins, entry.key) ? pins[entry.key] : undefined;
-    if (pin === RAIL) {
-      railed.set(entry.key, 'pinned');
-    } else if (pin !== undefined && slotKeys.has(pin) && !placed[pin]) {
-      placed[pin] = { entry, by: 'pin' };
-    } else {
-      unplaced.push(i);
-    }
-  });
-
-  const taken = new Set(Object.keys(placed));
-  const candidates = new Map<number, SheetSlotRef[]>();
-  const matchable: number[] = [];
-  for (const i of unplaced) {
-    const entry = entries[i];
-    if (entry.source === 'schedule') {
-      railed.set(entry.key, 'schedule');
-      continue;
-    }
-    const options = candidateSlots(entry, slots, taken);
-    if (options === null) {
-      railed.set(entry.key, 'not_counted');
-      continue;
-    }
-    candidates.set(i, options);
-    matchable.push(i);
+  for (const entry of entries) {
+    const own = Object.hasOwn(placements, entry.key)
+      ? placements[entry.key]
+      : entry.source === 'schedule'
+        ? undefined
+        : boxFromSchedule(entry, placements);
+    if (own === LIST) continue;
+    if (own !== undefined && free.delete(own)) placed[own] = entry;
+    else if (entry.source !== 'schedule') waiting.push(entry);
   }
 
+  const open = sheet.boxes.filter(b => free.has(b.key));
+  const candidates = new Map(waiting.map(e => [e, candidateBoxes(e, open)]));
   // Most constrained first, so an entry with one way in is not crowded out;
   // transcript order breaks ties.
-  const order = [...matchable].sort(
-    (a, b) => candidates.get(a)!.length - candidates.get(b)!.length || a - b,
+  const order = [...waiting].sort(
+    (a, b) => candidates.get(a)!.length - candidates.get(b)!.length,
   );
-  const owner = matchEntries(order, candidates);
-  const seated = new Set<number>();
-  for (const [key, i] of owner) {
-    placed[key] = { entry: entries[i], by: 'auto' };
-    seated.add(i);
-  }
-  for (const i of matchable) {
-    if (!seated.has(i)) railed.set(entries[i].key, 'no_slot');
-  }
+  for (const [key, entry] of matchEntries(order, candidates))
+    placed[key] = entry;
 
-  const rail: RailEntry[] = [];
-  for (const entry of entries) {
-    const reason = railed.get(entry.key);
-    if (reason) rail.push({ entry, reason });
-  }
-  return { placed, rail, progress: progressFor(sheet.sections, placed, slots) };
+  const seated = new Set(Object.values(placed));
+  return { placed, list: entries.filter(e => !seated.has(e)) };
 }
