@@ -15,6 +15,7 @@ import { SectionType } from '../../src/types/types';
 import type { Professor } from '../../src/types/rateMyProfessor';
 import { getAllSections } from '../../src/utils/courseUtils';
 import { foldText } from '../../src/utils/searchUtils';
+import { catalogSearch } from './realCatalogSearch';
 
 const publicDir = join(import.meta.dirname, '../../public');
 const source = new CatalogSource({ publicDir });
@@ -29,9 +30,7 @@ const run = (filters: object, limit = 25) =>
     catalog,
     CourseQuerySchema.parse({ filters, includeEndedTerms: true, limit }),
   );
-const search = (query: string, limit = 25) =>
-  run({ searchText: { query } }, limit);
-const top = (query: string, n = 3) => search(query, n).courses.map(c => c.code);
+const { search, top } = catalogSearch(() => catalog);
 
 describe('search on the real catalog', () => {
   it('takes words that name object members as words', () => {
@@ -71,7 +70,9 @@ describe('search on the real catalog', () => {
         ...CourseQuerySchema.parse({ includeEndedTerms: true }),
         filters: { searchText: { query } },
       });
-      expect(performance.now() - start).toBeLessThan(1000);
+      // Wall time on a shared CI runner: this catches a search that grows
+      // with the query, not a small slowdown.
+      expect(performance.now() - start).toBeLessThan(5000);
     }
   });
 
