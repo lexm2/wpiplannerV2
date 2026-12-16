@@ -13,6 +13,7 @@ import { findConflicts } from '../../src/api/conflicts';
 import type { ApiError } from '../../src/api/errors';
 import { notice } from '../../src/api/notices';
 import { termDates } from '../../src/api/calendar';
+import { catalogSearch } from './realCatalogSearch';
 
 let today = new Date();
 const source = new CatalogSource({
@@ -59,25 +60,7 @@ async function toolResult(
   return { text: result.content[0].text, data: result.structuredContent };
 }
 
-const search = (query: string, limit = 25) =>
-  runCourseQuery(
-    catalog,
-    CourseQuerySchema.parse({
-      filters: { searchText: { query } },
-      includeEndedTerms: true,
-      limit,
-    }),
-  );
-
-const top = (query: string, n = 3) =>
-  runCourseQuery(
-    catalog,
-    CourseQuerySchema.parse({
-      filters: { searchText: { query } },
-      includeEndedTerms: true,
-      limit: n,
-    }),
-  ).courses.map(c => c.code);
+const { search, top } = catalogSearch(() => catalog);
 
 describe('MCP output size', () => {
   it('keeps the busiest courses well under 10 KB of text', async () => {

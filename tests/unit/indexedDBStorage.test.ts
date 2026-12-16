@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 /**
  * IndexedDBStorageManager against fake-indexeddb: rows round-trip through the
  * real compression path, a bad row is skipped rather than failing the load,

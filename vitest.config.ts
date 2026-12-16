@@ -8,8 +8,9 @@ export default defineConfig({
   // ['browser'] drops them and breaks resolution for deps like zod.
   resolve: { conditions: ['browser', 'import', 'module', 'default'] },
   test: {
-    // flushSync and DOM-dependent rune internals need a DOM.
-    environment: 'jsdom',
+    // jsdom costs more to set up than most files take to run, so it is opt-in
+    // (`// @vitest-environment jsdom`) for files whose code reads the DOM.
+    environment: 'node',
     include: ['tests/unit/**/*.test.ts'],
   },
 });

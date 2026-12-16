@@ -2,8 +2,9 @@ name: CI
 
 # Gates code changes before they can reach master. The deploy pipeline
 # (update-course-data.yml) carries its own lighter gate — typecheck + unit tests
-# only — because it runs on a schedule and must not download a browser or be
-# blocked by an e2e flake. The e2e suite lives here instead: the quick set on
+# without the real-catalog files — because it runs on a schedule and must not
+# download a browser or be blocked by an e2e flake or a course dropped from the
+# refreshed catalog. The e2e suite lives here instead: the quick set on
 # ordinary pushes, the full suite on pull requests into master.
 on:
   pull_request:

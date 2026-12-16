@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 /**
  * The shared outside-click action every dropdown closes through. The case that
  * motivated it: a menu inside a modal never closed, because the dialog stops
