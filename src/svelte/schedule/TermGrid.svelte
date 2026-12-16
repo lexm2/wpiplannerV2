@@ -191,12 +191,11 @@
 </div>
 
 <style>
-  /* Look like the plain label it replaced: drop the UA button chrome, keeping
-     the global .time-label/.term-letter-label rules (border-right included). */
+  /* Leave the right and bottom grid dividers to the shared header styles. */
   button.term-letter-label {
     margin: 0;
-    border: 0;
-    border-right: 2px solid var(--color-rule);
+    border-top: 0;
+    border-left: 0;
     line-height: inherit;
     cursor: pointer;
     /* The card clips overflow, so ring inside the cell. */

@@ -521,18 +521,26 @@
   font-size: clamp(0.75rem, 2.5cqi, 0.95rem);
   color: var(--color-text);
   font-weight: var(--font-weight-medium);
+}
+
+.day-header,
+.term-letter-label {
   border-bottom: 2px solid var(--color-rule);
   min-height: 2rem;
 }
 
 .term-letter-label {
-  background: var(--color-primary-background);
+  /* Tint an opaque surface so the grid rule cannot show through the cell. */
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 10%,
+    var(--color-surface)
+  );
   gap: var(--space-1);
   font-size: var(--font-size-card);
   font-weight: var(--font-weight-bold);
   color: var(--color-primary);
   letter-spacing: 0.05em;
-  min-height: 2rem;
 }
 
 .schedule-cell {
