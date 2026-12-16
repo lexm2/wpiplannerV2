@@ -11,7 +11,7 @@
   grid-template-rows: auto repeat(var(--grid-hours, 12), minmax(0, 1fr));
   gap: 0;
   container-type: inline-size;
-  font-size: 0.7rem;
+  font-size: var(--font-size-caption);
   /* 480px where there is room, shrinking with the viewport so the whole picker
      fits without the modal body scrolling: a scrolled body slides the top rows
      under the header mid-drag, and on touch the grid blocks the scroll. The
@@ -19,7 +19,7 @@
   flex: 0 1 480px;
   min-height: 200px;
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   overflow: hidden;
   background: var(--color-surface);
 }
@@ -116,7 +116,7 @@
 .focusRing {
   position: absolute;
   pointer-events: none;
-  border-radius: 2px;
+  border-radius: var(--radius-small);
 }
 
 .paintedOnly {
@@ -150,7 +150,7 @@
 .toolbar {
   display: flex;
   justify-content: center;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
 }
 
 /* The shared segmented buttons stretch to fill their row; here they size to
@@ -162,12 +162,12 @@
 }
 
 .summary {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  font-size: 0.85rem;
+  gap: var(--space-4);
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
   min-height: 1.5rem;
 }
@@ -188,8 +188,8 @@
 }
 
 .hint {
-  margin: 0.5rem 0 0;
-  font-size: 0.8rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
 
@@ -198,12 +198,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 
 .panelSummary {
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
 }
 

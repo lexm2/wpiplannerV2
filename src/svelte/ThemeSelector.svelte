@@ -67,7 +67,7 @@
 
 <button
   type="button"
-  class={[styles['theme-dropdown'], { [styles['open']]: open }]}
+  class={['btn header-control', { [styles['open']]: open }]}
   id="theme-dropdown"
   bind:this={trigger}
   aria-label="Theme: {currentName}"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
   import { uiState } from '../services/ui/uiState.svelte';
   import { showConfirm } from './modals/modalState.svelte';
   import { triggerFileDownload } from '../utils/download';
@@ -134,38 +135,37 @@
     </div>
     <div class="error-banner-actions">
       {#if error.onRetry}
-        <button
-          class="btn btn-primary"
+        <Button
+          variant="primary"
           id="error-retry-btn"
           disabled={retrying}
           onclick={retry}
         >
           {retrying ? 'Retrying…' : 'Retry'}
-        </button>
+        </Button>
       {/if}
       {#if error.onExportData}
-        <button
-          class="btn btn-secondary"
+        <Button
+          variant="secondary"
           id="error-export-data-btn"
           disabled={exporting}
           onclick={exportData}
         >
           {exporting ? 'Exporting…' : 'Export Data'}
-        </button>
+        </Button>
       {/if}
       {#if error.onClearData}
-        <button
-          class="btn btn-secondary"
+        <Button
+          variant="secondary"
           id="error-clear-data-btn"
           disabled={clearing}
           onclick={clearDataAndReload}
         >
           {clearing ? 'Clearing…' : 'Clear Data & Reload'}
-        </button>
+        </Button>
       {/if}
-      <button
-        class="btn btn-secondary"
-        onclick={() => (uiState.appError = null)}>Dismiss</button
+      <Button variant="secondary" onclick={() => (uiState.appError = null)}
+        >Dismiss</Button
       >
     </div>
   </div>
@@ -187,12 +187,12 @@
     z-index: 2000;
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: var(--space-4);
     max-width: 40rem;
-    padding: 0.75rem 1rem;
+    padding: var(--space-3) var(--space-4);
     background: var(--color-surface-elevated);
     border: 1px solid var(--color-error);
-    border-radius: var(--effect-border-radius-large, 8px);
+    border-radius: var(--radius-card);
     box-shadow: var(--effect-shadow, 0 4px 16px rgba(0, 0, 0, 0.3));
   }
 
@@ -200,7 +200,7 @@
      error red does not reach 4.5:1 on the elevated surface. */
   .error-banner-text {
     color: var(--color-text);
-    font-size: 0.9rem;
+    font-size: var(--font-size-detail);
   }
 
   .error-banner-text p {
@@ -213,7 +213,7 @@
   }
 
   .error-banner-text p + p {
-    margin-top: 0.25rem;
+    margin-top: var(--space-1);
     color: var(--color-text-secondary);
   }
 
@@ -227,7 +227,7 @@
   .error-banner-actions {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-2);
     flex-shrink: 0;
   }
 
@@ -237,7 +237,7 @@
     .error-banner {
       flex-direction: column;
       align-items: stretch;
-      gap: 0.75rem;
+      gap: var(--space-3);
     }
 
     .error-banner-actions {

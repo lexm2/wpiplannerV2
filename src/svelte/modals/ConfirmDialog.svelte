@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   /**
    * Themed replacement for native confirm() and prompt().
    *
@@ -66,20 +67,18 @@
       </div>
       <div class="modal-footer">
         {#if !payload.notice}
-          <button class="modal-btn btn-secondary" onclick={close}>
+          <Button variant="secondary" onclick={close}>
             {payload.cancelLabel ?? 'Cancel'}
-          </button>
+          </Button>
         {/if}
-        <button
+        <Button
           id="confirm-primary-btn"
-          class="modal-btn {payload.variant === 'danger'
-            ? 'btn-danger'
-            : 'btn-primary'}"
+          variant={payload.variant === 'danger' ? 'danger' : 'primary'}
           disabled={payload.input && !inputValue.trim()}
           onclick={() => submit(close)}
         >
           {payload.confirmLabel ?? 'Confirm'}
-        </button>
+        </Button>
       </div>
     {/snippet}
   </Modal>

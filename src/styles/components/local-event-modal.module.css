@@ -22,7 +22,7 @@
 
 .event-type-selector {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-3);
   width: 100%;
 }
 
@@ -31,11 +31,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   background: var(--color-background);
   border: 2px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
   transition: var(--effect-transition);
   font-weight: var(--font-weight-medium);
@@ -76,14 +76,14 @@
 
 .day-selector {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 :global(.field--error) .day-selector {
-  padding: 0.25rem;
+  padding: var(--space-1);
   border: 1px solid var(--color-danger, #ef4444);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
 }
 
 .day-pill {
@@ -97,7 +97,7 @@
   background: var(--color-background);
   color: var(--color-text);
   font-weight: var(--font-weight-bold);
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
   cursor: pointer;
   transition: var(--effect-transition);
   user-select: none;
@@ -117,24 +117,24 @@
 .event-term-checkboxes {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 :global(.field--error) .event-term-checkboxes {
-  padding: 0.25rem;
+  padding: var(--space-1);
   border: 1px solid var(--color-danger, #ef4444);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
 }
 
 .event-term-label {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-2);
   cursor: pointer;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   background: var(--color-background);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   transition: var(--effect-transition);
 }
 
@@ -144,7 +144,7 @@
 }
 
 .event-term-text {
-  font-size: 1rem;
+  font-size: var(--font-size-card);
   font-weight: normal;
   color: var(--color-text);
   user-select: none;
@@ -153,7 +153,7 @@
 .time-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -172,15 +172,15 @@
 
 .time-separator {
   color: var(--color-text-secondary);
-  font-size: 0.95rem;
-  padding-top: 0.25rem;
+  font-size: var(--font-size-body);
+  padding-top: var(--space-1);
   user-select: none;
 }
 
 .type-hint {
-  margin: 0.5rem 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--color-text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   line-height: 1.4;
 }
 

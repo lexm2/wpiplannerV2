@@ -28,7 +28,7 @@
 
 <button
   type="button"
-  class="filter-btn drawer-toggle drawer-toggle-{drawer}"
+  class="btn icon-action drawer-toggle drawer-toggle-{drawer}"
   aria-label={label}
   aria-expanded={isDrawerOpen(drawer)}
   title={count ? `${label} (${count})` : label}

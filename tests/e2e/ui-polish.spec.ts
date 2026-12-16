@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { contrast } from './contrast';
 
 /**
  * Small interaction and styling fixes across the schedule page: the wizard
@@ -24,6 +25,27 @@ async function load(page: Page): Promise<void> {
     { timeout: 30000 },
   );
 }
+
+test('bookmark filter remains visible under the pointer after toggling', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await load(page);
+  const button = page.locator('#bookmark-filter-btn');
+  await button.hover();
+  for (const [step, pressed] of [false, true, false].entries()) {
+    if (step > 0) await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', String(pressed));
+    const [ink, background] = await button.evaluate((el, active) => {
+      const icon = getComputedStyle(el.querySelector('svg')!);
+      return [
+        active ? icon.fill : icon.stroke,
+        getComputedStyle(el).backgroundColor,
+      ];
+    }, pressed);
+    expect(contrast(ink, background)).toBeGreaterThanOrEqual(3);
+  }
+});
 
 /**
  * Select a CS course whose first lecture meets on several days including
@@ -119,6 +141,32 @@ test('escape over the wizard closes only section info', async ({ page }) => {
   await expect(wizard(page)).toHaveCount(1);
 });
 
+test('the wizard and section info show the same compact seat meter', async ({
+  page,
+}) => {
+  const id = await setupSchedule(page);
+  const crn = await page.evaluate(courseId => {
+    const course = (window as any).services.courseDataService
+      .getAllDepartments()
+      .flatMap((d: any) => d.courses)
+      .find((c: any) => c.id === courseId);
+    const section = course.lectures[0].section;
+    Object.assign(section, { seats: 25, seatsAvailable: 9 });
+    return section.crn;
+  }, id);
+  await openWizard(page);
+  const card = wizard(page).locator(`[data-crn="${crn}"]`);
+  const modal = page.locator('.section-info-modal');
+  for (const view of [card, modal]) {
+    if (view === modal) await page.locator('.section-block').first().click();
+    const meter = view.getByRole('meter', { name: 'Seats taken' });
+    await expect(meter).toHaveJSProperty('value', 16);
+    await expect(meter).toHaveJSProperty('max', 25);
+    await expect(view).toContainText('9 seats open');
+    await expect(view).toContainText('16 / 25 enrolled');
+  }
+});
+
 test('section info lists meeting days in week order', async ({ page }) => {
   const id = await setupSchedule(page);
   const expected = await page.evaluate(courseId => {
@@ -128,13 +176,13 @@ test('section info lists meeting days in week order', async ({ page }) => {
       .flatMap((d: any) => d.courses)
       .find((c: any) => c.id === courseId);
     const days: Set<string> = course.lectures[0].section.periods[0].days;
-    return ['M', 'T', 'W', 'R', 'F'].filter(d => days.has(d)).join(', ');
+    return ['M', 'T', 'W', 'R', 'F'].filter(d => days.has(d));
   }, id);
 
   await page.locator(`.section-block[data-course-id="${id}"]`).first().click();
-  await expect(page.locator('.section-period-schedule').first()).toHaveText(
-    new RegExp(`^${expected}\\s`),
-  );
+  const week = page.locator('.section-period').first().getByRole('img');
+  await expect(week.locator('[data-meets="true"]')).toHaveText(expected);
+  await expect(week).toHaveAccessibleName(/^Monday, .*Friday$/);
 });
 
 test('the wizard footer is opaque over the section cards', async ({ page }) => {
@@ -222,7 +270,7 @@ test.describe('filtering in the section picker', () => {
     await page.keyboard.press('Escape');
     await expect(wizard(page)).toHaveCount(0);
     await expect(page.locator(FILTER_BTN)).toHaveCount(0);
-    await expect(page.locator('.schedule-sidebar .filter-btn')).toHaveCount(0);
+    await expect(page.locator(FILTER_BTN)).toHaveCount(0);
   });
 
   test('narrows the list live and says by how much', async ({ page }) => {
@@ -255,7 +303,7 @@ test.describe('filtering in the section picker', () => {
     await page.click('#modal-primary-btn');
     await expect(panel).toHaveCount(0);
     await expect(wizard(page)).toHaveCount(1);
-    await expect(page.locator(FILTER_BTN)).toHaveClass(/active/);
+    await expect(page.locator(FILTER_BTN)).toHaveClass(/btn-primary/);
   });
 
   test('offers only filters that can change the list', async ({ page }) => {

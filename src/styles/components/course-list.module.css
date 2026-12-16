@@ -1,136 +1,101 @@
+.results-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.results-heading h2 {
+  font-weight: var(--font-weight-heavy);
+  font-size: var(--font-size-section);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.results-heading span {
+  font-size: var(--font-size-detail);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 .course-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-2);
 }
 
 .course-item {
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius-large);
-  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    background 0.2s ease;
+    border-color var(--motion-standard) ease,
+    background var(--motion-standard) ease;
 }
 
 .course-item:hover {
   border-color: var(--color-primary);
-  box-shadow: var(--effect-shadow-hover);
   cursor: pointer;
 }
 
 .course-item.active {
   border-color: var(--color-primary);
-  box-shadow: var(--effect-shadow-hover);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
 }
 
 .course-header {
-  display: flex;
+  display: grid;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'code terms bookmark select' 'name terms bookmark select';
+  gap: 0.15rem var(--space-2);
 }
 
-.course-header-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex: 1;
-  min-width: 0;
+.course-select-btn,
+.course-bookmark-btn {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) ease,
+    border-color var(--motion-feedback) ease,
+    color var(--motion-feedback) ease;
 }
 
 .course-select-btn {
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-size: 1.1rem;
-  font-weight: bold;
-  cursor: pointer;
-  transition:
-    background 100ms ease,
-    border-color 100ms ease,
-    color 100ms ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.course-select-btn:hover,
-.course-select-btn:focus-visible {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  background: var(--color-primary-background);
-  outline: none;
-}
-
-.course-select-btn.selected {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-mark);
-}
-
-.course-select-btn.selected :global(.check-icon) {
-  stroke: var(--color-mark);
-}
-
-.course-select-btn:not(.selected) :global(.plus-icon) {
-  stroke: var(--color-text-secondary);
-}
-
-.course-select-btn:not(.selected):hover :global(.plus-icon),
-.course-select-btn:not(.selected):focus-visible :global(.plus-icon) {
-  stroke: var(--color-primary);
+  grid-area: select;
+  --action-color: var(--color-primary);
+  --action-background: var(--color-primary-background);
 }
 
 .course-bookmark-btn {
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition:
-    background 100ms ease,
-    border-color 100ms ease,
-    color 100ms ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  grid-area: bookmark;
+  --action-color: var(--color-warning);
+  --action-background: var(--color-warning-background);
 }
 
+.course-select-btn:hover,
+.course-select-btn:focus-visible,
 .course-bookmark-btn:hover,
 .course-bookmark-btn:focus-visible {
-  border-color: var(--color-warning);
-  color: var(--color-warning);
-  background: var(--color-warning-background);
-  outline: none;
+  color: var(--action-color);
+  border-color: var(--action-color);
+  background: var(--action-background);
 }
 
+.course-select-btn.selected,
 .course-bookmark-btn.bookmarked {
-  border-color: var(--color-warning);
-  background: var(--color-warning);
   color: var(--color-mark);
-}
-
-.course-bookmark-btn:not(.bookmarked) :global(.bookmark-icon) {
-  stroke: var(--color-text-secondary);
-}
-
-.course-bookmark-btn:not(.bookmarked):hover :global(.bookmark-icon),
-.course-bookmark-btn:not(.bookmarked):focus-visible :global(.bookmark-icon) {
-  stroke: var(--color-warning);
-}
-
-.course-bookmark-btn.bookmarked :global(.bookmark-icon) {
-  fill: var(--color-mark);
+  border-color: var(--action-color);
+  background: var(--action-color);
 }
 
 .course-item.selected {
@@ -138,18 +103,16 @@
   background: var(--color-primary-background);
 }
 
-/* One pill for the course code in both the list and the grid view. Being a
-   padded box with a background it is its own visual unit, so flex centring puts
-   it on the row's centre line and it needs no optical nudge - unlike the bare
-   text it replaced, whose all-caps glyphs rode high in their line box. */
 .course-code {
-  font-weight: var(--font-weight-medium);
-  font-size: 0.875rem;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-card);
   color: var(--color-primary);
   font-family: var(--font-family-mono);
-  background: var(--color-primary-background);
-  padding: 0.25rem 0.5rem;
-  border-radius: calc(var(--effect-border-radius) / 2);
+  background: none;
+  padding: 0;
+  border-radius: var(--radius-small);
+  max-width: 100%;
+  overflow-wrap: anywhere;
   width: fit-content;
   flex-shrink: 0;
   /* A button, so Enter and Space open the course; undo the UA button chrome. */
@@ -157,240 +120,97 @@
   cursor: pointer;
   line-height: inherit;
   text-align: left;
+  grid-area: code;
+  letter-spacing: 0;
 }
 
 .course-name {
-  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
   color: var(--color-text);
   line-height: 1.3;
-  flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  overflow: visible;
-}
-
-.course-name-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  /* Flex centres the LINE box, and this font's ascent exceeds its descent, so
-     the half-leading above the caps is larger than the gap below the baseline.
-     That hangs the text's visual mass - the x-height band the eye actually
-     reads as its centre - a pixel below the row's centre line. Lift it back so
-     the x-height band is centred rather than the line box. */
-  position: relative;
-  top: -1px;
+  overflow-wrap: anywhere;
+  grid-area: name;
 }
 
 .course-sections {
+  grid-area: terms;
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  align-items: flex-start;
-  flex-shrink: 0;
-  overflow: visible;
-}
-
-.course-sections.expanded {
-  flex-basis: 100%;
-  width: 100%;
-}
-
-.section-badge {
-  background: var(--color-secondary);
-  color: var(--color-text);
-  padding: 0.25rem 0.5rem;
-  border-radius: calc(var(--effect-border-radius) / 2);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
-  border: 1px solid var(--color-border);
-  white-space: nowrap;
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.section-badge.section-badge-overflow {
-  background: var(--color-surface);
-  border-style: dashed;
-  color: var(--color-text-secondary);
-  cursor: default;
-  font-style: italic;
-}
-
-.section-badge.full {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border-color: var(--color-primary);
-}
-
-.term-badges-container {
-  display: flex;
-  gap: 0.25rem;
   align-items: center;
-  flex-shrink: 0;
+  gap: var(--space-1);
 }
 
-.term-badge {
-  background: var(--color-secondary);
-  color: var(--color-text);
-  padding: 0.25rem 0.5rem;
-  border-radius: calc(var(--effect-border-radius) / 2);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.2s ease;
-  border: 1px solid var(--color-border);
-  white-space: nowrap;
-  font-family: var(--font-family-mono);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  width: 28px;
-  height: 28px;
-  box-sizing: border-box;
-}
-
-.term-badge.unavailable {
-  background: transparent;
-  border-color: var(--color-border);
-  color: var(--color-text-secondary);
-  opacity: 0.4;
-  cursor: default;
-  pointer-events: none;
-}
-
-.term-badge :global(.term-icon) {
-  display: none;
-}
-
-.term-badge.active :global(.term-icon) {
-  display: block;
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  pointer-events: none;
-  transition: transform 0.3s ease;
-}
-
-.term-badge .term-letter {
-  line-height: 1;
-  pointer-events: none;
-  /* The letter is all-caps, so it has no descender and its ink rides high in
-     the line box - but `line-height: 1` already crops most of that space away,
-     leaving the ink only 0.5px above the badge's centre. The 2px this used to
-     nudge overshot by 1.5px and pushed the letter visibly low. */
-  position: relative;
-  top: 0.5px;
-}
-
-.term-badge:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.term-badge.full {
-  position: relative;
-  opacity: 0.6;
-}
-
-.term-badge.full::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--color-text);
-  transform: rotate(45deg);
-  border-radius: 1px;
+@container (max-width: 500px) {
+  .course-header {
+    grid-template-areas: 'code code bookmark select' 'name name bookmark select' 'terms terms terms terms';
+  }
+  .course-sections {
+    flex-wrap: wrap;
+    max-width: 100%;
+    min-width: 0;
+  }
 }
 
 .term-sections-container {
   display: flex;
-  gap: 0.5rem;
   align-items: center;
   flex-wrap: wrap;
-  padding-top: 0.5rem;
-  /* Fill the expanded (full-width) row. Without this the container shrinks to its
-     content width inside the align-items:flex-start column, so flex-wrap never
-     triggers and a course with many sections renders one giant overflowing row. */
-  width: 100%;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-rule);
 }
 
-/* Section badges start hidden - declared in CSS (not JS) so the very first
-   painted frame after the {#if} swap is already invisible and they can never
-   flash their finished state. termFlip fades them in one-by-one, cascading
-   diagonally across wrapped rows. */
-.term-sections-container .section-badge {
-  opacity: 0;
+.section-badge {
+  max-width: min(100%, 17rem);
+  cursor: pointer;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .term-sections-container .section-badge {
-    opacity: 1;
-  }
+.section-number {
+  background: none;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: var(--font-weight-heavy) var(--font-size-caption)
+    var(--font-family-mono);
+  cursor: pointer;
 }
 
-.term-badge.active {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border-color: var(--color-primary);
-  margin-right: 0.5rem;
-  width: auto;
-  padding: 0.25rem 0.5rem;
+.section-instructors {
+  color: var(--color-text);
+  font-weight: var(--font-weight-regular);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.term-badge.active :global(.term-icon) {
-  transform: rotate(45deg);
+:global(.theme-high-contrast) .section-instructors {
+  color: inherit;
 }
 
-.capacity-badge {
-  display: inline-flex;
-  align-items: center;
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  padding: 0.15rem 0.4rem;
-  border-radius: calc(var(--effect-border-radius) / 2);
-  font-size: 0.7rem;
-  font-weight: var(--font-weight-medium);
-  border: 1px solid var(--color-primary);
-  white-space: nowrap;
-  flex-shrink: 0;
+.section-badge:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .course-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-  gap: 1.5rem;
-  padding: 0.5rem 0;
+  gap: var(--space-6);
+  padding: var(--space-2) 0;
 }
 
 .course-card {
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius-large);
-  padding: 1rem;
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
   background: var(--color-surface);
   transition: var(--effect-transition);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   height: 120px;
   overflow: hidden;
 }
@@ -398,7 +218,6 @@
 .course-card:hover {
   border-color: var(--color-primary);
   box-shadow: var(--effect-shadow-hover);
-  transform: translateY(-2px);
 }
 
 .course-card.active {
@@ -417,13 +236,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .course-card-info {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
   flex: 1;
   min-width: 0;
 }
@@ -431,19 +250,19 @@
 .course-card-buttons {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
   flex-shrink: 0;
 }
 
 .course-code-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .course-title-main {
-  font-weight: var(--font-weight-bold);
-  font-size: 1.1rem;
+  font-weight: var(--font-weight-regular);
+  font-size: var(--font-size-body);
   color: var(--color-text);
   line-height: 1.3;
   flex: 1;
@@ -456,11 +275,11 @@
 
 :global(html.is-mobile) .course-grid {
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 :global(html.is-mobile) .course-card {
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 @media (min-width: 1200px) {
@@ -471,139 +290,42 @@
 }
 
 .list-footer {
-  padding: 1.5rem 0 0.5rem;
+  padding: var(--space-6) 0 var(--space-2);
   text-align: center;
-  font-size: 0.875rem;
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
 }
 
-/* Moved here from responsive.css, theme-overrides.css and modal.css: these
-   classes are hashed by this module now, so a rule in a global stylesheet can
-   no longer reach them. The outer half stays global: .as-card-terms is
-   modal.css's. */
-/* Keyed to the list column rather than the window, so widening the panel
-   brings the term badges back. The nearest container is .main-content (the
-   name is left off: a module would hash it). Under ~600px
-   the badges leave course names too little room. */
-@container (max-width: 600px) {
-  .course-sections {
-    display: none;
-  }
-}
-
-/* The stacked layout - grid cards, and list rows at phone widths - demotes the
-   bookmark under + to a borderless icon; bookmarked, the icon itself fills. */
-.course-card .course-bookmark-btn:not(.bookmarked) {
-  border-color: transparent;
-  background: transparent;
-}
-
-.course-card .course-bookmark-btn.bookmarked {
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-warning);
-}
-
-.course-card .course-bookmark-btn.bookmarked :global(.bookmark-icon) {
-  fill: var(--color-warning);
-}
-
-/* Phone widths: one row left the name ~100px, so most titles were cut off.
-   Rows take the grid card's layout instead: code above the full, wrapping
-   name, with + over the bookmark at the right where the thumb is. Each text
-   line sits on the centre line of the button beside it, and the row is only
-   as tall as the two buttons (or a longer name). */
 @media (max-width: 560px) {
-  .course-list {
-    gap: 0.5rem;
-  }
-
-  .course-item {
-    padding: 0.375rem 0.375rem 0.375rem 0.75rem;
-  }
-
-  .course-header-controls {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'code select'
-      'name bookmark';
-    column-gap: 0.5rem;
-    row-gap: 0;
-    align-items: center;
-  }
-
   .course-select-btn,
   .course-bookmark-btn {
     width: 36px;
     height: 36px;
   }
-
-  .course-select-btn {
-    grid-area: select;
-  }
-
-  .course-bookmark-btn {
-    grid-area: bookmark;
-  }
-
-  .course-bookmark-btn:not(.bookmarked) {
-    border-color: transparent;
-    background: transparent;
-  }
-
-  .course-bookmark-btn.bookmarked {
-    border-color: transparent;
-    background: transparent;
-    color: var(--color-warning);
-  }
-
-  .course-bookmark-btn.bookmarked :global(.bookmark-icon) {
-    fill: var(--color-warning);
-  }
-
-  .course-code {
-    grid-area: code;
-    justify-self: start;
-    font-size: 0.8rem;
-    padding: 0.125rem 0.375rem;
-  }
-
-  .course-name {
-    grid-area: name;
-  }
-
-  .course-name-text {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    top: 0;
-  }
-}
-
-:global(.as-card-terms) .term-badge.selected {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border-color: var(--color-primary);
 }
 
 .degree-project-note {
   display: flex;
   align-items: flex-start;
-  gap: 0.625rem;
-  margin: 0 0 1rem;
-  padding: 0.625rem 0.875rem;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   color: var(--color-text);
-  font-size: 0.875rem;
+  font-size: var(--font-size-detail);
   line-height: 1.4;
 }
 
 .degree-project-note-icon {
   flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--icon-medium);
+  height: var(--icon-medium);
   color: var(--color-primary);
+}
+
+:global(.theme-wpi-classic) .course-item.active,
+:global(.theme-high-contrast) .course-item.active {
+  box-shadow: inset 3px 0 var(--color-primary);
 }

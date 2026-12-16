@@ -5,18 +5,14 @@ import {
 import type { FilterableSection } from '../../../types/filterableUnit';
 import { SectionBasedFilter } from '../SectionFilterPipeline';
 import { keepMatchingGroups } from '../lectureGroupScope';
-import { SectionType, type Section } from '../../../types/types';
+import { SectionType } from '../../../types/types';
+import { instructorsOf } from '../../../utils/sectionDisplay';
 import type { FilterDeps } from './index';
 import { RateMyProfessorService } from '../../../services/external/RateMyProfessorService';
 
 type RatingNumbers = NonNullable<
   ReturnType<RateMyProfessorService['getRatings']>
 >;
-
-/** Every instructor of the section's periods, each once. */
-export function instructorsOf(section: Section): string[] {
-  return [...new Set(section.periods.flatMap(period => period.instructors))];
-}
 
 /**
  * The ratings fall within every bound set. A bound at its default is no

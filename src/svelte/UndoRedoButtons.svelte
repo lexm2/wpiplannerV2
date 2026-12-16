@@ -1,6 +1,6 @@
 <script lang="ts">
   import { appState } from '../core/state/appState.svelte';
-  import { getInlineSVG } from '../utils/iconPaths';
+  import IconButton from './ui/IconButton.svelte';
   import { historyFrozen } from './historyLock';
 
   let {
@@ -18,17 +18,19 @@
   const frozen = $derived(historyFrozen());
 </script>
 
-<button
+<IconButton
   id="undo-btn"
-  class="btn btn-icon"
-  title="Undo (Ctrl+Z)"
+  class="header-control"
+  label="Undo (Ctrl+Z)"
   disabled={!canUndo || frozen}
-  onclick={onUndo}>{@html getInlineSVG('ARROW_BACK_UP')}</button
->
-<button
+  onclick={onUndo}
+  icon="ARROW_BACK_UP"
+/>
+<IconButton
   id="redo-btn"
-  class="btn btn-icon"
-  title="Redo (Ctrl+Y)"
+  class="header-control"
+  label="Redo (Ctrl+Y)"
   disabled={!canRedo || frozen}
-  onclick={onRedo}>{@html getInlineSVG('ARROW_FORWARD_UP')}</button
->
+  onclick={onRedo}
+  icon="ARROW_FORWARD_UP"
+/>

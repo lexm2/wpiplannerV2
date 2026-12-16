@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   import { appState } from '../../core/state/appState.svelte';
   import {
     FILTER_WINDOW_TITLES,
@@ -205,13 +206,9 @@
     <span>{previewText}</span>
   </div>
   <div class="filter-actions">
-    <button class="modal-btn btn-secondary" onclick={onClearAll}
-      >Clear All</button
-    >
-    <button
-      id="modal-primary-btn"
-      class="modal-btn btn-primary"
-      onclick={onPrimary}>{primaryLabel}</button
+    <Button variant="secondary" onclick={onClearAll}>Clear All</Button>
+    <Button id="modal-primary-btn" variant="primary" onclick={onPrimary}
+      >{primaryLabel}</Button
     >
   </div>
 </div>

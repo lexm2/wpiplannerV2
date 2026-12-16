@@ -1,3 +1,4 @@
+import { contrast } from './contrast';
 import { test, expect, type Page } from './fixtures';
 
 /**
@@ -609,19 +610,6 @@ test('space then shift and arrow keys keeps painting', async ({ page }) => {
   await page.keyboard.press('Shift+ArrowRight');
   await expect(summary(page)).toHaveText('Any time');
 });
-
-/** WCAG contrast ratio between two computed `rgb(...)` colours. */
-function contrast(a: string, b: string): number {
-  const lum = (c: string) => {
-    const [r, g, bl] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(v => {
-      const s = Number(v) / 255;
-      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-  };
-  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
 
 test('the active mode is clear in high contrast', async ({ page }) => {
   await useTheme(page, 'high-contrast');

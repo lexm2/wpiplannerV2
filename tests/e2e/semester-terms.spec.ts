@@ -47,8 +47,8 @@ async function fallOnlyCourse(page: Page) {
 test('a fall-only course shows an F badge that opens its sections', async ({
   page,
 }) => {
-  // The list hides term badges at 1440px and below.
-  await page.setViewportSize({ width: 1600, height: 900 });
+  // Exercise the stacked layout, where term badges sit below the title.
+  await page.setViewportSize({ width: 390, height: 844 });
   await load(page);
   const { id, code } = await fallOnlyCourse(page);
   await page.fill('#search-input', code);
@@ -96,4 +96,77 @@ test('switching to a schedule with a semester section logs no term error', async
   }, id);
 
   expect(errors.filter(e => e.includes('computedTerm'))).toEqual([]);
+});
+
+test('the catalog chart follows filters and survives opening course details', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await load(page);
+  const { code, id } = await fallOnlyCourse(page);
+  await page.fill('#search-input', code);
+  const row = page.locator(`[data-course-item][data-course-id="${id}"]`);
+  await expect(row).toBeVisible();
+  const overview = page.locator('#course-description');
+  const fall = overview.getByText(/^Fall semester/);
+  // One course can have several fall sections. Count the matching rows once.
+  const results = page.locator('[data-course-item]');
+  await expect(results).toHaveCount(1);
+  await expect(fall).toHaveText(/Fall semester\s*1$/);
+  await row.locator('[data-open-btn]').click();
+  await expect(
+    overview.getByRole('heading', { name: 'Courses by term' }),
+  ).toHaveCount(0);
+  await overview.getByRole('button', { name: /Catalog overview/ }).click();
+  await expect(fall).toHaveText(/Fall semester\s*1$/);
+});
+
+test('expanded sections stay readable after a course leaves and re-enters the list', async ({
+  page,
+}) => {
+  await load(page);
+  const { id, code } = await fallOnlyCourse(page);
+  await page.fill('#search-input', code);
+  const course = page.locator(`[data-course-item][data-course-id="${id}"]`);
+  await course.locator('button[data-term="F"]').click();
+  const section = course.locator('[data-section-badge]').first();
+  await expect(section).toHaveCSS('opacity', '1');
+  await page.fill('#search-input', 'zzzzzzzzzzzz');
+  await expect(course).toHaveCount(0);
+  await page.fill('#search-input', code);
+  await expect(section).toHaveCSS('opacity', '1');
+});
+
+test('term buttons stay in place and keep focus when switching sections', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await load(page);
+  const row = page
+    .locator('[data-course-item]')
+    .filter({ has: page.locator('button[data-term-badge]').nth(1) })
+    .first();
+  await row.scrollIntoViewIfNeeded();
+  const terms = row.locator('button[data-term-badge]');
+  const first = terms.first();
+  const second = terms.nth(1);
+  const before = await first.boundingBox();
+  await first.press('Enter');
+  await expect(first).toHaveAttribute('aria-expanded', 'true');
+  await expect(first).toBeFocused();
+  await expect(row.locator('[data-section-badge]').first()).toHaveCSS(
+    'opacity',
+    '1',
+  );
+  expect(await first.boundingBox()).toEqual(before);
+  await second.press('Space');
+  await expect(second).toBeFocused();
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await expect(row.locator('[data-term-sections]')).toHaveAttribute(
+    'data-term',
+    (await second.getAttribute('data-term'))!,
+  );
+  await second.press('Space');
+  await expect(row.locator('[data-term-sections]')).toHaveCount(0);
+  await expect(second).toBeFocused();
 });

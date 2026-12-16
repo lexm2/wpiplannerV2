@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 1rem;
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -14,12 +14,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
-  padding: 1.5rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
   text-align: center;
   background: var(--color-background);
   border: 2px dashed var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   color: var(--color-text);
 }
 
@@ -35,9 +35,9 @@
 
 .error {
   margin: 0;
-  padding: 0.6rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-error, #dc3545);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   color: var(--color-text);
   background: var(--color-background);
   line-height: 1.4;
@@ -49,9 +49,9 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--space-1);
   color: var(--color-text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   line-height: 1.4;
 }
 
@@ -76,7 +76,7 @@
 .span {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   line-height: 1.45;
 }
 
@@ -84,15 +84,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-3);
   color: var(--color-text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
 }
 
 .link-btn {
   background: none;
   border: none;
-  padding: 0.25rem 0;
+  padding: var(--space-1) 0;
   color: var(--color-primary);
   font: inherit;
   cursor: pointer;
@@ -119,17 +119,17 @@
 .location {
   color: var(--color-text-secondary);
   font-weight: normal;
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
 }
 
 .coverage {
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--font-size-caption);
 }
 
 .skipped {
   color: var(--color-text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   line-height: 1.45;
 }
 
@@ -140,12 +140,12 @@
 .skipped-groups {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  margin-top: 0.5rem;
-  padding: 0.6rem 0.75rem;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background: var(--color-background);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   /* Short enough that the event list stays in view on a laptop screen. */
   max-height: 9rem;
   overflow-y: auto;
@@ -158,7 +158,7 @@
 }
 
 .skipped-titles {
-  margin: 0.2rem 0 0;
+  margin: var(--space-1) 0 0;
   padding-left: 1.2rem;
   overflow-wrap: anywhere;
 }

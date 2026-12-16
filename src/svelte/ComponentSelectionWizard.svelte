@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
   // Dynamic steps, breadcrumb jumps, directional slide-in with staggered cards,
   // term grouping, async/RMP/seat badges, toggle-select, Skip/Next/Finish footer,
   // filter status + hidden/year notices, live + hover grid preview, escape-to-cancel
@@ -16,18 +17,13 @@
     determineAvailableSteps,
     getOptionsWithFilterInfo,
     groupSectionsByTerm,
-    getTermName,
-    isAsyncPeriod,
-    getSeatsInfo,
-    getRmpRatingClass,
     describeActiveFilters,
     getScheduleYearMismatch,
-    sectionMeetings,
   } from './wizardLogic';
-  import { instructorsOf } from '../core/filtering/filters/RMPRatingFilter';
   import { componentWizardService } from '../services/scheduling/componentWizardService';
-  import { rateMyProfessorService } from '../services/external/RateMyProfessorService';
   import { getInlineSVG } from '../utils/iconPaths';
+  import SectionSummary from './ui/SectionSummary.svelte';
+  import { termName } from '../utils/typeGuards';
   import type { ComponentKind, Section, SectionsByKind } from '../types/types';
 
   import styles from '../styles/components/component-wizard.module.css';
@@ -246,18 +242,13 @@
 >
   <div class={styles['wizard-header']}>
     {#if canFilter}
-      <button
+      <Button
         id="wizard-filter-btn"
-        class={[
-          'filter-btn',
-          styles['wizard-filter-btn'],
-          { active: filterDescriptions.length > 0 },
-        ]}
-        onclick={openSectionFilters}
+        class={styles['wizard-filter-btn']}
+        icon="FILTER_FILLED"
+        variant={filterDescriptions.length > 0 ? 'primary' : 'secondary'}
+        onclick={openSectionFilters}>Filter sections</Button
       >
-        {@html getInlineSVG('FILTER_FILLED', 'filter-icon')}
-        Filter sections
-      </button>
     {/if}
     <CloseButton class={styles['wizard-close']} onclick={cancel} />
     <h2 id={headingId} tabindex="-1" bind:this={headingEl}>
@@ -269,19 +260,7 @@
 
   {#if filterDescriptions.length > 0}
     <div class={styles['wizard-filter-status']}>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        class={styles['filter-icon']}
-      >
-        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-        <path
-          d="M20 3h-16a1 1 0 0 0 -1 1v2.227l.008 .223a3 3 0 0 0 .772 1.795l4.22 4.641v8.114a1 1 0 0 0 1.316 .949l6 -2l.108 -.043a1 1 0 0 0 .576 -.906v-6.586l4.121 -4.12a3 3 0 0 0 .879 -2.123v-2.171a1 1 0 0 0 -1 -1z"
-        />
-      </svg>
+      {@html getInlineSVG('FILTER_FILLED', styles['filter-icon'])}
       <span class={styles['filter-text']}>
         Filters:
         {#each filterDescriptions as desc, i (i)}
@@ -351,28 +330,19 @@
           </h3>
           {#each termGroups as group (group.term)}
             <div class={styles['wizard-term-separator']}>
-              {getTermName(group.term)}
+              {termName(group.term, 'long')}
             </div>
             <div class={styles['wizard-sections-grid']}>
               {#each group.sections as section, i (section.crn)}
-                {@const meetings = sectionMeetings(section)}
-                {@const professor =
-                  instructorsOf(section).join('; ') || 'Not Assigned'}
-                {@const rmp =
-                  professor !== 'Not Assigned'
-                    ? rateMyProfessorService.getRatingDisplay(professor)
-                    : null}
-                {@const rmpUrl =
-                  professor !== 'Not Assigned'
-                    ? rateMyProfessorService.getProfessorRMPUrl(professor)
-                    : null}
                 {@const selected = selections[currentStep]?.crn === section.crn}
                 <div
                   class={[
+                    'planner-card',
                     styles['wizard-section-card'],
                     { [styles['selected']]: selected },
                   ]}
                   data-crn={section.crn}
+                  aria-pressed={selected}
                   in:slideX|global={{
                     from: dirSign,
                     duration: 250,
@@ -393,85 +363,7 @@
                   onmouseenter={() => hoverPreview(section)}
                   onmouseleave={clearHoverPreview}
                 >
-                  <div class={styles['section-card-header']}>
-                    <span class={styles['section-card-number']}
-                      >{section.number}</span
-                    >
-                  </div>
-
-                  {#each meetings as period, m (m)}
-                    {#if isAsyncPeriod(period)}
-                      <div class={styles['section-card-async-badge']}>
-                        {@html getInlineSVG('CLOCK', 'async-icon')}
-                        Asynchronous
-                      </div>
-                    {:else}
-                      <div class={styles['section-card-time']}>
-                        <strong>{Array.from(period.days).join('')}</strong>
-                        {period.startTime.displayTime} - {period.endTime
-                          .displayTime}
-                      </div>
-                      <div class={styles['section-card-location']}>
-                        {period.location || 'TBA'}
-                      </div>
-                    {/if}
-                  {:else}
-                    <div class={styles['section-card-time']}>
-                      <strong>TBA</strong>
-                    </div>
-                  {/each}
-
-                  <div class={styles['section-card-professor']}>
-                    {#if rmpUrl}
-                      <a
-                        href={rmpUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="professor-link"
-                        onclick={e => e.stopPropagation()}>{professor}</a
-                      >
-                    {:else}
-                      {professor}
-                    {/if}
-                    {#if rmp}
-                      <div
-                        class={styles['rmp-badge']}
-                        title="Rate My Professor: {rmp.rating}/5.0 ({rmp.numRatings} ratings)"
-                      >
-                        <span
-                          class={[
-                            styles['rmp-rating'],
-                            styles[getRmpRatingClass(rmp.rating)],
-                          ]}>★ {rmp.rating}</span
-                        >
-                        <span class={styles['rmp-details']}>
-                          {rmp.difficulty}/5 difficulty{rmp.wouldTakeAgain
-                            ? ` • ${rmp.wouldTakeAgain} would take again`
-                            : ''}
-                        </span>
-                      </div>
-                    {/if}
-                  </div>
-
-                  <div class={styles['section-card-footer']}>
-                    <span
-                      class={[
-                        styles['section-card-seats'],
-                        { [styles['full']]: section.seatsAvailable <= 0 },
-                      ]}
-                    >
-                      {getSeatsInfo(section)}
-                    </span>
-                    <span class={styles['section-card-crn']}
-                      >CRN: {section.crn}</span
-                    >
-                  </div>
-
-                  {#if selected}<div
-                      class={styles['section-card-selected-badge']}
-                    >
-                      ✓ Selected
-                    </div>{/if}
+                  <SectionSummary {section} {selected} />
                 </div>
               {/each}
             </div>
@@ -486,31 +378,33 @@
   </div>
 
   <div class={styles['wizard-footer']}>
-    <button
-      class={[styles['wizard-btn'], styles['wizard-btn-secondary']]}
+    <Button
+      class={styles['wizard-btn']}
+      variant="secondary"
       onclick={e => singleClick(e, prev)}
-      style:visibility={isFirstStep ? 'hidden' : 'visible'}
+      style={isFirstStep ? 'visibility: hidden' : undefined}
     >
       Back
-    </button>
-    <button
-      class={[styles['wizard-btn'], styles['wizard-btn-text']]}
-      onclick={cancel}>Cancel</button
+    </Button>
+    <Button class={styles['wizard-btn']} variant="quiet" onclick={cancel}
+      >Cancel</Button
     >
     {#if scheduleYearMismatch}
       <!-- Nothing to pick or finish: the cards are replaced by the notice. -->
     {:else if hasSelection || isLastStep}
-      <button
+      <Button
         id="wizard-next-btn"
-        class={[styles['wizard-btn'], styles['wizard-btn-primary']]}
+        class={styles['wizard-btn']}
+        variant="primary"
         onclick={e => singleClick(e, isLastStep ? tryComplete : next)}
       >
         {isLastStep ? 'Finish' : 'Next'}
-      </button>
+      </Button>
     {:else}
-      <button
-        class={[styles['wizard-btn'], styles['wizard-btn-secondary']]}
-        onclick={e => singleClick(e, next)}>Skip</button
+      <Button
+        class={styles['wizard-btn']}
+        variant="secondary"
+        onclick={e => singleClick(e, next)}>Skip</Button
       >
     {/if}
   </div>

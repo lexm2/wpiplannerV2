@@ -128,9 +128,7 @@ for (const device of ['phone UA', 'desktop UA'] as const) {
       const clipped = await page.evaluate(() =>
         [...document.querySelectorAll('[data-course-item]')]
           .slice(0, 20)
-          .map(el =>
-            el.querySelector<HTMLElement>('[class*="course-name-text"]')!,
-          )
+          .map(el => el.querySelector<HTMLElement>('[class*="course-name"]')!)
           .filter(t => t.scrollWidth > t.clientWidth)
           .map(t => t.textContent),
       );

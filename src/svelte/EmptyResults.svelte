@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
   import { appState } from '../core/state/appState.svelte';
   import { isAcademicYearChanged } from '../services/filtering/advancedFilterCount';
   import type { FilterService } from '../services/filtering/FilterService';
@@ -44,21 +45,19 @@
     <p class="empty-reasons">Narrowed by {reasons.join('; ')}.</p>
     <div class="empty-actions">
       {#if hasSearch && reasons.length > 1}
-        <button
-          type="button"
-          class="btn btn-secondary"
+        <Button
+          variant="secondary"
           onclick={() => filterService.removeFilter('searchText')}
-          >Clear search</button
+          >Clear search</Button
         >
       {/if}
-      <button
-        type="button"
-        class="btn btn-primary"
+      <Button
+        variant="primary"
         data-clear-filters
         onclick={() => filterService.resetFilters(year)}
         >Clear {hasSearch && reasons.length === 1
           ? 'search'
-          : 'filters'}</button
+          : 'filters'}</Button
       >
     </div>
   {/if}
@@ -66,12 +65,12 @@
 
 <style>
   .empty-reasons {
-    margin: 0.25rem 0 1rem;
+    margin: var(--space-1) 0 var(--space-4);
   }
 
   .empty-actions {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--space-2);
     justify-content: center;
   }
 </style>

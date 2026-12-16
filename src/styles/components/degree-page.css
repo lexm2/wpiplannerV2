@@ -30,12 +30,12 @@
   width: 100%;
   max-width: 880px;
   margin: 0 auto;
-  padding: 1.5rem 2rem 4rem;
+  padding: var(--space-6) var(--space-8) 4rem;
 }
 
 .degree-note {
-  margin: 0.5rem 0 0;
-  font-size: 0.875rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
 }
 
@@ -44,7 +44,7 @@
 }
 
 .degree-error {
-  margin: 0.5rem 0;
+  margin: var(--space-2) 0;
   color: var(--color-danger);
 }
 
@@ -69,7 +69,7 @@
 
 .degree-list-inner {
   height: 100%;
-  padding-bottom: 2rem;
+  padding-bottom: var(--space-8);
 }
 
 .degree-list-inner.is-target {
@@ -84,18 +84,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0.875rem 1rem;
+  padding: 0.875rem var(--space-4);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
-  font-size: 1rem;
+  font-size: var(--font-size-card);
   font-weight: var(--font-weight-bold);
 }
 
 .degree-list-count {
-  font-size: 0.8rem;
-  font-weight: var(--font-weight-normal);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
 }
@@ -103,19 +103,19 @@
 .degree-list-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem 0;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
 }
 
 .degree-list-group-title {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 }
 
 .degree-list-empty {
-  margin: 0.75rem 1rem;
+  margin: var(--space-3) var(--space-4);
 }
 
 /* The colour is the course's status: completed, transfer, in progress or
@@ -138,13 +138,13 @@
   flex-direction: column;
   gap: 0.2rem;
   min-width: 0;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   text-align: left;
   cursor: grab;
   user-select: none;
@@ -197,7 +197,7 @@
 .course-tile-term {
   margin-left: auto;
   flex: none;
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
 
@@ -214,13 +214,13 @@
 .course-ghost {
   position: fixed;
   z-index: 1000;
-  margin: 0.75rem 0 0 0.75rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: var(--effect-border-radius);
+  margin: var(--space-3) 0 0 var(--space-3);
+  padding: 0.2rem var(--space-2);
+  border-radius: var(--radius-control);
   background: rgb(var(--status));
   color: #fff;
   font-family: var(--font-family-mono);
-  font-size: 0.8rem;
+  font-size: var(--font-size-caption);
   white-space: nowrap;
   box-shadow: var(--effect-shadow-large);
   pointer-events: none;
@@ -237,8 +237,8 @@ html.is-course-dragging * {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.5rem 1rem;
-  padding: 0.6rem 1rem;
+  gap: var(--space-2) var(--space-4);
+  padding: 0.6rem var(--space-4);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
@@ -252,20 +252,12 @@ html.is-course-dragging * {
 .sheet-bar-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
 .sheet-bar-actions .btn {
-  height: 2.25rem;
-  padding: 0 0.85rem;
-  font-size: 0.85rem;
   white-space: nowrap;
-}
-
-.sheet-bar .btn:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 .sheet-bar-icon {
@@ -273,16 +265,10 @@ html.is-course-dragging * {
   height: 1.1rem;
 }
 
-.sheet-download {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
 .sheet-picker {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
 }
 
@@ -291,7 +277,7 @@ html.is-course-dragging * {
   flex-direction: column;
   gap: 0.15rem;
   min-width: 0;
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 }
@@ -299,13 +285,13 @@ html.is-course-dragging * {
 .sheet-picker select {
   max-width: 100%;
   height: 2.25rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--font-size-detail);
   color: var(--color-text);
   background: var(--color-background-alt);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
 }
 
 .sheet-picker select:focus-visible {
@@ -316,7 +302,7 @@ html.is-course-dragging * {
 .sheet-zoom {
   display: flex;
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
 }
 
 .sheet-zoom button,
@@ -329,10 +315,10 @@ html.is-course-dragging * {
   padding: 0;
   background: none;
   border: none;
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--font-size-caption);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -372,9 +358,9 @@ html.is-course-dragging * {
   transform-origin: top right;
   background: var(--color-surface-elevated);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   box-shadow: var(--effect-shadow-large);
-  padding: 0.25rem;
+  padding: var(--space-1);
 }
 
 .sheet-menu-item {
@@ -382,13 +368,13 @@ html.is-course-dragging * {
   align-items: center;
   width: 100%;
   min-height: 2.5rem;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   background: none;
   border: none;
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -415,12 +401,12 @@ html.is-course-dragging * {
 .sheet-status {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   height: 2.5rem;
-  padding: 0 1rem;
+  padding: 0 var(--space-4);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
 }
 
 .sheet-status.is-holding {
@@ -440,7 +426,7 @@ html.is-course-dragging * {
 }
 
 .sheet-status-text strong {
-  margin-right: 0.25rem;
+  margin-right: var(--space-1);
   color: var(--color-text);
 }
 
@@ -502,7 +488,7 @@ html.is-course-dragging * {
   left: 0;
   z-index: 1;
   margin: 0;
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
 }
 
@@ -620,16 +606,16 @@ html.is-course-dragging * {
 
 /* ---- Which sheet? ---- */
 .sheet-prompt-title {
-  margin: 0 0 1rem;
-  font-size: 1.125rem;
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-section);
   line-height: 1.4;
 }
 
 .sheet-prompt-options {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: 0.5rem;
-  margin: 0 0 1rem;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
   padding: 0;
   list-style: none;
 }
@@ -637,6 +623,7 @@ html.is-course-dragging * {
 .sheet-prompt-options .btn {
   width: 100%;
   min-height: 2.75rem;
+  justify-content: flex-start;
   text-align: left;
 }
 
@@ -646,8 +633,8 @@ html.is-course-dragging * {
 }
 
 .degree-import-help {
-  margin: 1rem 1rem 0;
-  font-size: 0.8rem;
+  margin: var(--space-4) var(--space-4) 0;
+  font-size: var(--font-size-caption);
   line-height: 1.5;
   color: var(--color-text-secondary);
 }
@@ -658,12 +645,12 @@ html.is-course-dragging * {
 }
 
 .degree-import-help ol {
-  margin: 0.5rem 0;
+  margin: var(--space-2) 0;
   padding-left: 1.1rem;
 }
 
 .degree-import-help p {
-  margin: 0.5rem 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 /* ---- The list as a strip under the sheet ---- */
@@ -676,9 +663,9 @@ html.is-course-dragging * {
 .degree-list-strip .degree-list-inner {
   display: flex;
   align-items: stretch;
-  gap: 0.5rem;
+  gap: var(--space-2);
   height: auto;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 }
 
 .degree-list-strip .degree-list-title {
@@ -686,10 +673,10 @@ html.is-course-dragging * {
   flex-direction: column;
   justify-content: center;
   gap: 0;
-  padding: 0 0.25rem;
+  padding: 0 var(--space-1);
   border: none;
   background: none;
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   white-space: nowrap;
 }
 
@@ -729,11 +716,11 @@ html.is-course-dragging * {
 
 @media (max-width: 560px) {
   .degree-prose {
-    padding: 0.75rem 0.75rem 3rem;
+    padding: var(--space-3) var(--space-3) var(--space-12);
   }
 
   .sheet-bar {
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
   }
 
   .sheet-bar .sheet-picker {
@@ -750,7 +737,7 @@ html.is-course-dragging * {
     width: 100%;
     height: 2.75rem;
     /* Under 16px, iOS zooms the page in on a focused control. */
-    font-size: 1rem;
+    font-size: var(--font-size-card);
   }
 
   .sheet-bar-actions {
@@ -764,7 +751,6 @@ html.is-course-dragging * {
 
   .sheet-bar-actions > .btn {
     flex: 1;
-    justify-content: center;
     height: 2.75rem;
   }
 
@@ -780,8 +766,8 @@ html.is-course-dragging * {
 
   .sheet-status {
     height: 2.75rem;
-    padding: 0 0.25rem 0 0.75rem;
-    font-size: 0.8rem;
+    padding: 0 var(--space-1) 0 var(--space-3);
+    font-size: var(--font-size-caption);
   }
 }
 
@@ -792,7 +778,7 @@ html.is-course-dragging * {
 .degree-warning-dialog .modal-body {
   flex-direction: column;
   align-items: stretch;
-  gap: 0.75rem;
+  gap: var(--space-3);
   color: var(--color-text);
   line-height: 1.5;
 }
@@ -806,9 +792,9 @@ html.is-course-dragging * {
   text-decoration: underline;
 }
 
-/* The footer's tracking-sheets link is an <a> styled as a .modal-btn, so it
-   needs the text decoration and sizing a button would have had. */
-.degree-warning-dialog .modal-footer a.modal-btn {
+/* The footer's tracking-sheets link is an <a> styled as a button, so it
+   has to drop its underline. */
+.degree-warning-dialog .modal-footer a.btn {
   text-decoration: none;
 }
 
@@ -816,13 +802,13 @@ html.is-course-dragging * {
 .degree-filter-banner {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-primary);
-  border-radius: var(--effect-border-radius);
-  font-size: 0.875rem;
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-detail);
 }
 
 .degree-filter-banner-text {
@@ -836,8 +822,8 @@ html.is-course-dragging * {
 }
 
 .degree-filter-banner-back {
-  padding: 0.3rem 0.75rem;
-  font-size: 0.8rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
   white-space: nowrap;
 }
 

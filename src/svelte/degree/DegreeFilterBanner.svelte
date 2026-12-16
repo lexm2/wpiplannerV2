@@ -1,9 +1,10 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
+  import IconButton from '../ui/IconButton.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { DegreeBucketFilterCriteria } from '../../types/filters';
   import { degreePlanService } from '../../services/degree/degreePlanService';
   import { setPage } from '../../services/ui/uiState.svelte';
-  import { getInlineSVG } from '../../utils/iconPaths';
 
   let { filterService }: { filterService: FilterService } = $props();
 
@@ -24,19 +25,18 @@
       <strong>{criteria.label ?? 'a sheet slot'}</strong>, minus ones already on
       your record or schedule
     </span>
-    <button
-      type="button"
-      class="btn btn-secondary degree-filter-banner-back"
-      onclick={() => setPage('degree')}>Back to Degree</button
+    <Button
+      variant="secondary"
+      class="degree-filter-banner-back"
+      onclick={() => setPage('degree')}>Back to Degree</Button
     >
-    <button
-      type="button"
-      class="filter-btn degree-filter-banner-clear"
+    <IconButton
       id="degree-filter-clear"
+      icon="X"
+      class="degree-filter-banner-clear"
       title="Stop filtering by this slot"
-      aria-label="Clear the slot filter"
+      label="Clear the slot filter"
       onclick={() => degreePlanService.endBrowse()}
-      >{@html getInlineSVG('X', 'x-icon')}</button
-    >
+    />
   </div>
 {/if}

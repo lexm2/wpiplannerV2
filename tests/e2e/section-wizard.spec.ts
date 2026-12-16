@@ -54,9 +54,15 @@ test('wizard names its course, shows every meeting, and manages focus', async ({
   await expect(
     page.locator('[data-step="discussion"]:not(button)'),
   ).toHaveCount(1);
-  await expect(page.locator('[data-crn]', { hasText: 'AD01' })).toContainText(
-    'TWR 6:00 AM - 7:30 AM',
-  );
+  const meeting = page
+    .locator('[data-crn]', { hasText: 'AD01' })
+    .getByRole('img', { name: 'Tuesday, Wednesday, Thursday', exact: true });
+  await expect(meeting.locator('[data-meets="true"]')).toHaveText([
+    'T',
+    'W',
+    'R',
+  ]);
+  await expect(meeting.locator('..')).toContainText('6:00 AM – 7:30 AM');
 
   await page.keyboard.press('Control+z');
   await expect(page.locator('#undo-btn')).toBeDisabled();

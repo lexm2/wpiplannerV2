@@ -55,6 +55,8 @@ export default {
     // Do not run knip --production: that mode skips HTML entries, walks an
     // empty graph, and calls every dependency unused.
     'index.html',
+    // The component gallery, loaded by design-system.html in development only.
+    'src/svelte/dev/main.ts',
     // Instantiated by URL, so nothing in the module graph points at them.
     'src/workers/*.worker.ts',
     // Standalone CLI tools invoked via package.json scripts or by hand.

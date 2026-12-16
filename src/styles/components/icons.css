@@ -9,8 +9,8 @@
 
 .x-icon,
 .trash-icon {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-small);
+  height: var(--icon-small);
   display: block;
   pointer-events: none;
   stroke: currentColor;
@@ -19,7 +19,7 @@
 }
 
 .chevron-icon {
-  transition: transform 0.3s ease;
+  transition: transform var(--motion-panel) ease;
   color: var(--color-text-secondary);
   flex-shrink: 0;
   display: inline-flex;
@@ -34,8 +34,8 @@
 
 .check-icon,
 .plus-icon {
-  width: 20px;
-  height: 20px;
+  width: var(--icon-medium);
+  height: var(--icon-medium);
   display: block;
   pointer-events: none;
   stroke: currentColor;
@@ -46,9 +46,15 @@
    literal class on an inline <svg> in SelectedCourseItem. */
 .warning-icon {
   color: var(--color-warning);
-  width: 20px;
-  height: 20px;
+  width: var(--icon-medium);
+  height: var(--icon-medium);
   display: inline-block;
   vertical-align: middle;
   transform: translateY(-2px);
+}
+
+.inline-chevron {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
 }

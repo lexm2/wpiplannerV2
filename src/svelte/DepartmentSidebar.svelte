@@ -126,7 +126,7 @@
         data-dept-id="all"
         onclick={e => selectDepartment('all', e)}
       >
-        All Departments ({counts.total})
+        All Departments <span class="department-count">{counts.total}</span>
       </button>
     </div>
   </div>
@@ -146,9 +146,7 @@
           onclick={() => toggleCategory(categoryName)}
         >
           <span class="category-header-chevron" aria-hidden="true"
-            >{@html getInlineSVG(
-              expanded ? 'CHEVRON_DOWN' : 'CHEVRON_RIGHT',
-            )}</span
+            >{@html getInlineSVG('CHEVRON_RIGHT')}</span
           >
           <span class="category-header-name">{categoryName}</span>
           <!-- A collapsed category hides its departments, so it says when one
@@ -162,26 +160,31 @@
           {/if}
         </button>
         <!-- inert keeps a collapsed list out of the Tab order and the
-             accessibility tree; the max-height transition only hides it. -->
+             accessibility tree; the grid transition only hides it. -->
         <div
           class="department-list"
           class:expanded
           id={listId}
           inert={!expanded}
         >
-          {#each depts as dept (dept.abbreviation)}
-            <button
-              type="button"
-              class="department-item"
-              class:active={activeSet.has(dept.abbreviation)}
-              aria-pressed={activeSet.has(dept.abbreviation)}
-              data-dept-id={dept.abbreviation}
-              onclick={e => selectDepartment(dept.abbreviation, e)}
-            >
-              {dept.name} ({counts.map.get(dept.abbreviation) ??
-                dept.courses.length})
-            </button>
-          {/each}
+          <div class="department-rows">
+            {#each depts as dept (dept.abbreviation)}
+              <button
+                type="button"
+                class="department-item"
+                class:active={activeSet.has(dept.abbreviation)}
+                aria-pressed={activeSet.has(dept.abbreviation)}
+                data-dept-id={dept.abbreviation}
+                onclick={e => selectDepartment(dept.abbreviation, e)}
+              >
+                {dept.name}
+                <span class="department-count"
+                  >{counts.map.get(dept.abbreviation) ??
+                    dept.courses.length}</span
+                >
+              </button>
+            {/each}
+          </div>
         </div>
       </div>
     {/if}

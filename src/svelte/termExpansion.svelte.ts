@@ -22,13 +22,11 @@ export const expandedTerm = new SvelteMap<string, string>();
 // The FLIP needs the *pre-swap* height; an action's update() runs post-swap.
 const pendingStartHeight = new Map<string, number>();
 
-// Courses whose collapse fade is still playing. Clicks on them are ignored
-// until it lands: a second collapse (or an expand the fade's end would then
-// undo) would lock the row again with no rune change to release it.
-const collapseInFlight = new Set<string>();
+// A different term can take over while the previous panel fades out.
+const collapsingPanels = new WeakSet<HTMLElement>();
 
-const BADGE_STEP_MS = 40; // per-step delay of the diagonal crumb cascade (the app-wide stagger step)
-const BADGE_FADE_MS = 150;
+// Bound the stagger so large courses stay responsive.
+const badgeDelay = (step: number) => Math.min(step * 25, 120);
 
 // ~2ms per pixel of height delta, clamped to [200, 500]ms, so longer
 // expansions take a bit longer.
@@ -62,29 +60,12 @@ function lockForFlip(item: HTMLElement, courseId: string): void {
   pendingStartHeight.set(courseId, h);
 }
 
-// The {#if} swap replaces the badge that was clicked with its counterpart in
-// the other branch, and removing a focused node drops focus to <body>. Once the
-// swap has landed, hand focus to the new badge for the same term - but only if
-// the old one had it and nothing else has taken it since.
-function restoreBadgeFocus(item: HTMLElement, term: string): void {
-  void tick().then(() => {
-    const active = document.activeElement;
-    if (active && active !== document.body) return;
-    item
-      .querySelector<HTMLElement>(
-        `button[data-term-badge][data-term="${CSS.escape(term)}"]`,
-      )
-      ?.focus();
-  });
-}
-
+// The term row stays mounted, so keyboard focus follows the same button.
 export function toggleTerm(
   e: MouseEvent,
   courseId: string,
   term: string,
-  available: boolean,
 ): void {
-  if (!available || collapseInFlight.has(courseId)) return;
   const item = (e.currentTarget as HTMLElement | null)?.closest(
     '[data-course-item]',
   ) as HTMLElement | null;
@@ -92,15 +73,12 @@ export function toggleTerm(
     '[data-term-sections]',
   ) as HTMLElement | null;
   const collapsing = expandedTerm.get(courseId) === term;
-  const hadFocus =
-    e.currentTarget instanceof HTMLElement &&
-    e.currentTarget === document.activeElement;
-
   // Collapsing with motion: play the open animation in reverse - fade the
   // section badges out diagonally from the bottom-right up to the top-left,
   // THEN collapse the row. The {#if} swap removes the badges from the DOM the
   // instant the rune flips, so the fade must run here, before that mutation.
-  if (collapsing && item && container && !reduceMotion) {
+  if (!reduceMotion && collapsing && item && container) {
+    if (collapsingPanels.has(container)) return;
     const rows = groupBadgeRows(
       Array.from(container.querySelectorAll('[data-section-badge]')),
     );
@@ -110,45 +88,45 @@ export function toggleTerm(
         maxStep = Math.max(maxStep, ri + ci);
       }),
     );
-    // Reverse the diagonal: highest (rowIndex + colIndex) fades first.
-    // fill:'forwards' holds each badge at 0 until the swap removes it.
+    // Start at the visible opacity, even if the user reversed mid-reveal.
+    // Hold that value during the stagger and stay hidden until the DOM swap.
     const fades = rows.flatMap((row, ri) =>
       row.map((b, ci) =>
-        b.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: BADGE_FADE_MS,
-          delay: (maxStep - (ri + ci)) * BADGE_STEP_MS,
+        b.animate([{ opacity: getComputedStyle(b).opacity }, { opacity: 0 }], {
+          duration: 100,
+          delay: badgeDelay(maxStep - (ri + ci)) / 2,
           easing: 'ease',
-          fill: 'forwards',
+          fill: 'both',
         }),
       ),
     );
     // Once the crumbs have faded out, lock the height and flip to collapsed.
-    collapseInFlight.add(courseId);
+    collapsingPanels.add(container);
     void Promise.all(fades.map(a => a.finished))
       .then(() => {
+        if (!container.isConnected || expandedTerm.get(courseId) !== term)
+          return;
         lockForFlip(item, courseId);
         expandedTerm.delete(courseId);
-        if (hadFocus) restoreBadgeFocus(item, term);
       })
       .catch(() => {
         /* a fade was cancelled (e.g. row unmounted) - skip */
       })
-      .finally(() => collapseInFlight.delete(courseId));
+      .finally(() => collapsingPanels.delete(container));
     return;
   }
 
-  if (item) lockForFlip(item, courseId);
+  if (!reduceMotion && item) lockForFlip(item, courseId);
   if (collapsing) expandedTerm.delete(courseId);
   else expandedTerm.set(courseId, term);
-  if (item && hadFocus) restoreBadgeFocus(item, term);
 }
 
 // Driven by the `expandedTerm` rune: when a course's expanded term changes,
 // Svelte swaps the {#if expanded} content, then this action animates the
 // .course-item height from its old value to its new one (overflow clipped
 // during the tween) and fades the section badges ("crumbs") in one-by-one.
-// Badges start at opacity:0 in CSS so they can never flash their finished state
-// before the animation (the reduced-motion media query flips them straight to 1).
+// Badges are visible by default so a filtered-out row restored already expanded
+// needs no animation to become readable.
 export function termFlip(item: HTMLElement, term: string | undefined) {
   let current = term;
   let cancel: (() => void) | null = null;
@@ -180,33 +158,23 @@ export function termFlip(item: HTMLElement, term: string | undefined) {
     const heightAnim = item.animate(
       [{ height: `${startH}px` }, { height: `${targetH}px` }],
       {
-        duration: reduceMotion ? 0 : heightAnimDuration(startH, targetH),
+        duration: heightAnimDuration(startH, targetH),
         easing: 'ease',
       },
     );
 
-    const badgeAnims: Animation[] = [];
-    if (!reduceMotion) {
-      rows.forEach((row, rowIndex) => {
-        row.forEach((b, colIndex) => {
-          const a = b.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: BADGE_FADE_MS,
-            delay: (rowIndex + colIndex) * BADGE_STEP_MS,
-            easing: 'ease',
-            fill: 'forwards',
-          });
-          // Bake the final opacity inline and release the animation
-          // so no fill lingers on long-lived badge elements.
-          a.finished
-            .then(() => {
-              a.commitStyles();
-              a.cancel();
-            })
-            .catch(() => {});
-          badgeAnims.push(a);
-        });
-      });
-    }
+    // Backwards fill hides each badge only during its own entrance delay.
+    // Once finished, normal CSS owns opacity again.
+    const badgeAnims = rows.flatMap((row, ri) =>
+      row.map((badge, ci) =>
+        badge.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 150,
+          delay: badgeDelay(ri + ci),
+          easing: 'ease-out',
+          fill: 'backwards',
+        }),
+      ),
+    );
 
     const finish = (): void => {
       item.style.height = '';
@@ -225,7 +193,7 @@ export function termFlip(item: HTMLElement, term: string | undefined) {
 
   return {
     update(next: string | undefined): void {
-      if (next === current) return;
+      if (reduceMotion || next === current) return;
       current = next;
       // Start height was captured at click (pre-swap); fall back to live height.
       const courseId = item.dataset.courseId;
@@ -234,7 +202,9 @@ export function termFlip(item: HTMLElement, term: string | undefined) {
         item.getBoundingClientRect().height;
       if (courseId != null) pendingStartHeight.delete(courseId);
       // Wait for the {#if} swap to land, then animate to the new height.
-      void tick().then(() => run(startH));
+      void tick().then(() => {
+        if (item.isConnected && current === next) run(startH);
+      });
     },
     destroy(): void {
       cancel?.();

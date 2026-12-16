@@ -37,6 +37,13 @@ Useful commands:
 
 - Add oscar rating system in alongside the RMP system. This requires cooperation from the school to get so it may take some time.
 
+## Design system
+
+The [design guide](docs/design-system.md) covers typography, spacing, themes,
+shared controls and the review checklist. Run `bun run dev` and open the
+[component gallery](http://localhost:3000/wpiplannerV2/design-system.html) to
+preview controls and academic displays without changing saved schedules.
+
 ## Fonts
 
 Both typefaces are self-hosted so the app renders identically on every system,

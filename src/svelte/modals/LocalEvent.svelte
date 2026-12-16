@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   import Modal from './Modal.svelte';
   import { modalState } from './modalState.svelte';
   import type { LocalCalendarEvent } from '../../types/schedule';
@@ -342,20 +343,19 @@
       </div>
       <div class="modal-footer">
         {#if isEditMode && payload.onDelete}
-          <button
-            type="button"
+          <Button
             id="delete-event-btn"
-            class="modal-btn btn-danger {styles['footer-start']}"
+            variant="danger"
+            class={styles['footer-start']}
             onclick={() => payload.onDelete?.()}
           >
             Delete event
-          </button>
+          </Button>
         {/if}
-        <button class="modal-btn btn-secondary" onclick={close}>Cancel</button>
-        <button class="modal-btn btn-primary" onclick={() => save(close)}>
-          {@html getInlineSVG('CHECK', 'btn-icon')}
+        <Button variant="secondary" onclick={close}>Cancel</Button>
+        <Button variant="primary" icon="CHECK" onclick={() => save(close)}>
           {isEditMode ? 'Save Changes' : 'Add Event'}
-        </button>
+        </Button>
       </div>
     {/snippet}
   </Modal>

@@ -1,11 +1,14 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
+  import { getInlineSVG } from '../utils/iconPaths';
   import { appState } from '../core/state/appState.svelte';
-  import { getComputedTerm, termRank } from '../utils/typeGuards';
+  import { getComputedTerm, termName, termRank } from '../utils/typeGuards';
   import { AcademicTerm } from '../types/schedule';
+  import EmptyState from './ui/EmptyState.svelte';
   import SelectedCourseItem from './SelectedCourseItem.svelte';
   import ClearAllSectionsButton from './ClearAllSectionsButton.svelte';
   import { sectionsOf } from '../utils/courseUtils';
-  import { compareSelectedCourses, TERM_LABELS } from './selectedCourseUtils';
+  import { compareSelectedCourses } from './selectedCourseUtils';
   import type { SelectedCourse } from '../types/schedule';
   import type { Course } from '../types/types';
   import type { CourseSelectionService } from '../services/selection/CourseSelectionService';
@@ -16,12 +19,14 @@
     courseSelectionService,
     getIncompleteInfo,
     onOpenWizard,
+    onBrowse,
   }: {
     courseSelectionService: CourseSelectionService;
     getIncompleteInfo: (sc: SelectedCourse) => {
       isIncomplete: boolean;
       message: string;
     };
+    onBrowse: () => void;
     onOpenWizard: (course: Course) => void;
   } = $props();
 
@@ -43,7 +48,7 @@
 
     return sortedKeys.map(termKey => ({
       termKey,
-      label: termKey === 'UNSCHEDULED' ? 'Unscheduled' : TERM_LABELS[termKey],
+      label: termKey === 'UNSCHEDULED' ? 'Unscheduled' : termName(termKey),
       courses: byTerm.get(termKey)!,
     }));
   });
@@ -70,7 +75,18 @@
      can't reach invisible cards (and scroll the wizard out of view). -->
 <div class="schedule-course-list" inert={wizardState.isOpen}>
   {#if isEmpty}
-    <div class="empty-state">No courses selected yet</div>
+    <div class="schedule-empty">
+      <EmptyState icon="CALENDAR_PLUS" title="No courses selected yet">
+        Add courses from the catalog, then choose sections to build your
+        schedule.
+      </EmptyState>
+      <Button variant="secondary" onclick={onBrowse}
+        >Browse classes {@html getInlineSVG(
+          'CHEVRON_RIGHT',
+          'inline-chevron',
+        )}</Button
+      >
+    </div>
   {:else}
     {#each groups as group (group.termKey)}
       <div class="term-separator">

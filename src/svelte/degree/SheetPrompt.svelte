@@ -5,6 +5,7 @@
     classYearFromRecord,
   } from '../../services/degree/sheet/sheetSelection';
   import { degreeSheetService } from '../../services/degree/degreeSheetService';
+  import Button from '../ui/Button.svelte';
   import { degreeState } from './degreeState.svelte';
 
   /** Asked when the Workday record doesn't settle which sheet to show. */
@@ -37,11 +38,8 @@
     <ul class="sheet-prompt-options">
       {#each options as s (s.id)}
         <li>
-          <button
-            type="button"
-            class="btn btn-secondary"
-            onclick={() => degreeSheetService.selectSheet(s.id)}
-            >{s.concentration ?? s.program}, class of {s.classYear}</button
+          <Button onclick={() => degreeSheetService.selectSheet(s.id)}
+            >{s.concentration ?? s.program}, class of {s.classYear}</Button
           >
         </li>
       {/each}

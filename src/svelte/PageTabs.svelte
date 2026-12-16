@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getInlineSVG } from '../utils/iconPaths';
   import { uiState } from '../services/ui/uiState.svelte';
   import { PAGE_ORDER, pageDrag } from './pageSwipe.svelte';
   import type { PageId } from '../types/uiState';
@@ -24,7 +25,8 @@
   class:active={page === 'planner'}
   aria-current={page === 'planner' ? 'page' : undefined}
   aria-label="Classes view"
-  onclick={() => onSwitch('planner')}>Classes</button
+  onclick={() => onSwitch('planner')}
+  >{@html getInlineSVG('BOOK')}Classes</button
 >
 <button
   id="schedule-tab"
@@ -32,7 +34,8 @@
   class:active={page === 'schedule'}
   aria-current={page === 'schedule' ? 'page' : undefined}
   aria-label="Schedule view"
-  onclick={() => onSwitch('schedule')}>Schedule</button
+  onclick={() => onSwitch('schedule')}
+  >{@html getInlineSVG('CALENDAR')}Schedule</button
 >
 <button
   id="degree-tab"
@@ -40,7 +43,8 @@
   class:active={page === 'degree'}
   aria-current={page === 'degree' ? 'page' : undefined}
   aria-label="Degree view"
-  onclick={() => onSwitch('degree')}>Degree</button
+  onclick={() => onSwitch('degree')}
+  >{@html getInlineSVG('SCHOOL')}Degree</button
 >
 <span
   class="nav-tab-marker"

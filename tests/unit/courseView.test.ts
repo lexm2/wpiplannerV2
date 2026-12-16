@@ -39,7 +39,7 @@ function course(id: string, sections: Section[]): Course {
 
 const available = (c: Course) =>
   buildCourseView(c)
-    .terms.filter(t => t.available)
+    .terms.filter(t => t.status !== 'unavailable')
     .map(t => t.term);
 
 describe('buildCourseView terms', () => {
@@ -75,4 +75,15 @@ describe('buildCourseView terms', () => {
       'D',
     ]);
   });
+});
+
+it('keeps interest lists distinct from full sections at every level', () => {
+  const view = buildCourseView(
+    course('INT1', [
+      { ...section('A01', 'A'), seatsAvailable: 0, isInterestList: true },
+    ]),
+  );
+  expect(view.hasWarning).toBe(false);
+  expect(view.terms[0].status).toBe('interest');
+  expect(view.sectionsByTerm.get('A')?.badges[0].status).toBe('interest');
 });

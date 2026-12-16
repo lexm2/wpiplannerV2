@@ -294,6 +294,9 @@
         </div>
       {/if}
     </div>
+    <div class={styles.progress} aria-hidden="true">
+      <div style:width={((index + 1) / total) * 100 + '%'}></div>
+    </div>
     <div class={styles['footer']}>
       <span class={styles['stepCounter']}>Step {index + 1} of {total}</span>
       <button

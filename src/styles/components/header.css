@@ -9,10 +9,10 @@
   top: 0.5rem;
   left: 0.5rem;
   z-index: 1000;
-  padding: 0.5rem 1rem;
+  padding: var(--space-2) var(--space-4);
   background: var(--color-primary);
   color: var(--color-text-inverse);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   transform: translateY(-200%);
 }
 
@@ -21,9 +21,14 @@
 }
 
 .app-header {
+  --header-control-ink: var(--color-text);
+  --header-control-fill: var(--color-surface);
+  --header-control-line: var(--color-border);
+  --header-control-fill-active: var(--color-surface-hover);
+  --header-control-line-active: var(--color-border-hover);
   background: var(--color-background-alt);
   border-bottom: 1px solid var(--color-border);
-  padding: 1rem 2rem;
+  padding: var(--space-4) var(--space-8);
   box-shadow: var(--effect-shadow);
   /* Grows with the text rather than clipping it. */
   min-height: var(--spacing-header-height);
@@ -34,7 +39,7 @@
      the title gives way first, so larger text never overlaps them. */
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  column-gap: 1rem;
+  column-gap: var(--space-4);
   align-items: center;
   width: 100%;
   height: 100%;
@@ -47,7 +52,7 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .header-drawer-toggle {
@@ -55,31 +60,38 @@
 }
 
 .header-content h1 {
-  color: var(--color-primary);
-  font-size: 2rem;
+  color: var(--color-text);
+  font-size: var(--font-size-title);
   font-weight: var(--font-weight-heavy);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-transform: none;
+  letter-spacing: -0.025em;
   margin: 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.header-content h1 span {
+  color: var(--color-primary);
 }
 
 .header-subtitle {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  font-size: 0.85rem;
+  gap: var(--space-3);
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
 }
 
 .timestamps-container {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.85rem;
+  gap: var(--space-1);
+  font-size: var(--font-size-detail);
 }
 
 #client-timestamp,
@@ -109,11 +121,11 @@
 
 .nav-tabs-pill {
   display: flex;
-  gap: 0.25rem;
-  padding: 0.25rem;
+  gap: var(--space-1);
+  padding: var(--space-1);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 100px;
+  border-radius: var(--radius-dialog);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
@@ -123,16 +135,23 @@
 }
 
 .nav-tab {
-  padding: 0.5rem 1.25rem;
-  font-size: 0.95rem;
-  font-weight: var(--font-weight-medium);
+  padding: var(--space-2) 1.25rem;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
   border: none;
-  border-radius: 100px;
+  border-radius: var(--radius-card);
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-text-secondary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: var(--effect-transition);
   white-space: nowrap;
+}
+
+.nav-tab svg {
+  width: var(--icon-medium);
+  height: var(--icon-medium);
+  vertical-align: middle;
+  margin: 0 var(--space-2) 0.12rem 0;
 }
 
 .nav-tab:hover:not(.active) {
@@ -150,7 +169,7 @@
   grid-area: 1 / 3;
   justify-self: end;
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
   align-items: center;
   flex-shrink: 0;
 }
@@ -160,29 +179,34 @@
   display: inline-block;
 }
 
-#schedule-picker-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  font-size: 0.9rem;
+/* The buttons in the bar: a .btn painted from the bar's own colors, which a
+   theme with a colored bar sets once on .app-header. */
+.header-control {
+  padding: var(--space-2) var(--space-4);
   font-weight: var(--font-weight-medium);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  color: var(--color-text);
+  white-space: nowrap;
+  color: var(--header-control-ink);
+  background: var(--header-control-fill);
+  border-color: var(--header-control-line);
 }
 
-#schedule-picker-btn:hover {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border-color: var(--color-primary);
+/* Two selectors, not one :is(): the build moves any selector with :hover into
+   a media query touch screens never match (vite.config.ts). */
+.header-control:hover:not(:disabled),
+.header-control[aria-expanded='true'] {
+  color: var(--header-control-ink);
+  background: var(--header-control-fill-active);
+  border-color: var(--header-control-line-active);
 }
 
-#schedule-picker-btn svg {
+.header-control svg {
+  width: var(--icon-medium);
+  height: var(--icon-medium);
   flex-shrink: 0;
+}
+
+.header-control.icon-action {
+  padding: var(--space-2);
 }
 
 #schedule-picker-label {
@@ -194,66 +218,8 @@
 
 .undo-redo-controls {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--space-1);
   align-items: center;
-}
-
-.undo-redo-controls .btn {
-  padding: 0.5rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.undo-redo-controls .btn:hover:not(:disabled) {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-}
-
-.undo-redo-controls .btn:hover:not(:disabled) svg {
-  stroke: var(--color-text-inverse);
-}
-
-.undo-redo-controls .btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  background: var(--color-surface);
-}
-
-.undo-redo-controls .btn svg {
-  display: block;
-  transition: stroke 0.2s ease;
-  stroke: var(--color-primary);
-  width: 20px;
-  height: 20px;
-}
-
-.settings-menu-btn {
-  display: flex;
-  padding: 0.5rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  cursor: pointer;
-  align-items: center;
-  justify-content: center;
-}
-
-.settings-menu-btn svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-  stroke: var(--color-primary);
-}
-
-/* While its menu is open, the gear reads as pressed. */
-.app-header .settings-menu-btn.open {
-  background: var(--color-surface-hover);
 }
 
 /* Settings dropdown menu - SettingsMenu.svelte places it against the gear and
@@ -265,7 +231,7 @@
   transform-origin: top right;
   background: var(--color-background);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius-large);
+  border-radius: var(--radius-card);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   z-index: 90;
   min-width: 200px;
@@ -280,15 +246,15 @@
 .settings-menu-item {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--color-border);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: var(--effect-transition);
   text-align: left;
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
   color: var(--color-text);
 }
 
@@ -322,8 +288,8 @@
 }
 
 .settings-menu-label {
-  padding: 0.5rem 1rem 0.25rem;
-  font-size: 0.75rem;
+  padding: var(--space-2) var(--space-4) var(--space-1);
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -331,7 +297,7 @@
 }
 
 .settings-menu-group .settings-menu-item {
-  padding-block: 0.5rem;
+  padding-block: var(--space-2);
   border-bottom: none;
 }
 
@@ -359,11 +325,11 @@
 /* Colour only: each icon's own fill and stroke attributes (currentColor)
    say which parts are drawn, so outline icons stay outlines. */
 .settings-menu-item svg {
-  width: 18px;
-  height: 18px;
+  width: var(--icon-medium);
+  height: var(--icon-medium);
   flex-shrink: 0;
   color: var(--color-text);
-  transition: color 0.2s ease;
+  transition: color var(--motion-standard) ease;
 }
 
 .settings-menu-item:hover:not(:disabled) svg {
@@ -382,7 +348,7 @@
   }
 
   .header-controls {
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 }
 
@@ -402,10 +368,6 @@
   .app-header
     .header-controls
     > :not(.settings-menu-btn):not(.settings-dropdown-menu) {
-    display: none;
-  }
-
-  #schedule-picker-btn {
     display: none;
   }
 }
@@ -464,27 +426,29 @@
   .header-drawer-toggle,
   .app-header .header-controls {
     justify-self: center;
+    /* Set nearer than .app-header, so no theme's outline comes back here. */
+    --header-control-fill: transparent;
+    --header-control-line: transparent;
+    --header-control-line-active: transparent;
   }
 
   .header-navigation {
     align-self: stretch;
   }
 
-  /* 44px touch targets, and one style for both: borderless icons in the text
-     colour, so the drawer button and the gear read as a pair. */
+  /* 44px touch targets, and one style for both: borderless icons in the bar's
+     ink, so the drawer button and the gear read as a pair. */
   .app-header .settings-menu-btn,
   .header-drawer-toggle .drawer-toggle {
     width: 44px;
     height: 44px;
     padding: 0;
-    justify-content: center;
-    border-color: transparent;
-    background: transparent;
-    color: var(--color-text);
   }
 
-  .app-header .settings-menu-btn svg {
-    stroke: var(--color-text);
+  .header-drawer-toggle .drawer-toggle {
+    color: var(--header-control-ink);
+    background: var(--header-control-fill);
+    border-color: var(--header-control-line);
   }
 
   .app-header .settings-menu-btn svg,
@@ -514,8 +478,8 @@
     flex: 1;
     border-radius: 0;
     padding: 0;
-    font-size: 0.85rem;
-    color: var(--color-text-secondary);
+    font-size: var(--font-size-detail);
+    font-weight: var(--font-weight-medium);
   }
 
   .nav-tab.active {
@@ -538,7 +502,7 @@
     height: 3px;
     background: var(--color-primary);
     transform: translateX(calc(var(--tab-pos, 0) * 100%));
-    transition: transform 0.25s cubic-bezier(0.33, 1, 0.68, 1);
+    transition: transform var(--motion-standard) cubic-bezier(0.33, 1, 0.68, 1);
     pointer-events: none;
   }
 
@@ -547,8 +511,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .nav-tab-marker {
-    transition: none;
+@media (max-width: 400px) {
+  .nav-tab svg {
+    display: none;
   }
 }

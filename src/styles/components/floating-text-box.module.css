@@ -9,7 +9,7 @@
   min-width: min(330px, calc(100vw - 16px));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius-large);
+  border-radius: var(--radius-card);
   box-shadow: var(--effect-shadow);
   z-index: 100;
   resize: both;
@@ -20,7 +20,7 @@
 }
 
 .header {
-  padding: 6px 10px;
+  padding: var(--space-1) var(--space-2);
   background: var(--color-surface-elevated);
   border-bottom: 1px solid var(--color-border);
   cursor: move;
@@ -32,18 +32,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 0;
+  gap: var(--space-1) 0;
 }
 
 .nextTutorialBtn {
-  margin-left: 6px;
+  margin-left: var(--space-1);
   background: none;
   border: 1px solid var(--color-border-hover);
   color: var(--color-text);
-  font-size: 0.7rem;
+  font-size: var(--font-size-caption);
   cursor: pointer;
-  padding: 2px 8px;
-  border-radius: var(--effect-border-radius);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-control);
   white-space: nowrap;
 }
 
@@ -53,15 +53,15 @@
 }
 
 .skipBtn {
-  margin-left: 6px;
+  margin-left: var(--space-1);
   white-space: nowrap;
   background: none;
   border: 1px solid var(--color-border-hover);
   color: var(--color-text);
-  font-size: 0.7rem;
+  font-size: var(--font-size-caption);
   cursor: pointer;
-  padding: 2px 8px;
-  border-radius: var(--effect-border-radius);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-control);
 }
 
 .skipBtn:hover {
@@ -74,10 +74,10 @@
   background: none;
   border: 1px solid var(--color-border-hover);
   color: var(--color-text);
-  font-size: 0.7rem;
+  font-size: var(--font-size-caption);
   cursor: pointer;
-  padding: 2px 8px;
-  border-radius: var(--effect-border-radius);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-control);
   white-space: nowrap;
 }
 
@@ -87,7 +87,7 @@
 }
 
 .title {
-  font-size: 0.7rem;
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-secondary);
   text-transform: uppercase;
@@ -95,22 +95,22 @@
 }
 
 .body {
-  padding: 10px;
+  padding: var(--space-2);
   flex: 1;
 }
 
 .stepTitle {
-  font-size: clamp(0.9rem, 2.8cqi, 2rem);
-  font-weight: 550;
+  font-size: var(--font-size-card);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text);
   letter-spacing: clamp(-0.04em, -0.11cqi, -0.005em);
   line-height: 1.15;
   font-optical-sizing: auto;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .stepDescription {
-  font-size: clamp(0.8rem, 2.4cqi, 1.8rem);
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
   letter-spacing: clamp(-0.02em, -0.05cqi, 0em);
   line-height: 1.35;
@@ -118,23 +118,23 @@
 }
 
 .lostHint {
-  margin-top: 8px;
-  font-size: 0.8rem;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-bold);
   color: var(--color-text);
 }
 
 .footer {
-  padding: 6px 10px;
+  padding: var(--space-1) var(--space-2);
   border-top: 1px solid var(--color-border);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   flex-shrink: 0;
 }
 
 .stepCounter {
-  font-size: 0.7rem;
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
 
@@ -143,10 +143,10 @@
   background: none;
   border: 1px solid var(--color-border-hover);
   color: var(--color-text);
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   cursor: pointer;
-  padding: 3px 10px;
-  border-radius: var(--effect-border-radius);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
 }
 
 .backBtn:hover {
@@ -163,12 +163,21 @@
   background: var(--color-primary);
   border: none;
   color: #fff;
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   cursor: pointer;
-  padding: 3px 10px;
-  border-radius: var(--effect-border-radius);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
 }
 
 .nextBtn:hover {
   opacity: 0.85;
+}
+.progress {
+  height: 3px;
+  background: var(--color-border);
+  flex-shrink: 0;
+}
+.progress div {
+  height: 100%;
+  background: var(--color-primary);
 }

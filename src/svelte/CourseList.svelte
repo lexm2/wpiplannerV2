@@ -1,15 +1,17 @@
 <script lang="ts">
+  import TermBadge from './ui/TermBadge.svelte';
+  import TermSections from './TermSections.svelte';
+  import badges from '../styles/components/badges.module.css';
   import listStyles from '../styles/components/course-list.module.css';
   import { appState } from '../core/state/appState.svelte';
   import { uiState } from '../services/ui/uiState.svelte';
   import { getInlineSVG } from '../utils/iconPaths';
-  import { semesterTermLabel } from '../utils/typeGuards';
+  import { termName } from '../utils/typeGuards';
   import { courseListState } from './courseListState.svelte';
-  import { buildCourseView, INTEREST_LIST_ONLY_TITLE } from './courseView';
+  import { buildCourseView, TERM_STATUS_TITLES } from './courseView';
   import { expandedTerm, toggleTerm, termFlip } from './termExpansion.svelte';
   import { infiniteScroll } from './infiniteScroll';
   import type { Course } from '../types/types';
-  import type { DepartmentFilterCriteria } from '../types/filters';
   import type { FilterService } from '../services/filtering/FilterService';
   import type { CourseSelectionService } from '../services/selection/CourseSelectionService';
   import type { ProfileStateManager } from '../core/state/ProfileStateManager';
@@ -20,41 +22,18 @@
   import EmptyResults from './EmptyResults.svelte';
 
   let {
+    filtered,
     filterService,
     courseSelectionService,
     profileStateManager,
   }: {
+    filtered: Course[];
     filterService: FilterService;
     courseSelectionService: CourseSelectionService;
     profileStateManager: ProfileStateManager;
   } = $props();
 
   const view = $derived(uiState.currentView);
-
-  // Base courses: a SINGLE active department filter narrows to that department's
-  // courses; otherwise all loaded departments' courses.
-  // `appState.loadedDepartments` + `filterService.getActiveFilters()` (a
-  // SvelteMap) are reactive.
-  const baseCourses = $derived.by(() => {
-    const departments = appState.loadedDepartments;
-    const deptIds =
-      filterService.getCriteria<DepartmentFilterCriteria>('department')
-        ?.departments ?? [];
-    if (deptIds.length === 1) {
-      const targetId = deptIds[0].toLowerCase();
-      const dept = departments.find(
-        d => d.abbreviation.toLowerCase() === targetId,
-      );
-      if (dept) return dept.courses;
-    }
-    return departments.flatMap(d => d.courses);
-  });
-
-  const filtered = $derived(
-    filterService.isEmpty()
-      ? baseCourses
-      : filterService.filterCourses(baseCourses),
-  );
 
   // When searching, preserve relevance ranking from searchUtils; otherwise sort
   // by department then number. Copy before sorting - `dept.courses` is a
@@ -72,10 +51,13 @@
   const displayed = $derived(sorted.slice(0, courseListState.shownCount));
   const hasMore = $derived(sorted.length > courseListState.shownCount);
 
+  const courseCount = $derived(
+    `${sorted.length.toLocaleString()} course${sorted.length === 1 ? '' : 's'}`,
+  );
   const footerText = $derived(
     hasMore
-      ? `Showing ${displayed.length.toLocaleString()} of ${sorted.length.toLocaleString()} courses`
-      : `${sorted.length.toLocaleString()} course${sorted.length === 1 ? '' : 's'}`,
+      ? `Showing ${displayed.length.toLocaleString()} of ${courseCount}`
+      : courseCount,
   );
 
   // What the result set is "of": the filter criteria plus which departments
@@ -117,7 +99,7 @@
   }
 
   function termSectionsLabel(term: string, course: Course): string {
-    return `${semesterTermLabel(term) ?? `${term} term`} sections of ${courseLabel(course)}`;
+    return `${termName(term, 'long')} sections of ${courseLabel(course)}`;
   }
 
   const courseLabel = (course: Course) =>
@@ -176,6 +158,10 @@
   >
 {/snippet}
 
+{#snippet capacityBadge()}
+  <span class={badges.badge} data-status="full">At capacity</span>
+{/snippet}
+
 {#snippet rowButtons(
   course: Course,
   isSelected: boolean,
@@ -220,6 +206,10 @@
   >
 {/snippet}
 
+<div class={listStyles['results-heading']}>
+  <h2>Course catalog</h2>
+  <span>{courseCount}</span>
+</div>
 {#if appState.loadedDepartments.length === 0}
   <div class="empty-state">Loading courses...</div>
 {:else if displayed.length === 0}
@@ -252,9 +242,7 @@
           <div class={listStyles['course-card-info']}>
             <div class={listStyles['course-code-row']}>
               {@render codeButton(course)}
-              {#if cv.hasWarning}<span class={listStyles['capacity-badge']}
-                  >At capacity</span
-                >{/if}
+              {#if cv.hasWarning}{@render capacityBadge()}{/if}
             </div>
             <div class={listStyles['course-title-main']}>{course.name}</div>
           </div>
@@ -271,7 +259,7 @@
       {@const course = cv.course}
       {@const isSelected = appState.selectedById.has(course.id)}
       {@const isBookmarked = appState.bookmarkedIds.has(course.id)}
-      {@const expanded = expandedTerm.get(course.id)}
+      {@const open = cv.sectionsByTerm.get(expandedTerm.get(course.id) ?? '')}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the click is a mouse convenience; the course code button is the keyboard route) -->
       <div
         class={[
@@ -288,132 +276,32 @@
           ? ''
           : undefined}
         onclick={() => selectCourse(course)}
-        use:termFlip={expanded}
+        use:termFlip={open?.term}
       >
         <div class={listStyles['course-header']}>
-          <div class={listStyles['course-header-controls']}>
-            {@render rowButtons(course, isSelected, isBookmarked)}
-            {@render codeButton(course)}
-            <div class={listStyles['course-name']}>
-              <span class={listStyles['course-name-text']}>{course.name}</span>
-            </div>
-          </div>
-          <div
-            class={[
-              listStyles['course-sections'],
-              { [listStyles['expanded']]: !!expanded },
-            ]}
-            data-course-id={course.id}
-          >
-            {#if expanded}
-              {@const sec = cv.sectionsByTerm.get(expanded)}
-              <div
-                class={listStyles['term-sections-container']}
-                data-term={expanded}
-                data-term-sections
-              >
-                <button
-                  type="button"
-                  class={[
-                    listStyles['term-badge'],
-                    listStyles['active'],
-                    { [listStyles['full']]: sec?.allFull },
-                  ]}
-                  data-term={expanded}
-                  data-term-badge
-                  aria-label={termSectionsLabel(expanded, course)}
-                  aria-expanded="true"
-                  title={sec?.allFull
-                    ? 'All sections full'
-                    : sec?.onlyInterestList
-                      ? INTEREST_LIST_ONLY_TITLE
-                      : undefined}
-                  onclick={e => {
-                    e.stopPropagation();
-                    toggleTerm(e, course.id, expanded, true);
-                  }}
-                >
-                  <span class={listStyles['term-letter']}>{expanded}</span>
-                  {@html getInlineSVG('PLUS', 'term-icon')}
-                </button>
-                {#each sec?.badges ?? [] as badge (badge.key)}
-                  <span
-                    class={[
-                      listStyles['section-badge'],
-                      { [listStyles['full']]: badge.isFull },
-                    ]}
-                    data-section={badge.number}
-                    data-section-badge
-                    title={`${badge.profPlain}: ${badge.number}`}
-                    >{#each badge.profs as p, i (i)}{#if p.url}<a
-                          href={p.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="professor-link"
-                          onclick={e => e.stopPropagation()}>{p.text}</a
-                        >{:else}{p.text}{/if}{#if i < badge.profs.length - 1},
-                      {/if}{/each}: {badge.number}</span
-                  >
-                {/each}
-                {#if sec && sec.overflow > 0}
-                  <span
-                    class={[
-                      listStyles['section-badge'],
-                      listStyles['section-badge-overflow'],
-                    ]}
-                    data-section-badge
-                    title="View course details for all sections"
-                    >+{sec.overflow} more - see course details</span
-                  >
-                {/if}
-              </div>
-            {:else}
-              <div class={listStyles['term-badges-container']}>
-                {#if cv.hasWarning}<span class={listStyles['capacity-badge']}
-                    >At capacity</span
-                  >{/if}
-                {#each cv.terms as t (t.term)}
-                  {#if t.available}
-                    <button
-                      type="button"
-                      class={[
-                        listStyles['term-badge'],
-                        { [listStyles['full']]: t.allFull },
-                      ]}
-                      data-term={t.term}
-                      data-term-badge
-                      aria-label={termSectionsLabel(t.term, course)}
-                      aria-expanded="false"
-                      title={t.allFull
-                        ? 'All sections full'
-                        : t.onlyInterestList
-                          ? INTEREST_LIST_ONLY_TITLE
-                          : semesterTermLabel(t.term)}
-                      onclick={e => {
-                        e.stopPropagation();
-                        toggleTerm(e, course.id, t.term, true);
-                      }}
-                    >
-                      <span class={listStyles['term-letter']}>{t.term}</span>
-                      {@html getInlineSVG('PLUS', 'term-icon')}
-                    </button>
-                  {:else}
-                    <span
-                      class={[
-                        listStyles['term-badge'],
-                        listStyles['unavailable'],
-                      ]}
-                      data-term={t.term}
-                      data-term-badge
-                    >
-                      <span class={listStyles['term-letter']}>{t.term}</span>
-                    </span>
-                  {/if}
-                {/each}
-              </div>
-            {/if}
+          {@render rowButtons(course, isSelected, isBookmarked)}
+          {@render codeButton(course)}
+          <div class={listStyles['course-name']}>{course.name}</div>
+          <div class={listStyles['course-sections']}>
+            {#if cv.hasWarning}{@render capacityBadge()}{/if}
+            {#each cv.terms as t (t.term)}
+              <TermBadge
+                term={t.term}
+                label={termSectionsLabel(t.term, course)}
+                status={t.status}
+                expanded={open?.term === t.term}
+                title={TERM_STATUS_TITLES[t.status]}
+                onclick={e => toggleTerm(e, course.id, t.term)}
+              />
+            {/each}
           </div>
         </div>
+        {#if open}
+          <!-- Keyed so each term gets its own nodes: termExpansion tracks a fading panel by its element. -->
+          {#key open.term}
+            <TermSections sections={open} courseLabel={courseLabel(course)} />
+          {/key}
+        {/if}
       </div>
     {/each}
   </div>
@@ -438,16 +326,3 @@
     ></div>
   {/if}
 {/if}
-
-<style>
-  /* The clickable term badges are buttons; undo the UA button styles that
-     .term-badge doesn't already set, so they match the span badges. */
-  button[data-term-badge] {
-    margin: 0;
-    line-height: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-</style>

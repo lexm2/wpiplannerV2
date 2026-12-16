@@ -1,6 +1,6 @@
 <script lang="ts">
   import { appState } from '../core/state/appState.svelte';
-  import { getInlineSVG } from '../utils/iconPaths';
+  import IconButton from './ui/IconButton.svelte';
   import type { FilterService } from '../services/filtering/FilterService';
 
   let {
@@ -30,28 +30,22 @@
 </script>
 
 <div class="filter-buttons">
-  <button
+  <IconButton
     id="filter-btn"
-    class="filter-btn"
-    class:active={hasNonDefault}
+    class={{ active: hasNonDefault }}
     title={hasNonDefault
       ? `${filterCount} filter${filterCount === 1 ? '' : 's'} active - Click to modify`
       : 'Filter courses'}
-    aria-label="Filter courses"
+    label="Filter courses"
     onclick={onFilter}
-    >{@html getInlineSVG('FILTER_FILLED', 'filter-icon')}</button
-  >
-  <button
+    icon="FILTER_FILLED"
+  />
+  <IconButton
     id="bookmark-filter-btn"
-    class="filter-btn"
-    class:active={bookmarkOn}
     title={bookmarkOn ? 'Show all courses' : 'Show bookmarked only'}
-    aria-label="Show bookmarked courses only"
+    label="Show bookmarked courses only"
     aria-pressed={bookmarkOn}
     onclick={toggleBookmark}
-    >{@html getInlineSVG(
-      bookmarkOn ? 'BOOKMARK_FILLED' : 'BOOKMARK',
-      'bookmark-icon',
-    )}</button
-  >
+    icon={bookmarkOn ? 'BOOKMARK_FILLED' : 'BOOKMARK'}
+  />
 </div>

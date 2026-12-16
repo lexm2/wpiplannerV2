@@ -10,6 +10,17 @@ import { foldText } from '../../utils/searchUtils';
 // two thirds of the letters right ("Jon" ~ "John", not "Jane" ~ "John").
 const MIN_FIRST_NAME_SCORE = 20;
 
+/** A professor's ratings, rounded to the precision the app shows. */
+export interface RatingSummary {
+  /** Out of 5, to one decimal. */
+  rating: number;
+  /** Out of 5, to one decimal. */
+  difficulty: number;
+  numRatings: number;
+  /** Whole percent; null when RMP has none (it reports -1 when too few raters answered). */
+  wouldTakeAgain: number | null;
+}
+
 export class RateMyProfessorService {
   private data: RateMyProfessorData | null = null;
   private professorsByFullName: Map<string, Professor> = new Map();
@@ -238,18 +249,10 @@ export class RateMyProfessorService {
   }
 
   /**
-   * The matched professor's ratings as numbers, at the precision
-   * getRatingDisplay shows: rating and difficulty to one decimal, the retake
-   * share to a whole percent, null when RMP has none (it reports -1 when too
-   * few raters answered). Null when there is no match or the professor has
-   * no ratings.
+   * The matched professor's ratings. Null when there is no match or the
+   * professor has no ratings.
    */
-  getRatings(professorName: string): {
-    rating: number;
-    difficulty: number;
-    numRatings: number;
-    wouldTakeAgain: number | null;
-  } | null {
+  getRatings(professorName: string): RatingSummary | null {
     const professor = this.findProfessor(professorName);
 
     if (!professor || professor.numRatings === 0) return null;
@@ -263,26 +266,6 @@ export class RateMyProfessorService {
         professor.wouldTakeAgainPercent >= 0
           ? Math.round(professor.wouldTakeAgainPercent)
           : null,
-    };
-  }
-
-  getRatingDisplay(professorName: string): {
-    rating: string;
-    difficulty: string;
-    numRatings: number;
-    wouldTakeAgain: string | null;
-    hasData: boolean;
-  } | null {
-    const ratings = this.getRatings(professorName);
-    if (!ratings) return null;
-
-    return {
-      rating: ratings.rating.toFixed(1),
-      difficulty: ratings.difficulty.toFixed(1),
-      numRatings: ratings.numRatings,
-      wouldTakeAgain:
-        ratings.wouldTakeAgain !== null ? `${ratings.wouldTakeAgain}%` : null,
-      hasData: true,
     };
   }
 

@@ -4,6 +4,7 @@
   import { degreeSheetService } from '../../services/degree/degreeSheetService';
   import { uiState } from '../../services/ui/uiState.svelte';
   import { listStacked } from '../phoneLayout.svelte';
+  import Button from '../ui/Button.svelte';
   import SidePanel from '../SidePanel.svelte';
   import { PANEL_WIDTHS } from '../panelWidths';
   import { courseDrag } from './courseDrag.svelte';
@@ -82,10 +83,8 @@
   {:else if view.kind === 'error'}
     <div class="degree-prose" role="alert">
       <p class="degree-error">{view.message}</p>
-      <button
-        type="button"
-        class="btn btn-primary"
-        onclick={() => degreeSheetService.retry()}>Try again</button
+      <Button variant="primary" onclick={() => degreeSheetService.retry()}
+        >Try again</Button
       >
     </div>
   {/if}

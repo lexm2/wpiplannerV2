@@ -1,5 +1,6 @@
 <script lang="ts">
-  import listStyles from '../../styles/components/course-list.module.css';
+  import Button from '../ui/Button.svelte';
+  import TermBadge from '../ui/TermBadge.svelte';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import Modal from './Modal.svelte';
   import { modalState } from './modalState.svelte';
@@ -174,41 +175,15 @@
                   {sc.course.academicYear ?? '-'}
                 </div>
               </div>
-              <div
-                class={['as-card-terms', listStyles['term-badges-container']]}
-              >
+              <div class="as-card-terms">
                 {#each badgeTerms(available) as term (term)}
-                  {#if available.has(term)}
-                    <button
-                      type="button"
-                      class={[
-                        listStyles['term-badge'],
-                        { [listStyles['selected']]: isSelected(sc, term) },
-                      ]}
-                      aria-pressed={isSelected(sc, term)}
-                      data-term={term}
-                      data-term-badge
-                      data-course-id={sc.course.id}
-                      onclick={e => {
-                        e.stopPropagation();
-                        toggleTerm(sc, term);
-                      }}
-                    >
-                      <span class={listStyles['term-letter']}>{term}</span>
-                    </button>
-                  {:else}
-                    <span
-                      class={[
-                        listStyles['term-badge'],
-                        listStyles['unavailable'],
-                      ]}
-                      data-term={term}
-                      data-term-badge
-                      data-course-id={sc.course.id}
-                    >
-                      <span class={listStyles['term-letter']}>{term}</span>
-                    </span>
-                  {/if}
+                  <TermBadge
+                    {term}
+                    courseId={sc.course.id}
+                    status={available.has(term) ? 'neutral' : 'unavailable'}
+                    pressed={isSelected(sc, term)}
+                    onclick={() => toggleTerm(sc, term)}
+                  />
                 {/each}
               </div>
             </div>
@@ -216,10 +191,8 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button
-          class="modal-btn btn-primary"
-          data-action="next"
-          onclick={() => next(close)}>Next</button
+        <Button variant="primary" data-action="next" onclick={() => next(close)}
+          >Next</Button
         >
       </div>
     {/snippet}

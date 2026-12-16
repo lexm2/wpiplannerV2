@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
+  import TermBadge from '../ui/TermBadge.svelte';
   import { untrack } from 'svelte';
   import Modal from './Modal.svelte';
   import { modalState } from './modalState.svelte';
@@ -292,9 +294,7 @@
         <div class={styles['drop-zone']}>
           {@html getInlineSVG('CALENDAR_DOWN', 'drop-icon')}
           <span class={styles['drop-title']}>Drop an .ics file here</span>
-          <button type="button" class="modal-btn btn-primary" onclick={pick}>
-            Choose file
-          </button>
+          <Button variant="primary" onclick={pick}>Choose file</Button>
         </div>
         <ul class={styles.help}>
           <li>
@@ -400,9 +400,7 @@
                       <span>{timeRangeLabel(c.startTime, c.endTime)}</span>
                       <span class={eventRows.badges}>
                         {#each c.terms as t (t)}
-                          <span class={eventRows.badge} data-term-badge
-                            >{t}</span
-                          >
+                          <TermBadge term={t} />
                         {/each}
                       </span>
                     </span>
@@ -435,19 +433,18 @@
       {/if}
     </div>
     <div class="modal-footer">
-      <button class="modal-btn btn-secondary" onclick={close}>Cancel</button>
+      <Button variant="secondary" onclick={close}>Cancel</Button>
       {#if payload.status === 'ready'}
-        <button
-          class="modal-btn {candidates.length > 0
-            ? 'btn-secondary'
-            : 'btn-primary'}"
+        <Button
+          variant={candidates.length > 0 ? 'secondary' : 'primary'}
           onclick={pick}
         >
           Choose another file
-        </button>
+        </Button>
         {#if candidates.length > 0}
-          <button
-            class="modal-btn btn-primary"
+          <Button
+            variant="primary"
+            icon={selected.length > 0 ? 'CHECK' : undefined}
             disabled={selected.length === 0}
             onclick={() => add(close)}
           >
@@ -456,11 +453,10 @@
             {:else if selected.length === 0}
               Select events to add
             {:else}
-              {@html getInlineSVG('CHECK', 'btn-icon')}
               Add {selected.length}
               {selected.length === 1 ? 'event' : 'events'}
             {/if}
-          </button>
+          </Button>
         {/if}
       {/if}
     </div>

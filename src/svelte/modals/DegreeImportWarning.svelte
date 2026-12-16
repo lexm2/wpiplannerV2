@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   import Modal from './Modal.svelte';
   import { modalState } from './modalState.svelte';
   import { yearLabel } from '../../utils/yearLabel';
@@ -68,12 +69,12 @@
     </div>
     <div class="modal-footer">
       <a
-        class="modal-btn btn-secondary"
+        class="btn btn-secondary"
         href={TRACKING_SHEETS_URL}
         target="_blank"
         rel="noopener noreferrer">Tracking sheets</a
       >
-      <button class="modal-btn btn-primary" onclick={close}>Got it</button>
+      <Button variant="primary" onclick={close}>Got it</Button>
     </div>
   {/snippet}
 </Modal>

@@ -129,7 +129,8 @@ test.describe('settings dropdown', () => {
     await load(page);
     await page.click('#settings-menu-btn');
     await expect(settingsMenu(page)).toBeVisible();
-    await bookmark(page).click();
+    // A row further down: the open menu covers the first rows' buttons.
+    await page.getByTitle('Add bookmark').nth(5).click();
     await expect(settingsMenu(page)).toHaveCount(0);
     // The click still reached the control.
     await expect(page.getByTitle('Remove bookmark')).toHaveCount(1);

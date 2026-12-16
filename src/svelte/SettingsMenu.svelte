@@ -161,16 +161,15 @@
 
 <button
   id="settings-menu-btn"
-  class="btn btn-icon settings-menu-btn"
+  class="btn icon-action header-control settings-menu-btn"
   title="Settings"
   aria-label="Settings menu"
   aria-haspopup="menu"
   aria-expanded={open}
   aria-controls={open ? 'settings-dropdown-menu' : undefined}
-  class:open
   bind:this={trigger}
   onkeydown={onTriggerKeydown}
-  onclick={toggle}>{@html getInlineSVG('SETTINGS', 'settings-icon')}</button
+  onclick={toggle}>{@html getInlineSVG('SETTINGS')}</button
 >
 
 {#if open}

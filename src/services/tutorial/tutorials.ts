@@ -233,7 +233,7 @@ const autoSchedule: Tutorial = {
     },
     {
       waitFor: 'click',
-      selector: '.modal-btn[data-action="next"]',
+      selector: '.modal-footer [data-action="next"]',
       title: 'On to your preferences',
       description: 'Click Next in this window.',
       does: { modal: 'auto-schedule-filter' },

@@ -2,16 +2,10 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  transition:
-    background-color 0.5s ease,
-    color 0.5s ease,
-    border-color 0.5s ease,
-    fill 0.5s ease,
-    stroke 0.5s ease;
 }
 
-/* ThemeManager sets this for the frame a theme swap lands in. Without it every
-   element above, and every `var(--effect-transition)` rule, would fade its
+/* ThemeManager sets this for the frame a theme swap lands in. Without it
+   components with transitions would fade their
    colors on the main thread at once; the view transition below does the fade
    on the compositor instead. */
 html.theme-switching *,
@@ -22,7 +16,7 @@ html.theme-switching *::after {
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 250ms;
+  animation-duration: var(--motion-standard);
   animation-timing-function: ease;
 }
 
@@ -67,6 +61,7 @@ button:focus:not(:focus-visible),
 
 body {
   font-family: var(--font-family);
+  font-size: var(--font-size-body);
   background-color: var(--color-background);
   color: var(--color-text);
   font-weight: var(--font-weight-regular);
@@ -92,4 +87,12 @@ h3,
   height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+:where(button, [role='button'], a, input, select, textarea) {
+  transition: var(--effect-transition);
+}
+
+:where(input[type='checkbox'], input[type='radio'], input[type='range']) {
+  accent-color: var(--color-primary);
 }

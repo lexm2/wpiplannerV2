@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   import { untrack } from 'svelte';
   import Modal from './Modal.svelte';
   import TimeGridPicker from '../filters/TimeGridPicker.svelte';
@@ -89,7 +90,7 @@
           onchange={onAsyncChange}
         />
       {/if}
-      <button class="modal-btn btn-primary" onclick={close}>Done</button>
+      <Button variant="primary" onclick={close}>Done</Button>
     </div>
   {/snippet}
 </Modal>

@@ -11,7 +11,7 @@ import { COURSE_FILTER_IDS } from '../filtering/sectionFilters';
 import type { ConflictCriteria } from '../../types/filters';
 import { getSelectedSections } from '../../utils/courseUtils';
 import { sectionToWeeklySlots, termsCovered } from '../../utils/timeSlotUtils';
-import { instructorsOf } from '../../core/filtering/filters/RMPRatingFilter';
+import { instructorsOf } from '../../utils/sectionDisplay';
 
 export interface ScheduleResult {
   course: Course;

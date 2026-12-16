@@ -3,35 +3,20 @@
   import Field from '../ui/Field.svelte';
   import { scaleFade } from '../transitions';
   import { modalState } from './modalState.svelte';
-  import { rateMyProfessorService } from '../../services/external/RateMyProfessorService';
   import { getInlineSVG } from '../../utils/iconPaths';
-  import { TimeUtils } from '../../utils/timeUtils';
+  import SeatAvailability from '../ui/SeatAvailability.svelte';
+  import MeetingTime from '../ui/MeetingTime.svelte';
   import {
     getPeriodTypeClass,
     getPeriodTypeLabel,
   } from '../../utils/periodType';
   import { componentWizardService } from '../../services/scheduling/componentWizardService';
-  import { isAsyncPeriod } from '../wizardLogic';
-  import type { Period } from '../../types/types';
+  import ProfessorList from '../ui/ProfessorList.svelte';
+  import { instructorsOf, isAsyncPeriod } from '../../utils/sectionDisplay';
 
   let { onRequestClose }: { onRequestClose: () => void } = $props();
 
   const data = $derived(modalState.sectionInfo);
-
-  interface ProfessorLink {
-    name: string;
-    rmpUrl: string | null;
-  }
-  const professors = $derived.by<ProfessorLink[]>(() => {
-    if (!data) return [];
-    const names = [
-      ...new Set(data.section.periods.flatMap(p => p.instructors)),
-    ];
-    return names.map(name => ({
-      name,
-      rmpUrl: rateMyProfessorService.getProfessorRMPUrl(name),
-    }));
-  });
 
   const creditsDisplay = $derived(
     data
@@ -40,35 +25,6 @@
         : `${data.course.minCredits}-${data.course.maxCredits}`
       : '',
   );
-
-  const isAvailable = $derived(!!data && data.section.seatsAvailable > 0);
-  const enrollmentClass = $derived(
-    isAvailable
-      ? 'section-enrollment-indicator--available'
-      : 'section-enrollment-indicator--full',
-  );
-  const enrollmentText = $derived(
-    data
-      ? isAvailable
-        ? `${data.section.seatsAvailable} seats available`
-        : 'Full'
-      : '',
-  );
-
-  function periodDays(period: Period): string {
-    // Week order: the day codes (M, T, W, R, F) do not sort alphabetically.
-    return TimeUtils.DAYS_ORDER.filter(d => period.days.has(d)).join(', ');
-  }
-
-  function periodTime(period: Period): string {
-    return `${period.startTime.displayTime} - ${period.endTime.displayTime}`;
-  }
-
-  function periodLocation(period: Period): string {
-    return period.building && period.room
-      ? `${period.building} ${period.room}`
-      : period.location || 'TBA';
-  }
 
   function onColorInput(event: Event): void {
     data?.onColorChange((event.target as HTMLInputElement).value);
@@ -113,24 +69,7 @@
                 <div class="section-info-item">
                   <span class="section-info-label">Professor</span>
                   <span class="section-info-value">
-                    {#if professors.length > 0}
-                      {#each professors as prof, i (i)}
-                        {#if i > 0},
-                        {/if}
-                        {#if prof.rmpUrl}
-                          <a
-                            href={prof.rmpUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="professor-link">{prof.name}</a
-                          >
-                        {:else}
-                          {prof.name}
-                        {/if}
-                      {/each}
-                    {:else}
-                      TBA
-                    {/if}
+                    <ProfessorList names={instructorsOf(data.section)} />
                   </span>
                 </div>
                 <div class="section-info-item">
@@ -161,18 +100,7 @@
                   </div>
                 </Field>
               </div>
-              <div class="section-enrollment-badge">
-                <span class="section-enrollment-indicator {enrollmentClass}">
-                  <span class="section-enrollment-dot"></span>
-                  {enrollmentText}
-                </span>
-                {#if data.section.maxWaitlist > 0}
-                  <span class="section-enrollment-waitlist"
-                    >Waitlist: {data.section.actualWaitlist}/{data.section
-                      .maxWaitlist}</span
-                  >
-                {/if}
-              </div>
+              <SeatAvailability section={data.section} />
             </div>
           </div>
 
@@ -187,42 +115,23 @@
             <div class="section-card-content">
               <div class="section-periods-list">
                 {#each data.section.periods as period, i (i)}
-                  {#if isAsyncPeriod(period)}
-                    <div class="section-period section-period--async">
-                      <div
-                        class="section-period-type {getPeriodTypeClass(
-                          period.type,
-                        )}"
-                      >
-                        {getPeriodTypeLabel(period.type)}
-                      </div>
-                      <div class="section-period-details">
-                        <div class="section-card-async-badge">
-                          {@html getInlineSVG('CLOCK', 'async-icon')}
-                          <span>Asynchronous</span>
-                        </div>
-                      </div>
+                  <div
+                    class={[
+                      'section-period',
+                      { 'section-period--async': isAsyncPeriod(period) },
+                    ]}
+                  >
+                    <div
+                      class="section-period-type {getPeriodTypeClass(
+                        period.type,
+                      )}"
+                    >
+                      {getPeriodTypeLabel(period.type)}
                     </div>
-                  {:else}
-                    <div class="section-period">
-                      <div
-                        class="section-period-type {getPeriodTypeClass(
-                          period.type,
-                        )}"
-                      >
-                        {getPeriodTypeLabel(period.type)}
-                      </div>
-                      <div class="section-period-details">
-                        <div class="section-period-schedule">
-                          {periodDays(period)}
-                          {periodTime(period)}
-                        </div>
-                        <div class="section-period-location">
-                          {periodLocation(period)}
-                        </div>
-                      </div>
+                    <div class="section-period-details">
+                      <MeetingTime {period} />
                     </div>
-                  {/if}
+                  </div>
                 {/each}
               </div>
             </div>

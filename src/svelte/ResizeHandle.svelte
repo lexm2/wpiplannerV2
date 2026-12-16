@@ -194,7 +194,7 @@
     transform: translateX(-50%);
     width: 2px;
     background: transparent;
-    transition: background 0.12s ease;
+    transition: background var(--motion-feedback) ease;
   }
 
   .resize-handle:hover::after,

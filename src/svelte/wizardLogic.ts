@@ -5,7 +5,6 @@ import type {
   ComponentKind,
   Course,
   Section,
-  Period,
   SectionsByKind,
 } from '../types/types';
 
@@ -14,14 +13,7 @@ import {
   COURSE_FILTER_IDS,
   sectionFilters,
 } from '../services/filtering/sectionFilters';
-import { semesterTermLabel, termRank } from '../utils/typeGuards';
-
-const TERM_NAMES: Record<string, string> = {
-  A: 'A Term (Fall 1)',
-  B: 'B Term (Fall 2)',
-  C: 'C Term (Spring 1)',
-  D: 'D Term (Spring 2)',
-};
+import { termRank } from '../utils/typeGuards';
 
 /** No lectures, only standalone labs. */
 export function isLabOnly(course: Course): boolean {
@@ -140,56 +132,6 @@ export function groupSectionsByTerm(
   return Array.from(grouped.entries())
     .sort((a, b) => termRank(a[0]) - termRank(b[0]))
     .map(([term, sections]) => ({ term, sections }));
-}
-
-export function getTermName(term: string): string {
-  return TERM_NAMES[term] || semesterTermLabel(term) || `${term} Term`;
-}
-
-/** Async = explicit flag or a 12:00-12:00 placeholder time. */
-export function isAsyncPeriod(period: Period | undefined): boolean {
-  return Boolean(
-    period?.isAsync ||
-    (period &&
-      period.startTime.hours === 12 &&
-      period.startTime.minutes === 0 &&
-      period.endTime.hours === 12 &&
-      period.endTime.minutes === 0),
-  );
-}
-
-/**
- * A section's distinct meetings. A section can meet in several blocks (a lecture
- * plus a 6 AM T/W/R slot, a split MTRF 12:00 and 1:00 pair); the card has to
- * show all of them, and exact duplicates collapse to one row.
- */
-export function sectionMeetings(section: Section): Period[] {
-  const seen = new Set<string>();
-  return section.periods.filter(p => {
-    const key = [
-      Array.from(p.days).join(''),
-      p.startTime.displayTime,
-      p.endTime.displayTime,
-      p.location,
-      p.isAsync ? 'async' : '',
-    ].join('|');
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
-export function getSeatsInfo(section: Section): string {
-  return section.seatsAvailable > 0
-    ? `${section.seatsAvailable}/${section.seats} seats remaining`
-    : `Full (${section.actualWaitlist}/${section.maxWaitlist} waitlist)`;
-}
-
-export function getRmpRatingClass(
-  rating: string,
-): 'excellent' | 'good' | 'poor' {
-  const n = parseFloat(rating);
-  return n >= 4.0 ? 'excellent' : n >= 3.0 ? 'good' : 'poor';
 }
 
 /**

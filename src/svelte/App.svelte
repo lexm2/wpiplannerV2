@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getInlineSVG } from '../utils/iconPaths';
   import styles from '../styles/components/right-panel.module.css';
   import { untrack } from 'svelte';
   import { wizardState } from './wizardState.svelte';
@@ -38,6 +39,8 @@
   import DegreeProjectNote from './DegreeProjectNote.svelte';
   import SelectedCoursesPanel from './SelectedCoursesPanel.svelte';
   import { courseListState } from './courseListState.svelte';
+  import { createCatalogResults } from './catalogResults.svelte';
+  import CatalogOverview from './CatalogOverview.svelte';
   import CourseDescription from './CourseDescription.svelte';
   import PageTabs from './PageTabs.svelte';
   import UndoRedoButtons from './UndoRedoButtons.svelte';
@@ -169,6 +172,8 @@
     courseListState.selectedCourseId;
     descriptionEl?.scrollTo({ top: 0 });
   });
+
+  const catalog = untrack(() => createCatalogResults(services.filterService));
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
@@ -195,7 +200,7 @@
 <header class="app-header">
   <div class="header-content">
     <div class="header-left">
-      <h1>WPI Course Planner</h1>
+      <h1><span>WPI</span> Course Planner</h1>
       <div class="header-subtitle">
         <div class="timestamps-container">
           <span id="client-timestamp">{timestampState.clientLabel}</span>
@@ -228,23 +233,11 @@
       </div>
       <button
         id="schedule-picker-btn"
-        class="btn btn-icon"
+        class="btn header-control"
         title="Select Schedule"
         onclick={openSchedulePicker}
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-          <line x1="16" y1="2" x2="16" y2="6" />
-          <line x1="8" y1="2" x2="8" y2="6" />
-          <line x1="3" y1="10" x2="21" y2="10" />
-        </svg>
+        {@html getInlineSVG('CALENDAR')}
         <span id="schedule-picker-label">{scheduleName}</span>
       </button>
       <div class="theme-selector">
@@ -300,6 +293,7 @@
       <DegreeFilterBanner filterService={services.filterService} />
       <DegreeProjectNote filterService={services.filterService} />
       <CourseList
+        filtered={catalog.courses}
         filterService={services.filterService}
         courseSelectionService={services.courseSelectionService}
         profileStateManager={services.profileStateManager}
@@ -328,7 +322,11 @@
         id="course-description"
         bind:this={descriptionEl}
       >
-        <CourseDescription />
+        {#if courseListState.selectedCourse}
+          <CourseDescription course={courseListState.selectedCourse} />
+        {:else}
+          <CatalogOverview courses={catalog.courses} />
+        {/if}
       </div>
     </section>
   </SidePanel>
@@ -370,6 +368,7 @@
         use:wizardScrollLock={wizardState.isOpen}
       >
         <ScheduleSidebar
+          onBrowse={() => switchToPageView('planner')}
           courseSelectionService={services.courseSelectionService}
           getIncompleteInfo={(sc: SelectedCourse) =>
             componentWizardService.getIncompleteSelectionInfo(sc)}

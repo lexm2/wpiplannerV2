@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
+  import IconButton from './ui/IconButton.svelte';
   import { appState } from '../core/state/appState.svelte';
   import { getInlineSVG } from '../utils/iconPaths';
   import { showAppError } from '../services/ui/uiState.svelte';
@@ -77,46 +79,41 @@
     {#if hasSchedules}Schedule {currentIndex + 1} of {generatedCount}{/if}
   </div>
   {#if !hasSchedules}
-    <button
+    <Button
       id="auto-schedule-btn"
-      class="btn btn-primary auto-schedule-btn"
+      variant="primary"
+      icon="WAND"
+      class="auto-schedule-btn"
       title="Automatically generate a schedule"
       aria-label="Auto-generate schedule"
       disabled={generating}
-      onclick={onOpenAutoSchedule}
-      >{@html getInlineSVG('WAND', 'auto-schedule-icon')}<span
-        >Auto-Schedule</span
-      ></button
+      onclick={onOpenAutoSchedule}>Auto-Schedule</Button
     >
   {:else}
     <div class="schedule-nav-buttons">
-      <button
-        class="btn btn-secondary schedule-nav-btn"
-        title="Previous schedule"
-        aria-label="Previous schedule"
+      <IconButton
+        icon="CHEVRON_LEFT"
+        label="Previous schedule"
+        class="schedule-nav-btn"
         disabled={generating}
         onclick={prev}
-        >{@html getInlineSVG('CHEVRON_LEFT', 'schedule-nav-icon')}</button
-      >
-      <button
-        class="btn btn-secondary schedule-nav-btn"
-        title="Restart auto-schedule"
-        aria-label="Restart auto-schedule"
+      />
+      <IconButton
+        icon="ADJUSTMENTS_HORIZONTAL"
+        label="Restart auto-schedule"
+        class="schedule-nav-btn"
         disabled={generating}
         onclick={onOpenAutoSchedule}
-        >{@html getInlineSVG(
-          'ADJUSTMENTS_HORIZONTAL',
-          'schedule-nav-icon',
-        )}</button
-      >
+      />
+      <!-- Native, as the effect above needs the element to focus it. -->
       <button
-        class="btn btn-secondary schedule-nav-btn"
+        type="button"
+        class="btn icon-action schedule-nav-btn"
         title="Next schedule"
         aria-label="Next schedule"
         bind:this={nextBtn}
         disabled={generating}
-        onclick={next}
-        >{@html getInlineSVG('CHEVRON_RIGHT', 'schedule-nav-icon')}</button
+        onclick={next}>{@html getInlineSVG('CHEVRON_RIGHT')}</button
       >
     </div>
   {/if}

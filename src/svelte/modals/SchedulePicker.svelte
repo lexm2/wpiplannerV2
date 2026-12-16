@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   import { tick } from 'svelte';
   import Modal from './Modal.svelte';
   import { showConfirm } from './modalState.svelte';
@@ -437,9 +438,8 @@
               >{copySource.name}</strong
             > into it.</span
           >
-          <button
-            class="btn btn-secondary"
-            onclick={() => (copySourceId = null)}>Cancel</button
+          <Button variant="secondary" onclick={() => (copySourceId = null)}
+            >Cancel</Button
           >
         </div>
       {/if}
@@ -618,35 +618,23 @@
     <!-- Outside the scrolling list, so they stay in reach however many
          schedules there are. -->
     <div class="schedule-list-actions">
-      <button
-        class="btn btn-primary"
+      <Button
+        icon="CALENDAR_PLUS"
+        variant="primary"
         id="new-schedule-btn"
-        onclick={createNewSchedule}
-        >{@html getInlineSVG('CALENDAR_PLUS', 'modal-footer-icon')}<span
-          class="btn-text"
-        >
-          New Schedule</span
-        ></button
+        onclick={createNewSchedule}>New Schedule</Button
       >
-      <button
-        class="btn btn-secondary"
+      <Button
+        icon="CALENDAR_DOWN"
+        variant="secondary"
         id="import-schedule-btn"
-        onclick={importNew}
-        >{@html getInlineSVG('CALENDAR_DOWN', 'modal-footer-icon')}<span
-          class="btn-text"
-        >
-          Import</span
-        ></button
+        onclick={importNew}>Import</Button
       >
-      <button
-        class="btn btn-secondary"
+      <Button
+        icon="CALENDAR_UP"
+        variant="secondary"
         id="export-all-schedules-btn"
-        onclick={exportAllSchedules}
-        >{@html getInlineSVG('CALENDAR_UP', 'modal-footer-icon')}<span
-          class="btn-text"
-        >
-          Export All</span
-        ></button
+        onclick={exportAllSchedules}>Export All</Button
       >
     </div>
   </div>

@@ -84,9 +84,9 @@ describe('RateMyProfessorService.findProfessor', () => {
     expect(service.findProfessor('Shahin Farzin; Tahar El-Korchi')?.id).toBe(
       elKorchi.id,
     );
-    expect(
-      service.getRatingDisplay('Shahin Farzin; Tahar El-Korchi')?.rating,
-    ).toBe('3.1');
+    expect(service.getRatings('Shahin Farzin; Tahar El-Korchi')?.rating).toBe(
+      3.1,
+    );
   });
 
   it('rejects a lone last-name match with a different first name', async () => {
@@ -189,7 +189,7 @@ describe('RateMyProfessorService.findProfessor', () => {
 });
 
 describe('RateMyProfessorService.getRatings', () => {
-  it('rounds to the precision getRatingDisplay shows', async () => {
+  it('rounds to the precision the app shows', async () => {
     const service = await serviceWith([
       { ...prof('Amy', 'Curran', 3.96), wouldTakeAgainPercent: 88.8889 },
     ]);
@@ -198,13 +198,6 @@ describe('RateMyProfessorService.getRatings', () => {
       difficulty: 3,
       numRatings: 10,
       wouldTakeAgain: 89,
-    });
-    expect(service.getRatingDisplay('Amy Curran')).toEqual({
-      rating: '4.0',
-      difficulty: '3.0',
-      numRatings: 10,
-      wouldTakeAgain: '89%',
-      hasData: true,
     });
   });
 
@@ -223,7 +216,6 @@ describe('RateMyProfessorService.getRatings', () => {
       { ...prof('Ada', 'Lovelace'), wouldTakeAgainPercent: 0 },
     ]);
     expect(service.getRatings('Amy Curran')?.wouldTakeAgain).toBeNull();
-    expect(service.getRatingDisplay('Amy Curran')?.wouldTakeAgain).toBeNull();
     expect(service.getRatings('Laura Susanin')?.wouldTakeAgain).toBeNull();
     // Nobody would take again is data.
     expect(service.getRatings('Ada Lovelace')?.wouldTakeAgain).toBe(0);

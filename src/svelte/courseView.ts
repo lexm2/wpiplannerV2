@@ -1,7 +1,7 @@
 import { getAllSections } from '../utils/courseUtils';
+import { seatStatus, type SeatStatus } from '../utils/seats';
 import { QUARTER_TERMS, TERM_ORDER } from '../utils/typeGuards';
-import { instructorsOf } from '../core/filtering/filters/RMPRatingFilter';
-import { rateMyProfessorService } from '../services/external/RateMyProfessorService';
+import { instructorsOf } from '../utils/sectionDisplay';
 import type { Course, Section } from '../types/types';
 
 /**
@@ -12,35 +12,17 @@ import type { Course, Section } from '../types/types';
 
 const MAX_BADGES = 100;
 
-type ProfLink = { text: string; url: string | null };
-
 interface SectionBadge {
   key: string;
   number: string;
-  isFull: boolean;
-  profPlain: string;
-  profs: ProfLink[];
+  status: SeatStatus;
+  instructors: string[];
 }
 
 interface TermInfo {
   term: string;
-  available: boolean;
-  allFull: boolean;
-  /** Nothing but interest-list placeholders: no real section to be full. */
-  onlyInterestList: boolean;
+  status: SeatStatus | 'unavailable';
 }
-
-/**
- * "Full" judges real sections. An interest list always shows zero seats, so
- * counting it would label a term full when filters merely hid its sections.
- */
-const termStatus = (secs: Section[]) => {
-  const real = secs.filter(s => !s.isInterestList);
-  return {
-    allFull: real.length > 0 && real.every(s => s.seatsAvailable <= 0),
-    onlyInterestList: real.length === 0,
-  };
-};
 
 export interface CourseView {
   course: Course;
@@ -49,15 +31,18 @@ export interface CourseView {
   sectionsByTerm: Map<string, TermSections>;
 }
 
-interface TermSections {
+export interface TermSections {
+  term: string;
   badges: SectionBadge[];
   overflow: number;
-  allFull: boolean;
-  onlyInterestList: boolean;
 }
 
-export const INTEREST_LIST_ONLY_TITLE =
-  'Only an interest list is shown - other sections are not scheduled or are hidden by your filters';
+/** Why a term's badge is not simply open; other statuses need no tooltip. */
+export const TERM_STATUS_TITLES: Partial<Record<TermInfo['status'], string>> = {
+  full: 'All sections full',
+  interest:
+    'Only an interest list is shown - other sections are not scheduled or are hidden by your filters',
+};
 
 // Identity-keyed memo: a CourseView depends only on the Course object, which is
 // a `$state.raw` value replaced wholesale on data refresh - so a cache hit means
@@ -77,8 +62,7 @@ export function buildCourseView(course: Course): CourseView {
     sectionsByTermRaw.get(term)!.push(section);
   }
 
-  const hasWarning =
-    allSecs.length > 0 && allSecs.every(s => s.seatsAvailable <= 0);
+  const hasWarning = seatStatus(allSecs) === 'full';
 
   // Quarters always get a badge (greyed when not offered) so rows line up;
   // semester terms only when the course offers them.
@@ -89,10 +73,7 @@ export function buildCourseView(course: Course): CourseView {
     const secs = sectionsByTermRaw.get(term);
     return {
       term,
-      available: !!secs,
-      ...(secs
-        ? termStatus(secs)
-        : { allFull: false, onlyInterestList: false }),
+      status: secs ? seatStatus(secs) : 'unavailable',
     };
   });
 
@@ -122,29 +103,17 @@ export function buildCourseView(course: Course): CourseView {
 
     const total = deduped.length;
     const display = deduped.slice(0, MAX_BADGES);
-    const badges: SectionBadge[] = display.map((section, i) => {
-      const profArray = instructorsOf(section);
-      const profPlain = profArray.join(', ') || 'TBA';
-      const profs: ProfLink[] =
-        profArray.length > 0
-          ? profArray.map(prof => ({
-              text: prof,
-              url: rateMyProfessorService.getProfessorRMPUrl(prof),
-            }))
-          : [{ text: 'TBA', url: null }];
-      return {
-        key: `${section.number}-${i}`,
-        number: section.number,
-        isFull: section.seatsAvailable <= 0,
-        profPlain,
-        profs,
-      };
-    });
+    const badges: SectionBadge[] = display.map((section, i) => ({
+      key: `${section.number}-${i}`,
+      number: section.number,
+      status: seatStatus([section]),
+      instructors: instructorsOf(section),
+    }));
 
     sectionsByTerm.set(term, {
+      term,
       badges,
       overflow: total > MAX_BADGES ? total - MAX_BADGES : 0,
-      ...termStatus(sections),
     });
   }
 

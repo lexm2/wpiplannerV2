@@ -2,6 +2,7 @@
   import { appState } from '../../core/state/appState.svelte';
   import { LIST } from '../../services/degree/sheet/fillSheet';
   import { statusWords } from '../../services/degree/sheet/writing';
+  import Button from '../ui/Button.svelte';
   import { courseDrag, draggableCourse } from './courseDrag.svelte';
   import { degreeState } from './degreeState.svelte';
   import { pickUp } from './placing';
@@ -74,12 +75,10 @@
           Click <strong>Export to Excel</strong> at the top of the requirements grid.
         </li>
       </ol>
-      <button
-        type="button"
-        class="btn btn-secondary"
+      <Button
         disabled={degreeState.status === 'parsing'}
         onclick={() => document.getElementById('degree-import-file')?.click()}
-        >Choose the file</button
+        >Choose the file</Button
       >
       <p>
         You can also drop it anywhere on the page. Courses you're registered for

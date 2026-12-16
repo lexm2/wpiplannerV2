@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   import FilterSection from './FilterSection.svelte';
   import { openModal } from '../../services/ui/uiState.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
@@ -30,10 +31,10 @@
 
   <div class={styles.panelRow}>
     <span class={styles.panelSummary}>{summary}</span>
-    <button
+    <Button
       id="edit-times-btn"
-      class="modal-btn btn-secondary"
-      onclick={() => openModal('time-grid')}>Edit times…</button
+      variant="secondary"
+      onclick={() => openModal('time-grid')}>Edit times…</Button
     >
   </div>
 </FilterSection>

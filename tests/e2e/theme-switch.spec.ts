@@ -3,7 +3,7 @@ import { test, expect, type Page } from './fixtures';
 /**
  * Guards the cost of a theme swap.
  *
- * reset.css gives every element a color transition, so a swap used to start
+ * When every element inherited a color transition, a swap could start
  * one CSS transition per element - thousands once the course list has paged
  * in a few hundred rows - and recalc and repaint all of them every frame of
  * the fade. ThemeManager now holds `theme-switching` on <html> while the new

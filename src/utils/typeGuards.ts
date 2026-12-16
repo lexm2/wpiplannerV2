@@ -36,11 +36,23 @@ export function termRank(term: string): number {
   return i === -1 ? TERM_ORDER.length : i;
 }
 
+const TERM_NAMES: Record<string, { short: string; long: string }> = {
+  A: { short: 'A Term', long: 'A Term (Fall 1)' },
+  B: { short: 'B Term', long: 'B Term (Fall 2)' },
+  C: { short: 'C Term', long: 'C Term (Spring 1)' },
+  D: { short: 'D Term', long: 'D Term (Spring 2)' },
+  F: { short: 'Fall semester', long: 'Fall semester (A and B terms)' },
+  S: { short: 'Spring semester', long: 'Spring semester (C and D terms)' },
+};
+
+/** A term's display name; 'long' says where it falls in the year. */
+export function termName(term: string, form: 'short' | 'long' = 'short') {
+  return TERM_NAMES[term]?.[form] ?? `${term} Term`;
+}
+
 /** A tooltip for a semester term's badge, which a single letter undersells. */
 export function semesterTermLabel(term: string): string | undefined {
-  if (term === 'F') return 'Fall semester (A and B terms)';
-  if (term === 'S') return 'Spring semester (C and D terms)';
-  return undefined;
+  return SEMESTER_TERMS.includes(term) ? termName(term, 'long') : undefined;
 }
 
 /**

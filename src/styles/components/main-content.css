@@ -1,5 +1,5 @@
 .main-content {
-  background: var(--color-background-alt);
+  background: var(--color-background);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -7,8 +7,8 @@
 }
 
 .content-header {
-  padding: 1rem 2rem 1rem;
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-4) 1.25rem;
+  border-bottom: 1px solid var(--color-rule);
   display: flex;
   align-items: center;
 }
@@ -16,7 +16,7 @@
 .content-controls {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex: 1;
 }
 
@@ -28,61 +28,19 @@
 .content-controls-filter-host {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-shrink: 0;
 }
 
 .filter-buttons {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-}
-
-.filter-btn {
-  padding: 0.5rem 0.75rem;
-  font-size: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 40px;
-  min-height: 36px;
-  box-sizing: border-box;
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-  transition: var(--effect-transition);
-}
-
-.filter-btn:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.filter-btn.active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-
-.filter-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.filter-icon,
-.bookmark-icon {
-  width: 18px;
-  height: 18px;
-  display: block;
-  pointer-events: none;
-  color: inherit;
 }
 
 .course-container {
   flex: 1;
-  padding: 1.5rem 2rem;
+  padding: var(--space-4) 1.25rem;
   overflow-y: auto;
 }
 
@@ -103,7 +61,7 @@
 /* input.css is imported after this file, so `.field--panel .field-shell` would
    win at equal specificity; the extra `.field` raises this above it. */
 .field.search-field .field-shell {
-  padding-left: 1rem;
+  padding-left: var(--space-4);
 }
 
 /* Keyed to the list column, not the window: whether the toggle fits depends on
@@ -154,7 +112,7 @@
 }
 
 html.is-mobile .filter-buttons {
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 /* Phone widths: the same 0.75rem gutter as the header, and a toolbar of just
@@ -162,18 +120,18 @@ html.is-mobile .filter-buttons {
    modal, so its shortcut button goes. */
 @media (max-width: 560px) {
   .content-header {
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
   }
 
   .course-container {
-    padding: 0.75rem;
+    padding: var(--space-3);
   }
 
   #bookmark-filter-btn {
     display: none;
   }
 
-  .content-controls .filter-btn {
+  .content-controls .icon-action {
     min-width: 44px;
     min-height: 44px;
   }

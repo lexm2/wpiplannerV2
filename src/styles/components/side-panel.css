@@ -14,11 +14,11 @@
 /* The border sits on the same edge as the handle, so the seam the user grabs is
    the line they see. */
 .side-panel-right {
-  border-right: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-rule);
 }
 
 .side-panel-left {
-  border-left: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-rule);
 }
 
 /* Drawer mode - SidePanel sets .side-panel-drawer wherever its page hides the
@@ -40,8 +40,8 @@
   box-shadow: var(--effect-shadow-large);
   visibility: hidden;
   transition:
-    transform 0.25s ease,
-    visibility 0s linear 0.25s;
+    transform var(--motion-standard) ease,
+    visibility 0s linear var(--motion-standard);
 }
 
 .side-panel-drawer.side-panel-right {
@@ -57,18 +57,12 @@
 .side-panel-drawer.side-panel-open {
   visibility: visible;
   transform: none;
-  transition: transform 0.25s ease;
+  transition: transform var(--motion-standard) ease;
 }
 
 /* Following a finger (SidePanel's swipe to close): no easing to lag behind. */
 .side-panel.side-panel-drawer.side-panel-dragging {
   transition: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .side-panel.side-panel-drawer {
-    transition: none;
-  }
 }
 
 .side-panel-backdrop {
@@ -87,14 +81,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 0.75rem 0 1.5rem;
-  border-bottom: 1px solid var(--color-border);
+  padding: 0 var(--space-3) 0 var(--space-6);
+  border-bottom: 1px solid var(--color-rule);
   background: var(--color-surface);
 }
 
 .side-panel-drawer-title {
-  font-size: 1rem;
-  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text);
 }
 
@@ -102,13 +96,13 @@
    breakpoints as drawerState.svelte.ts. */
 button.drawer-toggle {
   display: none;
-  gap: 0.4rem;
-  font-size: 0.875rem;
+  gap: var(--space-2);
+  font-size: var(--font-size-detail);
 }
 
 .drawer-toggle-icon {
-  width: 18px;
-  height: 18px;
+  width: var(--icon-medium);
+  height: var(--icon-medium);
   flex-shrink: 0;
 }
 
@@ -121,11 +115,11 @@ button.drawer-toggle {
 .drawer-toggle-count {
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-card);
   background: var(--color-primary);
   color: var(--color-text-inverse);
-  font-size: 0.7rem;
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-heavy);
   line-height: 18px;
   text-align: center;
@@ -160,7 +154,7 @@ button.drawer-toggle {
      and the close button is a full 44px target whose icon lines up with that
      gutter's right edge. */
   .side-panel-drawer-bar {
-    padding: 0 0.25rem 0 1rem;
+    padding: 0 var(--space-1) 0 var(--space-4);
   }
 
   /* Inside the button, so the bar's edge does not clip the ring. */

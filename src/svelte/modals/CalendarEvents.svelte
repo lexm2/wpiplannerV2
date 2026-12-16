@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
+  import TermBadge from '../ui/TermBadge.svelte';
   import Modal from './Modal.svelte';
   import { appState } from '../../core/state/appState.svelte';
   import { localEventService } from '../../services/scheduling/localEventService';
@@ -8,7 +10,6 @@
     timeRangeLabel,
     whenLabel,
   } from '../../utils/localEventFormat';
-  import { getInlineSVG } from '../../utils/iconPaths';
   import styles from '../../styles/components/calendar-events-modal.module.css';
   import eventRows from '../../styles/components/event-rows.module.css';
 
@@ -52,24 +53,22 @@
   {#snippet children(close)}
     <div class="modal-body {styles.body}">
       <div class={styles.actions}>
-        <button
-          type="button"
+        <Button
           id="add-event-btn"
-          class="modal-btn btn-primary"
+          icon="CALENDAR_REPEAT"
+          variant="primary"
           onclick={() => localEventService.openAddModal()}
         >
-          {@html getInlineSVG('CALENDAR_REPEAT', 'btn-icon')}
           Add event
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           id="import-ics-btn"
-          class="modal-btn btn-secondary"
+          icon="CALENDAR_DOWN"
+          variant="secondary"
           onclick={() => localEventService.openImportModal()}
         >
-          {@html getInlineSVG('CALENDAR_DOWN', 'btn-icon')}
           Import from calendar (.ics)
-        </button>
+        </Button>
       </div>
 
       {#if events.length === 0}
@@ -93,14 +92,13 @@
                 : `${events.length} ${events.length === 1 ? 'event' : 'events'}`}
             </span>
           </label>
-          <button
-            type="button"
-            class="modal-btn btn-danger"
+          <Button
+            variant="danger"
             disabled={chosen.length === 0}
             onclick={deleteChosen}
           >
             Delete selected ({chosen.length})
-          </button>
+          </Button>
         </div>
         <ul class={[eventRows.list, styles.list]}>
           {#each events as event (event.id)}
@@ -126,7 +124,7 @@
                   {#if !oneTime}
                     <span class={eventRows.badges}>
                       {#each event.terms ?? [] as t (t)}
-                        <span class={eventRows.badge} data-term-badge>{t}</span>
+                        <TermBadge term={t} />
                       {/each}
                     </span>
                   {/if}
@@ -152,7 +150,7 @@
       {/if}
     </div>
     <div class="modal-footer">
-      <button class="modal-btn btn-secondary" onclick={close}>Done</button>
+      <Button variant="secondary" onclick={close}>Done</Button>
     </div>
   {/snippet}
 </Modal>

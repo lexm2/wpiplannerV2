@@ -12,6 +12,7 @@
   import { menuKeys, refocusAfter } from './focusHelpers';
   import { degreeState } from './degreeState.svelte';
   import { sheetZoom } from './sheetZoom.svelte';
+  import Button from '../ui/Button.svelte';
   import SheetPicker from './SheetPicker.svelte';
 
   let { degreeImportService }: { degreeImportService: DegreeImportService } =
@@ -115,12 +116,11 @@
   <SheetPicker />
   <div class="sheet-bar-actions">
     {#if !record}
-      <button
-        type="button"
-        class="btn btn-secondary sheet-import"
+      <Button
+        class="sheet-import"
         disabled={parsing}
         title="Fill in the courses you have completed from your Workday progress"
-        onclick={() => fileInput?.click()}>Import from Workday</button
+        onclick={() => fileInput?.click()}>Import from Workday</Button
       >
     {/if}
     {#if sheet}
@@ -150,13 +150,13 @@
           >{@html getInlineSVG('PLUS', 'sheet-bar-icon')}</button
         >
       </div>
-      <button
-        type="button"
-        class="btn btn-primary sheet-download"
+      <Button
+        variant="primary"
+        icon="DOWNLOAD"
+        class="sheet-download"
         disabled={downloading}
         onclick={download}
-        >{@html getInlineSVG('DOWNLOAD', 'sheet-bar-icon')}
-        {downloading ? 'Making PDF...' : 'Download PDF'}</button
+        >{downloading ? 'Making PDF...' : 'Download PDF'}</Button
       >
     {/if}
     <div class="sheet-more">
