@@ -49,6 +49,9 @@ class DegreeState {
   status = $state<'empty' | 'parsing' | 'ready' | 'error'>('empty');
   errorMessage = $state<string | null>(null);
 
+  /** Saved work has been read. Until then there is no sheet to write on. */
+  loaded = $state(false);
+
   /** Persisted by DegreeSheetService. */
   config = $state.raw<DegreeSheetConfig>(EMPTY_SHEET_CONFIG);
 
@@ -69,12 +72,14 @@ class DegreeState {
   });
 
   choice = $derived.by<SheetChoice>(() =>
-    chooseSheet(
-      this.config.sheetId,
-      this.record,
-      this.index,
-      this.workedSheets,
-    ),
+    this.loaded
+      ? chooseSheet(
+          this.config.sheetId,
+          this.record,
+          this.index,
+          this.workedSheets,
+        )
+      : { kind: 'waiting' },
   );
 
   view = $derived.by<DegreePageView>(() => {

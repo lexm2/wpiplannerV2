@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { PDF_JS_NOISE } from './degreePage';
 import { expectAppMatchesTutorial } from './tutorialExpect';
 
 /**
@@ -112,31 +113,41 @@ const filters = (page: Page) =>
     ),
   );
 
-test('hands back the student’s filters, search and page', async ({ page }) => {
-  await returningStudent(page);
-  await page.fill('.search-input-wrapper input', 'calculus');
-  await page.evaluate(() =>
-    (window as any).services.filterService.addFilter('term', { terms: ['A'] }),
-  );
-  await expect
-    .poll(async () => (await filters(page)).searchText?.query)
-    .toBe('calculus');
-  await page.click('#degree-tab');
-  const before = await filters(page);
+test.describe('from the Degree page', () => {
+  test.use({ expectedConsole: PDF_JS_NOISE });
 
-  await startFromMenu(page, 'welcome');
-  // Their search would otherwise hide the very course the step points at.
-  await walkTo(page, 'welcome#2');
-  await expect(page.locator((await currentStep(page))!.selector)).toBeVisible();
+  test('hands back the student’s filters, search and page', async ({
+    page,
+  }) => {
+    await returningStudent(page);
+    await page.fill('.search-input-wrapper input', 'calculus');
+    await page.evaluate(() =>
+      (window as any).services.filterService.addFilter('term', {
+        terms: ['A'],
+      }),
+    );
+    await expect
+      .poll(async () => (await filters(page)).searchText?.query)
+      .toBe('calculus');
+    await page.click('#degree-tab');
+    const before = await filters(page);
 
-  await page.click(SKIP);
-  await expect(page.locator(SKIP)).toHaveCount(0);
-  await expect.poll(() => filters(page)).toEqual(before);
-  await expect(page.locator('.search-input-wrapper input')).toHaveValue(
-    'calculus',
-  );
-  await expect(page.locator('#degree-tab')).toHaveClass(/active/);
-  expect((await schedules(page)).active).toBe('My Real Plan');
+    await startFromMenu(page, 'welcome');
+    // Their search would otherwise hide the very course the step points at.
+    await walkTo(page, 'welcome#2');
+    await expect(
+      page.locator((await currentStep(page))!.selector),
+    ).toBeVisible();
+
+    await page.click(SKIP);
+    await expect(page.locator(SKIP)).toHaveCount(0);
+    await expect.poll(() => filters(page)).toEqual(before);
+    await expect(page.locator('.search-input-wrapper input')).toHaveValue(
+      'calculus',
+    );
+    await expect(page.locator('#degree-tab')).toHaveClass(/active/);
+    expect((await schedules(page)).active).toBe('My Real Plan');
+  });
 });
 
 test('a tutorial leaves the student’s saved preferences alone', async ({

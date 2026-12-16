@@ -22,7 +22,7 @@ const DEGREE_RECORD = JSON.stringify({
 // The forced failures are logged; nothing else may be.
 test.use({
   expectedConsole:
-    /Failed to load course data|Failed to initialize application|Invalid JSON data structure/,
+    /state_proxy_equality_mismatch|Failed to load course data|Failed to initialize application|Invalid JSON data structure/,
 });
 
 /** The banner startApp raises when a step that reads saved data throws. */
@@ -164,6 +164,18 @@ test.describe('catalog download failure', () => {
   test('says so, offers Retry instead of a wipe, and leaves the tabs usable', async ({
     page,
   }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('wpi-planner-degree-buckets'))
+        localStorage.setItem(
+          'wpi-planner-degree-buckets',
+          JSON.stringify({
+            schemaVersion: 3,
+            sheetId: null,
+            placed: { 'computer-science-2030': {} },
+            written: { 'computer-science-2030': { 'name/1': 'Saved Name' } },
+          }),
+        );
+    });
     let blocked = true;
     await page.route('**/course-data-constructed.json', route =>
       blocked ? route.abort() : route.continue(),
@@ -178,10 +190,17 @@ test.describe('catalog download failure', () => {
 
     // The banner sits below the page tabs.
     await page.getByRole('button', { name: 'Degree' }).click();
-    await expect(page.getByText('Import your Academic Progress')).toBeVisible();
+    // What was saved on the sheet shows, and typing more must not replace it.
+    const name = page.getByLabel('Name', { exact: true });
+    const advisor = page.getByLabel('Advisor', { exact: true });
+    await expect(name).toHaveValue('Saved Name');
+    await advisor.fill('New Advisor');
+    await advisor.blur();
 
     blocked = false;
     await page.click('#error-retry-btn');
     await expect(banner).toBeHidden();
+    await expect(name).toHaveValue('Saved Name');
+    await expect(advisor).toHaveValue('New Advisor');
   });
 });

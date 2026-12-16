@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { PDF_JS_NOISE, sheetShown } from './degreePage';
 
 /**
  * Narrow windows and phones. Below 1250px the header collapses everything but
@@ -231,7 +232,12 @@ async function touchDrag(
 }
 
 test.describe('phone gestures', () => {
-  test.use({ viewport: PHONE, userAgent: IPHONE_UA, hasTouch: true });
+  test.use({
+    viewport: PHONE,
+    userAgent: IPHONE_UA,
+    hasTouch: true,
+    expectedConsole: PDF_JS_NOISE, // swiping to Degree draws a sheet
+  });
 
   const activeTab = (page: Page) =>
     page.evaluate(() => document.querySelector('.nav-tab.active')!.id);
@@ -259,11 +265,18 @@ test.describe('phone gestures', () => {
     await touchDrag(page, 250, 400, -200, 0, 10);
     await expect.poll(() => activeTab(page)).toBe('degree-tab');
     // Past the last page there is nothing to swipe to.
-    await touchDrag(page, 250, 400, -200, 0, 10);
+    // The sheet pans sideways itself, so the swipe starts on the line above it.
+    const line = (await page.locator('.sheet-status').boundingBox())!;
+    const y = line.y + line.height / 2;
+    await touchDrag(page, 250, y, -200, 0, 10);
+    await page.waitForTimeout(400);
+    expect(await activeTab(page)).toBe('degree-tab');
+    await sheetShown(page);
+    await touchDrag(page, 150, y + 200, 200, 0, 10);
     await page.waitForTimeout(400);
     expect(await activeTab(page)).toBe('degree-tab');
 
-    await touchDrag(page, 150, 400, 200, 0, 10);
+    await touchDrag(page, 150, y, 200, 0, 10);
     await expect.poll(() => activeTab(page)).toBe('schedule-tab');
     await expect.poll(() => markerAt(page)).toBe(1);
   });
