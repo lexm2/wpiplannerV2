@@ -155,7 +155,11 @@
   <!-- With one term filling the pane, the other three are otherwise reachable
        only by a vertical swipe, the wheel or arrow keys. -->
   {#if termFocus.term !== null}
-    <nav class="term-pager" aria-label="Terms">
+    <nav
+      class="term-pager"
+      aria-label="Terms"
+      style:--active-index={TERMS.indexOf(termFocus.term)}
+    >
       {#each TERMS as term (term)}
         <button
           type="button"

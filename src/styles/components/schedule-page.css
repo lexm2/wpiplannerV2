@@ -396,42 +396,86 @@
 
 /* Above the focused card (5), below the generating overlay (10). */
 .term-pager {
+  --term-width: 2.625rem;
+  --term-gap: var(--space-1);
   position: absolute;
-  bottom: 0.5rem;
+  bottom: var(--space-3);
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
   display: flex;
-  gap: var(--space-1);
+  gap: var(--term-gap);
   padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-surface);
-  box-shadow: var(--effect-shadow-hover);
+  box-shadow: var(--effect-shadow);
+}
+
+/* Slide one highlight between the four fixed buttons. */
+.term-pager::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-1);
+  left: var(--space-1);
+  width: var(--term-width);
+  border-radius: inherit;
+  background: var(--color-primary);
+  transform: translateX(calc(var(--active-index) * (100% + var(--term-gap))));
+  transition: transform var(--motion-standard) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .term-pager-button {
-  min-width: 2rem;
-  min-height: 2rem;
+  position: relative;
+  width: var(--term-width);
+  min-height: 2.125rem;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: inherit;
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
+  transition: var(--effect-transition);
 }
 
-/* A dot under the letter says that term holds classes. */
 .term-pager-button.has-classes {
   color: var(--color-text);
-  box-shadow: inset 0 -3px 0 -1px var(--color-primary);
+}
+
+.term-pager-button.has-classes:not([aria-current='true'])::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+}
+
+@media (hover: hover) {
+  .term-pager-button:not([aria-current='true']):hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
 }
 
 .term-pager-button[aria-current='true'] {
-  background: var(--color-primary);
-  color: white;
-  box-shadow: none;
+  color: var(--color-text-inverse);
+  font-weight: var(--font-weight-heavy);
+}
+
+@media (pointer: coarse) {
+  .term-pager {
+    --term-width: 2.75rem;
+  }
+
+  .term-pager-button {
+    min-height: 2.75rem;
+  }
 }
 
 .term-graph {
