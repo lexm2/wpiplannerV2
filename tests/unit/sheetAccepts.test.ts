@@ -73,7 +73,7 @@ describe('acceptsToBrowseCriteria', () => {
   it('turns a department and level into a filter, minus covered courses', () => {
     expect(
       acceptsToBrowseCriteria(
-        acceptsOf(CS.cs2000(1)),
+        { departments: ['CS'], minLevel: 2000, exclude: ['CS 2119'] },
         ['CS 2102'],
         'Row 17',
         'ref',
@@ -81,7 +81,7 @@ describe('acceptsToBrowseCriteria', () => {
     ).toEqual({
       allowedDepartments: ['CS'],
       minLevel: 2000,
-      excludedCourses: ['CS 2102'],
+      excludedCourses: ['CS 2119', 'CS 2102'],
       label: 'Row 17',
       slotRef: 'ref',
     });

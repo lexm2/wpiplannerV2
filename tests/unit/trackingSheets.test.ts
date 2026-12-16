@@ -66,13 +66,37 @@ describe('Computer Science 2030', () => {
     expect(boxOf(csSheet, CS.cs2000(1)).accepts).toEqual({
       departments: ['CS'],
       minLevel: 2000,
+      // Notes 1a, 1b and 1e.
+      exclude: [
+        'CS 2119',
+        'GOV 2314',
+        'GOV 2315',
+        'ID 2314',
+        'IMGD 2000',
+        'RBE 3100',
+      ],
+      onlyOneOf: [
+        ['CS 2301', 'CS 2303'],
+        ['CS 2102', 'CS 2103', 'CS 210X'],
+      ],
     });
-    expect(boxOf(csSheet, CS.anyCs).accepts).toEqual({ departments: ['CS'] });
+    expect(boxOf(csSheet, CS.anyCs).accepts?.departments).toEqual(['CS']);
     expect(boxOf(csSheet, CS.probability).accepts).toEqual({
       courses: ['MA 2621', 'MA 2631'],
     });
     // Printed as an area; the courses come from Note 1.
     expect(boxOf(csSheet, CS.systems).accepts?.courses).toContain('CS 3013');
+  });
+
+  it('says how directly each row states its rule', () => {
+    const rule = (key: string) => boxOf(csSheet, key).rule;
+    expect(rule(CS.cs2000(1))).toBe('row');
+    expect(rule(CS.probability)).toBe('row');
+    expect(rule(CS.systems)).toBe('area');
+    expect(rule(CS.ss(1))).toBe('list');
+    // Note 4 also asks for a mix of disciplines.
+    expect(rule(CS.science(1))).toBe('section');
+    expect(rule(CS.mqp(1))).toBeUndefined();
   });
 
   it('gives the science rows the departments and exclusions of Note 4', () => {

@@ -45,6 +45,7 @@ function cleaned(accepts: SlotAccepts): SlotAccepts | undefined {
     out.minLevel = accepts.minLevel;
   }
   if (accepts.exclude?.length) out.exclude = sorted(accepts.exclude);
+  if (accepts.onlyOneOf?.length) out.onlyOneOf = accepts.onlyOneOf;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -123,6 +124,7 @@ const merge = (
     out.courses = [...(out.courses ?? []), ...(p.courses ?? [])];
     out.departments = [...(out.departments ?? []), ...(p.departments ?? [])];
     out.exclude = [...(out.exclude ?? []), ...(p.exclude ?? [])];
+    out.onlyOneOf = [...(out.onlyOneOf ?? []), ...(p.onlyOneOf ?? [])];
   }
   return cleaned(out);
 };
@@ -218,10 +220,15 @@ export function acceptsFromNote(
       );
       if (list?.departments) parts.push({ departments: list.departments });
     }
-    const out = /^(.*?)\bdo(?:es)? not count\b/i.exec(sentence);
+    const out = /^(.*?)\b(?:do(?:es)?|will|may) not count\b/i.exec(sentence);
     if (out) {
       const codes = scanCodes(out[1], departments);
       if (codes.length > 0) parts.push({ exclude: codes });
+    }
+    const one = /\bonly one of (.*?) may count\b/i.exec(sentence);
+    if (one) {
+      const codes = scanCodes(one[1], departments);
+      if (codes.length > 1) parts.push({ onlyOneOf: [codes] });
     }
   }
   return merge(parts);
@@ -245,6 +252,42 @@ export function departmentNames(
   return { codes: new Set(names.keys()), byName };
 }
 
+const notesOf = (section: Section, notes: SheetTexts['notes']) =>
+  notes.filter(n => n.n !== null && section.noteRefs.includes(n.n));
+
+/**
+ * A row's own department rule, less what its section rules out. "CS 2000 or
+ * higher" reads as if CS 2119 counted; only the section's note says otherwise.
+ */
+export function withSectionLimits(
+  accepts: SlotAccepts,
+  section: Section,
+  notes: SheetTexts['notes'],
+  departments: Departments,
+): SlotAccepts {
+  if (!accepts.departments) return accepts;
+  const limits = merge([
+    acceptsFromSectionText(section.texts, departments),
+    ...notesOf(section, notes).map(n => acceptsFromNote(n.text, departments)),
+  ]);
+  return {
+    ...accepts,
+    ...(limits?.exclude ? { exclude: limits.exclude } : {}),
+    ...(limits?.onlyOneOf ? { onlyOneOf: limits.onlyOneOf } : {}),
+  };
+}
+
+/** True when all a section says is which departments count. */
+export function onlyListsDepartments(section: Section): boolean {
+  return (
+    section.noteRefs.length === 0 &&
+    section.texts.length === 1 &&
+    /^Courses? with prefix(?:es)?:? [A-Z]{2,5}(?:(?:, (?:or )?|\/| or )[A-Z]{2,5})*\.?$/.test(
+      section.texts[0],
+    )
+  );
+}
+
 /**
  * What a section takes where the sheet is explicit: its own text, then the
  * notes its header refers to, then a title that is exactly a department's
@@ -261,9 +304,9 @@ export function acceptsFromSection(
   if (!allows())
     accepts = merge([
       accepts,
-      ...notes
-        .filter(n => n.n !== null && section.noteRefs.includes(n.n))
-        .map(n => acceptsFromNote(n.text, departments.codes)),
+      ...notesOf(section, notes).map(n =>
+        acceptsFromNote(n.text, departments.codes),
+      ),
     ]);
   if (!allows() && !/^SOCIAL SCIENCES?$/.test(section.title)) {
     const own = departments.byName.get(comparable(section.title));

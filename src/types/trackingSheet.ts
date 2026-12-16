@@ -14,7 +14,24 @@ export interface SlotAccepts {
   minLevel?: number;
   /** Course codes that are named in the text as not counting. */
   exclude?: string[];
+  /** Courses of which only one counts, e.g. CS 2102 and CS 2103. */
+  onlyOneOf?: string[][];
 }
+
+/**
+ * How directly the sheet states what a row takes, which is how far `accepts`
+ * can be trusted without a second source such as Workday:
+ *
+ * - `row`: the row prints it ("MA 2621 or 2631", "CS 2000 or higher").
+ * - `area`: the row prints an area ("SYSTEMS") whose courses a note lists.
+ * - `list`: the row is blank and its section says only which departments count.
+ * - `section`: the row is blank and the section says more than was read
+ *   ("must include 1/3 unit of biology"), so fitting it is not enough.
+ *
+ * Left out when the rule is unknown, or the row prints something that could
+ * not be read ("Statics (e.g., ES 2501)").
+ */
+export type RuleSource = 'row' | 'area' | 'list' | 'section';
 
 /** The requirement a box belongs to, as far as Workday's categories can name it. */
 export type BoxKind =
@@ -45,6 +62,7 @@ export interface SheetBox {
   blank?: 'paper' | 'tick';
   kind: BoxKind;
   accepts?: SlotAccepts;
+  rule?: RuleSource;
 }
 
 /** A box that is not for a course: the name, the advisor, a y/n answer. */

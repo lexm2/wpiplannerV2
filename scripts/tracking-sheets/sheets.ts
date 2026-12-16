@@ -1,6 +1,7 @@
 import type {
   BoxKind,
   Rect,
+  RuleSource,
   SheetBox,
   SlotAccepts,
   TrackingSheet,
@@ -10,6 +11,8 @@ import {
   acceptsFromHint,
   acceptsFromNamedArea,
   acceptsFromSection,
+  onlyListsDepartments,
+  withSectionLimits,
   type DepartmentNames,
 } from './accepts';
 import { findBoxes, type FoundRow } from './findBoxes';
@@ -20,7 +23,7 @@ import { normalizeText, slugify } from './text';
 import type { PageContent } from './types';
 
 /** Bump when reading changes so every PDF is read again. */
-export const READER_VERSION = 5;
+export const READER_VERSION = 6;
 
 /**
  * Sheet titles that name a program differently than WPI's index does. Anything
@@ -146,18 +149,39 @@ export function readSheet(
     const section = found.layout === 'grid' ? undefined : sectionOf(row);
     const project = projectRow(row.text);
     const kind = project ?? (section ? sectionKind(section) : kindOf(row.text));
-    const own =
-      project || !row.text
+    const reads = !project && row.text && (row.blank === 'tick' || section);
+    const hint = reads
+      ? acceptsFromHint(row.text, departments.codes)
+      : undefined;
+    const printed =
+      hint && section
+        ? withSectionLimits(hint, section, notes, departments.codes)
+        : hint;
+    const area =
+      reads && !hint
+        ? acceptsFromNamedArea(row.text, noteText, departments.codes)
+        : undefined;
+    const listed =
+      project || !section
         ? undefined
-        : row.blank === 'tick' || section
-          ? (acceptsFromHint(row.text, departments.codes) ??
-            acceptsFromNamedArea(row.text, noteText, departments.codes))
-          : undefined;
+        : acceptsFromSection(section, notes, departments);
     const accepts: SlotAccepts | undefined = project
       ? undefined
-      : (own ??
-        (section && acceptsFromSection(section, notes, departments)) ??
+      : (printed ??
+        area ??
+        listed ??
         (kind === 'wpe' ? { departments: ['WPE'] } : undefined));
+    const rule: RuleSource | undefined = printed
+      ? 'row'
+      : area
+        ? 'area'
+        : !accepts || (row.text && kind !== 'wpe')
+          ? undefined
+          : kind === 'wpe' ||
+              kind === 'social_science' ||
+              (section && onlyListsDepartments(section))
+            ? 'list'
+            : 'section';
     const name = section ? normalizeText(section.title) : '';
     const { course, title: titleBox, term, grade } = row.parts;
     return {
@@ -176,6 +200,7 @@ export function readSheet(
       ...(row.blank ? { blank: row.blank } : {}),
       kind,
       ...(accepts ? { accepts } : {}),
+      ...(rule ? { rule } : {}),
     };
   });
 
