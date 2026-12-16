@@ -111,35 +111,34 @@ const previewCount = async (page: Page): Promise<number> => {
   return Number(text.match(/^(\d+)/)?.[1] ?? NaN);
 };
 
-test(
-  'dragging a window filters the course list to courses that fit it',
-  { tag: '@quick' },
-  async ({ app, page }) => {
-    await openPicker(app, page);
-    const before = await previewCount(page);
+test('dragging a window filters the course list to courses that fit it', async ({
+  app,
+  page,
+}) => {
+  await openPicker(app, page);
+  const before = await previewCount(page);
 
-    // Tue 10:00 through Thu 11:30 - a Tue/Thu 10-12 gap.
-    await drag(page, { day: 1, at: AT_10AM }, { day: 3, at: AT_1130AM });
+  // Tue 10:00 through Thu 11:30 - a Tue/Thu 10-12 gap.
+  await drag(page, { day: 1, at: AT_10AM }, { day: 3, at: AT_1130AM });
 
-    await expect(summary(page)).toHaveText(
-      'Only Tue, Wed, Thu 10:00 AM-12:00 PM',
-    );
-    expect(await previewCount(page)).toBeLessThan(before);
+  await expect(summary(page)).toHaveText(
+    'Only Tue, Wed, Thu 10:00 AM-12:00 PM',
+  );
+  expect(await previewCount(page)).toBeLessThan(before);
 
-    // The panel behind the picker mirrors the same summary once it closes.
-    await page.locator(GRID).getByRole('button', { name: 'Done' }).click();
-    await expect(page.locator(GRID)).toHaveCount(0);
-    await expect(page.locator('#edit-times-btn').locator('..')).toContainText(
-      'Only Tue, Wed, Thu 10:00 AM-12:00 PM',
-    );
+  // The panel behind the picker mirrors the same summary once it closes.
+  await page.locator(GRID).getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator(GRID)).toHaveCount(0);
+  await expect(page.locator('#edit-times-btn').locator('..')).toContainText(
+    'Only Tue, Wed, Thu 10:00 AM-12:00 PM',
+  );
 
-    // Reopening shows what was painted.
-    await page.click('#edit-times-btn');
-    await expect(summary(page)).toHaveText(
-      'Only Tue, Wed, Thu 10:00 AM-12:00 PM',
-    );
-  },
-);
+  // Reopening shows what was painted.
+  await page.click('#edit-times-btn');
+  await expect(summary(page)).toHaveText(
+    'Only Tue, Wed, Thu 10:00 AM-12:00 PM',
+  );
+});
 
 test('dragging back over a painted region erases it', async ({ app, page }) => {
   await openPicker(app, page);

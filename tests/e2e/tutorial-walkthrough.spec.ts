@@ -223,7 +223,6 @@ for (const { name, viewport } of LAYOUTS) {
 
     test(
       'every tutorial step can be completed by clicking its own target',
-      { tag: name === 'wide header' ? '@quick' : [] },
       walk,
     );
   });

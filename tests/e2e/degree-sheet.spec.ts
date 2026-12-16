@@ -27,27 +27,26 @@ test.use({
   expectedConsole: PDF_JS_NOISE,
 });
 
-test(
-  'fills in the Workday courses, leaves the rest on the list, and keeps both',
-  { tag: '@quick' },
-  async ({ app, page }) => {
-    await openSheet(app, page, ['CS 3733', 'MA 2071']);
-    const picker = page.locator('.sheet-picker select');
-    await expect(picker.first()).toHaveValue('Computer Science');
-    await expect(picker.last()).toHaveValue('2029');
-    await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
-    await expect(placed(page, BOX.systems)).toContainText('CS 3013');
-    await expect(page.locator('.sheet-course')).toHaveCount(2);
-    await expect(listCount(page)).toHaveText(String(UNPLACED + 2));
-    await expect(tile(page, 'CS 3733')).toBeVisible();
-    await expect(tile(page, 'MA 1021')).toBeVisible();
+test('fills in the Workday courses, leaves the rest on the list, and keeps both', async ({
+  app,
+  page,
+}) => {
+  await openSheet(app, page, ['CS 3733', 'MA 2071']);
+  const picker = page.locator('.sheet-picker select');
+  await expect(picker.first()).toHaveValue('Computer Science');
+  await expect(picker.last()).toHaveValue('2029');
+  await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
+  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+  await expect(page.locator('.sheet-course')).toHaveCount(2);
+  await expect(listCount(page)).toHaveText(String(UNPLACED + 2));
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(tile(page, 'MA 1021')).toBeVisible();
 
-    await app.reload();
-    await page.click('#degree-tab');
-    await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
-    await expect(placed(page, BOX.systems)).toContainText('CS 3013');
-  },
-);
+  await app.reload();
+  await page.click('#degree-tab');
+  await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
+  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+});
 
 test('a box lies where WPI drew its line', async ({ app, page }) => {
   await openSheet(app, page);
@@ -68,26 +67,25 @@ test('a box lies where WPI drew its line', async ({ app, page }) => {
   expect(Math.abs(after[1] - before[1])).toBeLessThan(0.5);
 });
 
-test(
-  'drags a course into a box, keeps it there, and drags it back',
-  { tag: '@quick' },
-  async ({ app, page }) => {
-    await openSheet(app, page, ['CS 3733']);
-    // Any course goes in any box: this one is nothing like a humanities course.
-    await drag(page, tile(page, 'CS 3733'), box(page, BOX.hua1));
-    await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
-    await expect(tile(page, 'CS 3733')).toHaveCount(0);
-    await expect(listCount(page)).toHaveText(String(UNPLACED));
+test('drags a course into a box, keeps it there, and drags it back', async ({
+  app,
+  page,
+}) => {
+  await openSheet(app, page, ['CS 3733']);
+  // Any course goes in any box: this one is nothing like a humanities course.
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.hua1));
+  await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
+  await expect(tile(page, 'CS 3733')).toHaveCount(0);
+  await expect(listCount(page)).toHaveText(String(UNPLACED));
 
-    await app.reload();
-    await page.click('#degree-tab');
-    await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
+  await app.reload();
+  await page.click('#degree-tab');
+  await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
 
-    await drag(page, placed(page, BOX.hua1), page.locator('.degree-list'));
-    await expect(tile(page, 'CS 3733')).toBeVisible();
-    await expect(placed(page, BOX.hua1)).toHaveCount(0);
-  },
-);
+  await drag(page, placed(page, BOX.hua1), page.locator('.degree-list'));
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(placed(page, BOX.hua1)).toHaveCount(0);
+});
 
 test('a drag can be called off, undone, and swapped with what it lands on', async ({
   app,

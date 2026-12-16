@@ -180,53 +180,52 @@ test.describe('with room for the wizard footer', () => {
    * `executeSave` swallowed it, and the selection showed on the calendar until
    * the next reload. CS 2022's discussion was the reproducer.
    */
-  test(
-    'a discussion picked in the wizard survives a reload',
-    { tag: '@quick' },
-    async ({ app, page }) => {
-      // CS 2022 Discrete Mathematics: lecture AL01 (348532) + discussion AD01 (348534).
-      const [courseId] = await app.select(['CS 2022']);
-      expect(courseId).toBe('CS-2022-2026');
-      await page.click('#schedule-tab');
-      await page
-        .locator('.schedule-course-header', { hasText: 'CS2022' })
-        .click();
+  test('a discussion picked in the wizard survives a reload', async ({
+    app,
+    page,
+  }) => {
+    // CS 2022 Discrete Mathematics: lecture AL01 (348532) + discussion AD01 (348534).
+    const [courseId] = await app.select(['CS 2022']);
+    expect(courseId).toBe('CS-2022-2026');
+    await page.click('#schedule-tab');
+    await page
+      .locator('.schedule-course-header', { hasText: 'CS2022' })
+      .click();
 
-      // Before anything is picked, no crumb may claim completion.
-      const discussionCrumb = page.locator('button[data-step="discussion"]');
-      const lecture = page.locator('[data-crn="348532"]'); // lecture AL01
-      await lecture.click();
-      await expect(lecture).toHaveAttribute('aria-pressed', 'true');
-      await expect(discussionCrumb).toHaveCount(1);
-      expect(await discussionCrumb.getAttribute('class')).not.toMatch(
-        /completed/,
-      );
-      await expect(discussionCrumb.locator('text=✓')).toHaveCount(0);
+    // Before anything is picked, no crumb may claim completion.
+    const discussionCrumb = page.locator('button[data-step="discussion"]');
+    const lecture = page.locator('[data-crn="348532"]'); // lecture AL01
+    await lecture.click();
+    await expect(lecture).toHaveAttribute('aria-pressed', 'true');
+    await expect(discussionCrumb).toHaveCount(1);
+    expect(await discussionCrumb.getAttribute('class')).not.toMatch(
+      /completed/,
+    );
+    await expect(discussionCrumb.locator('text=✓')).toHaveCount(0);
 
-      await page.locator('#wizard-next-btn').click(); // -> discussion step
-      await page.locator('[data-crn="348534"]').click(); // discussion AD01
-      await expect(discussionCrumb).toHaveClass(/completed/);
+    await page.locator('#wizard-next-btn').click(); // -> discussion step
+    await page.locator('[data-crn="348534"]').click(); // discussion AD01
+    await expect(discussionCrumb).toHaveClass(/completed/);
 
-      await page.locator('#wizard-next-btn').click(); // Finish
-      await app.saved();
+    await page.locator('#wizard-next-btn').click(); // Finish
+    await app.saved();
 
-      await app.reload();
+    await app.reload();
 
-      const afterReload = await page.evaluate(() => {
-        const svc = window.services;
-        const sc = svc.profileStateManager
-          .getSelectedCourses()
-          .find(c => c.course.id === 'CS-2022-2026');
-        return {
-          lecture: sc?.selected?.lecture?.crn ?? null,
-          discussion: sc?.selected?.discussion?.crn ?? null,
-        };
-      });
-      expect(afterReload.lecture).toBe(348532);
-      expect(afterReload.discussion).toBe(348534); // the whole point
-      await expect(page.locator('.error-banner')).toHaveCount(0);
-    },
-  );
+    const afterReload = await page.evaluate(() => {
+      const svc = window.services;
+      const sc = svc.profileStateManager
+        .getSelectedCourses()
+        .find(c => c.course.id === 'CS-2022-2026');
+      return {
+        lecture: sc?.selected?.lecture?.crn ?? null,
+        discussion: sc?.selected?.discussion?.crn ?? null,
+      };
+    });
+    expect(afterReload.lecture).toBe(348532);
+    expect(afterReload.discussion).toBe(348534); // the whole point
+    await expect(page.locator('.error-banner')).toHaveCount(0);
+  });
 });
 
 /**

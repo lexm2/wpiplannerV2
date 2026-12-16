@@ -10,7 +10,6 @@
     "test": "bun ./node_modules/vitest/vitest.mjs run",
     "test:deploy": "bun ./node_modules/vitest/vitest.mjs run --exclude '**/*RealData.test.ts'",
     "test:e2e": "playwright test --project=firefox",
-    "test:e2e:full": "E2E_FULL=1 playwright test --project=firefox",
     "typecheck": "tsc --noEmit",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "format": "prettier --write .",
