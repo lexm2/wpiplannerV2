@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import CloseButton from '../ui/CloseButton.svelte';
+  import ModalHeader from './ModalHeader.svelte';
   import { trapFocus } from './trapFocus';
   import { uiState } from '../../services/ui/uiState.svelte';
   import { fade } from 'svelte/transition';
@@ -10,7 +10,6 @@
   let {
     typeId,
     title,
-    header,
     showHeader = false,
     extraClass,
     dialogClass,
@@ -21,12 +20,7 @@
     children,
   }: {
     typeId: string;
-    title?: string;
-    /**
-     * Custom header content (receives the close function). Overrides the default
-     * title+close header. For modals with tabs/extra controls in the header.
-     */
-    header?: Snippet<[() => void]>;
+    title: string;
     /** Render the built-in `title` + close-button header inside the content. */
     showHeader?: boolean;
     /** Extra class(es) on the backdrop, e.g. 'filter-modal' for width/scoping. */
@@ -50,8 +44,20 @@
   // `|global` because ModalLayer's {#each} unmounts us, so a local outro
   // would never play.
 
+  // A press inside the dialog that is released on the backdrop is reported as
+  // a click on the backdrop (their common ancestor), so only a press that
+  // began there counts as a click-away. Otherwise dragging out of a text field
+  // while selecting would close the window.
+  let pressedOnBackdrop = false;
+
+  function backdropPress(event: PointerEvent): void {
+    pressedOnBackdrop = event.target === event.currentTarget;
+  }
+
   function backdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) onRequestClose();
+    const pressed = pressedOnBackdrop;
+    pressedOnBackdrop = false;
+    if (pressed && event.target === event.currentTarget) onRequestClose();
   }
 
   function stop(event: MouseEvent): void {
@@ -83,6 +89,7 @@
   class="modal-backdrop modal-container {extraClass ?? ''}"
   data-modal-type={typeId}
   transition:scrim|global
+  onpointerdown={backdropPress}
   onclick={backdropClick}
   use:fileDropTarget={onFileDrop
     ? { onActiveChange: active => (fileOver = active), onFile: onFileDrop }
@@ -104,13 +111,8 @@
       </div>
     {/if}
     <div class="modal-content">
-      {#if header}
-        {@render header(onRequestClose)}
-      {:else if showHeader}
-        <div class="modal-header">
-          <h2 class="modal-title">{title}</h2>
-          <CloseButton onclick={onRequestClose} />
-        </div>
+      {#if showHeader}
+        <ModalHeader {title} onClose={onRequestClose} />
       {/if}
       {@render children(onRequestClose)}
     </div>

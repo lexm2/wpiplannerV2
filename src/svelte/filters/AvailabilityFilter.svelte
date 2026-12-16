@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import FilterToggle from './FilterToggle.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import {
@@ -13,7 +13,7 @@
   const state = $derived(readAvailability(filterService));
 </script>
 
-<FilterSection title="Availability">
+<ModalSection title="Availability">
   <FilterToggle
     id="avoid-conflicts-filter"
     label="Hide class times that conflict with selected sections"
@@ -29,4 +29,4 @@
     onchange={checked =>
       writeAvailability(filterService, checked, state.minAvailable)}
   />
-</FilterSection>
+</ModalSection>

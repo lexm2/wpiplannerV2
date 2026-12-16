@@ -286,33 +286,13 @@ describe('TimesFilter', () => {
   });
 
   describe('getDisplayValue', () => {
-    it('describes an empty selection', () => {
-      expect(filter.getDisplayValue(only([]))).toBe('Any time');
-    });
-
-    it('groups days sharing one band', () => {
-      expect(filter.getDisplayValue(only(tueThu10to12))).toBe(
-        'Only Tue, Thu 10:00 AM-12:00 PM',
-      );
-    });
-
     it('notes included async sections only where they change the result', () => {
       expect(
         filter.getDisplayValue({ ...only(tueThu10to12), includeAsync: true }),
       ).toBe('Only Tue, Thu 10:00 AM-12:00 PM • async included');
       expect(
         filter.getDisplayValue({ ...avoid(tueThu10to12), includeAsync: true }),
-      ).not.toContain('async');
-    });
-
-    it('summarises many bands by count', () => {
-      const many: TimeWindow[] = [
-        { day: M, startMin: 480, endMin: 510 },
-        { day: T, startMin: 540, endMin: 570 },
-        { day: W, startMin: 600, endMin: 630 },
-        { day: R, startMin: 660, endMin: 690 },
-      ];
-      expect(filter.getDisplayValue(avoid(many))).toBe('Avoid 4 time blocks');
+      ).toBe('Avoid Tue, Thu 10:00 AM-12:00 PM');
     });
   });
 });

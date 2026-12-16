@@ -10,22 +10,6 @@ import { PDF_JS_NOISE, openSheet } from './degreePage';
 
 const PICKER = '[data-modal-type="schedule-picker"]';
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function load(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
-
 /** Modals rise in; clicking before that settles lands on stale coordinates. */
 const settleModal = (page: Page) =>
   page.waitForFunction(() => {
@@ -43,10 +27,8 @@ test.describe('schedule picker More options menu', () => {
   test.use({ viewport: { width: 1000, height: 700 } });
 
   async function openPicker(page: Page): Promise<void> {
-    await load(page);
     await page.evaluate(async () => {
-      const sms = (window as any).services.scheduleManagementService;
-      await sms.initialize();
+      const sms = window.services.scheduleManagementService;
       await sms.createNewSchedule('Second', { autoActivate: false });
     });
     await page.click('#settings-menu-btn');
@@ -59,8 +41,10 @@ test.describe('schedule picker More options menu', () => {
     page.locator(`${PICKER} [data-visible="true"]`);
 
   test('closes on a click elsewhere, toggles, moves rows, and its items run', async ({
+    app,
     page,
   }) => {
+    await app.open();
     await openPicker(page);
     const more = rows(page).first().getByTitle('More options');
 
@@ -107,9 +91,10 @@ test.describe('settings dropdown', () => {
   test.use({ viewport: { width: 1000, height: 700 } });
 
   test('toggles, closes on any click outside, and its items still run', async ({
+    app,
     page,
   }) => {
-    await load(page);
+    await app.open();
     await page.click('#settings-menu-btn');
     await expect(settingsMenu(page)).toBeVisible();
     await page.click('#settings-menu-btn');
@@ -143,9 +128,10 @@ test.describe('settings dropdown', () => {
 
 test.describe('theme dropdown', () => {
   test('toggles, closes on any click outside or Escape, and its options still apply', async ({
+    app,
     page,
   }) => {
-    await load(page);
+    await app.open();
     await page.click('#theme-dropdown');
     await expect(themeOptions(page)).toBeVisible();
     await page.click('#theme-dropdown');
@@ -192,9 +178,10 @@ test.describe('degree page menu', () => {
   const toggle = (page: Page) => page.locator('#degree-more-btn');
 
   test('toggles, closes on a click on the sheet, and its items still run', async ({
+    app,
     page,
   }) => {
-    await openSheet(page);
+    await openSheet(app, page);
     await toggle(page).click();
     await expect(menu(page)).toBeVisible();
     await toggle(page).click();

@@ -1,5 +1,11 @@
-import { test, expect, type Page } from './fixtures';
-import { waitForTutorialState } from './tutorialExpect';
+import { test, expect, type App, type Page } from './fixtures';
+import {
+  currentStep,
+  stepKey,
+  tutorialStepCount,
+  waitForTutorialState,
+  type StepInfo,
+} from './tutorialExpect';
 
 /**
  * Walks all four tutorials the way a user does - by really clicking the element
@@ -37,16 +43,6 @@ import { waitForTutorialState } from './tutorialExpect';
  * other broken step with it instead of masking them.
  */
 
-interface StepMeta {
-  tutorial: string;
-  index: number;
-  total: number;
-  title: string;
-  selector: string;
-  waitFor: string;
-  via?: string;
-}
-
 interface StepProbe {
   matches: number;
   visible: boolean;
@@ -58,35 +54,12 @@ interface StepProbe {
   stuckButtons: string[];
 }
 
-type StepReport = StepMeta &
+type StepReport = StepInfo &
   StepProbe & {
     advanced: boolean;
     clickError: string | null;
     mismatches: string[];
   };
-
-const STEP_KEY = (m: StepMeta | null) =>
-  m ? `${m.tutorial}#${m.index}` : 'done';
-
-async function readStep(page: Page): Promise<StepMeta | null> {
-  return page.evaluate(() => {
-    const svc = (window as any).services?.tutorial?.service;
-    const active = svc?.getActiveTutorial();
-    if (!active) return null;
-    const index = svc.getCurrentStepIndex();
-    const step = svc.getCurrentStep();
-    if (!step) return null;
-    return {
-      tutorial: active.id,
-      index,
-      total: active.steps.length,
-      title: step.title,
-      selector: step.selector,
-      waitFor: step.waitFor,
-      via: step.via,
-    };
-  });
-}
 
 async function probeStep(page: Page, selector: string): Promise<StepProbe> {
   return page.evaluate(async sel => {
@@ -113,7 +86,7 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
     // lands - so poll for both rather than sampling once.
     let el: Element | null = null;
     let svg: Element | null = null;
-    for (let poll = 0; poll < 40; poll++) {
+    for (let poll = 0; poll < 200; poll++) {
       el = document.querySelector(sel);
       svg = document.querySelector('.tutorial-highlight-svg');
       if (
@@ -122,7 +95,7 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
         svg?.parentElement === el
       )
         break;
-      await sleep(150);
+      await sleep(30);
     }
 
     const matches = document.querySelectorAll(sel).length;
@@ -150,8 +123,8 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
       return !!at && (el.contains(at) || !!at.closest('label')?.contains(el));
     };
     let onArrival = reachable();
-    for (let poll = 0; poll < 20 && !onArrival; poll++) {
-      await sleep(150);
+    for (let poll = 0; poll < 100 && !onArrival; poll++) {
+      await sleep(30);
       onArrival = reachable();
     }
     const stuckButtons = [
@@ -188,7 +161,10 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
     // `e.target.closest(selector)`, so run exactly that against whatever is
     // actually painted at the click point.
     el.scrollIntoView({ block: 'center', inline: 'center' });
-    await sleep(150);
+    // The scroll has to land before the point is hit-tested.
+    await new Promise(r =>
+      requestAnimationFrame(() => requestAnimationFrame(r)),
+    );
     const hit = el.getBoundingClientRect();
     const x = Math.min(
       Math.max(hit.left + hit.width / 2, 1),
@@ -216,7 +192,7 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
 
 async function forceAdvance(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const svc = (window as any).services?.tutorial?.service;
+    const svc = window.services?.tutorial?.service;
     svc?.disarmCurrentListener();
     svc?.nextStep();
   });
@@ -229,8 +205,8 @@ async function waitForAdvance(
 ): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (STEP_KEY(await readStep(page)) !== from) return true;
-    await page.waitForTimeout(150);
+    if (stepKey(await currentStep(page)) !== from) return true;
+    await page.waitForTimeout(25);
   }
   return false;
 }
@@ -247,44 +223,31 @@ for (const { name, viewport } of LAYOUTS) {
 
     test(
       'every tutorial step can be completed by clicking its own target',
-      { tag: name === 'wide header' ? '@quick' : [] },
       walk,
     );
   });
 }
 
-async function walk({ page }: { page: Page }): Promise<void> {
+async function walk({ app, page }: { app: App; page: Page }): Promise<void> {
   // Nothing should raise a native dialog, but accept any so the walk can't hang.
   page.on('dialog', d => d.accept('Tutorial E2E').catch(() => {}));
 
-  await page.goto('/');
-  await page.waitForFunction(() => !!(window as any).services?.tutorial, null, {
-    timeout: 30_000,
-  });
-
-  // No explicit start(): a first visit (no `wpi_visited` key in a fresh
-  // context) auto-starts 'welcome' from AppBootstrap.startApp, and onComplete
-  // chains filtering -> autoSchedule -> schedules. Waiting on it guards that
+  // No explicit start(): a first visit auto-starts 'welcome' from
+  // AppBootstrap.startApp, and onComplete chains filtering -> autoSchedule ->
+  // schedules. Checking it is running the moment startup ends guards that
   // first-visit path too.
-  await page.waitForFunction(
-    () =>
-      (window as any).services.tutorial.service.getActiveTutorial()?.id ===
-      'welcome',
-    null,
-    { timeout: 30_000 },
-  );
+  await app.open({ firstVisit: true });
+  expect(
+    await page.evaluate(
+      () => window.services.tutorial?.service.getActiveTutorial()?.id,
+    ),
+  ).toBe('welcome');
 
-  const expectedSteps = await page.evaluate(() => {
-    const svc = (window as any).services.tutorial.service;
-    return ([...svc.tutorials.values()] as Array<{ steps: unknown[] }>).reduce(
-      (n, t) => n + t.steps.length,
-      0,
-    );
-  });
+  const expectedSteps = await tutorialStepCount(page);
 
   const results: StepReport[] = [];
   for (let guard = 0; guard < expectedSteps + 20; guard++) {
-    const meta = await readStep(page);
+    const meta = await currentStep(page);
     if (!meta) break;
 
     const mismatches = await waitForTutorialState(page);
@@ -319,13 +282,13 @@ async function walk({ page }: { page: Page }): Promise<void> {
 
     const advanced = clickError
       ? false
-      : await waitForAdvance(page, STEP_KEY(meta));
+      : await waitForAdvance(page, stepKey(meta));
     results.push({ ...meta, ...probe, advanced, clickError, mismatches });
 
     // Keep walking so one broken step reports the rest instead of hiding them.
     if (!advanced) {
       await forceAdvance(page);
-      await page.waitForTimeout(400);
+      await waitForAdvance(page, stepKey(meta));
     }
   }
 
@@ -383,17 +346,16 @@ async function walk({ page }: { page: Page }): Promise<void> {
   // cleanupTutorial drops the synthetic TUT department and the throwaway
   // Tutorial schedule, and marks the visit so it never auto-starts again.
   const after = await page.evaluate(() => {
-    const s = (window as any).services;
+    const s = window.services;
     return {
       visited: localStorage.getItem('wpi_visited'),
       tutDepartments: s.courseDataService
         .getAllDepartments()
-        .filter((d: any) => d.abbreviation === 'TUT').length,
+        .filter(d => d.abbreviation === 'TUT').length,
       tutorialSchedules: s.scheduleManagementService
         .getAllSchedules()
         .filter(
-          (sc: any) =>
-            sc.name === 'Tutorial' || sc.name.startsWith('Tutorial ('),
+          sc => sc.name === 'Tutorial' || sc.name.startsWith('Tutorial ('),
         ).length,
     };
   });

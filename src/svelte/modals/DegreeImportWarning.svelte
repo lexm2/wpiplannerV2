@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ModalFooter from './ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
   import Modal from './Modal.svelte';
   import { modalState } from './modalState.svelte';
@@ -67,7 +68,7 @@
         and with your academic advisor before making registration decisions.
       </p>
     </div>
-    <div class="modal-footer">
+    <ModalFooter>
       <a
         class="btn btn-secondary"
         href={TRACKING_SHEETS_URL}
@@ -75,6 +76,6 @@
         rel="noopener noreferrer">Tracking sheets</a
       >
       <Button variant="primary" onclick={close}>Got it</Button>
-    </div>
+    </ModalFooter>
   {/snippet}
 </Modal>

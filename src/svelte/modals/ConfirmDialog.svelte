@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ModalFooter from './ModalFooter.svelte';
+  import ModalHeader from './ModalHeader.svelte';
   import Button from '../ui/Button.svelte';
   /**
    * Themed replacement for native confirm() and prompt().
@@ -45,9 +47,7 @@
 {#if payload}
   <Modal typeId="confirm" title={payload.title} {onRequestClose}>
     {#snippet children(close)}
-      <div class="modal-header">
-        <h2 class="modal-title">{payload.title}</h2>
-      </div>
+      <ModalHeader title={payload.title} />
       <div class="modal-body">
         <div class="modal-text">
           {#each payload.message.split('\n') as line, i (i)}
@@ -65,12 +65,10 @@
           {/if}
         </div>
       </div>
-      <div class="modal-footer">
-        {#if !payload.notice}
-          <Button variant="secondary" onclick={close}>
-            {payload.cancelLabel ?? 'Cancel'}
-          </Button>
-        {/if}
+      <ModalFooter
+        onCancel={payload.notice ? undefined : close}
+        cancelLabel={payload.cancelLabel ?? 'Cancel'}
+      >
         <Button
           id="confirm-primary-btn"
           variant={payload.variant === 'danger' ? 'danger' : 'primary'}
@@ -79,7 +77,7 @@
         >
           {payload.confirmLabel ?? 'Confirm'}
         </Button>
-      </div>
+      </ModalFooter>
     {/snippet}
   </Modal>
 {/if}

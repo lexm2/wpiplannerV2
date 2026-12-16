@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 
 /**

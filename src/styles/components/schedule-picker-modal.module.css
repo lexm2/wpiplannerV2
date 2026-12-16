@@ -3,7 +3,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--effect-shadow-large);
   z-index: 95;
   min-width: 160px;
   padding: var(--space-2) 0;
@@ -24,37 +24,10 @@
   pointer-events: none;
 }
 
-/* A square around an icon: the dots used to be a text character, which each
-   font draws at its own height, off-centre in the hover highlight. */
 .menuBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  background: none;
-  border: none;
+  background: transparent;
+  border-color: transparent;
   color: var(--color-text-secondary);
-  cursor: pointer;
-  border-radius: var(--radius-control);
-  transition: var(--effect-transition);
-}
-
-.menuIcon {
-  display: block;
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.menuBtn:hover {
-  background: var(--color-background);
-  color: var(--color-primary);
-}
-
-.menuBtn:active {
-  background: var(--color-primary-light);
-  transform: scale(0.95);
 }
 
 .menuAction {

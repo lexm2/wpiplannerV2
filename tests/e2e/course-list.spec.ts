@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { contrast } from './contrast';
 
 /**
  * Guards the course list's scroll-driven paging.
@@ -23,9 +24,11 @@ function lastNumber(text: string): number {
   return Number(groups![groups!.length - 1].replace(/,/g, ''));
 }
 
-test('the course list pages itself as it is scrolled', async ({ page }) => {
-  await page.addInitScript(() => localStorage.clear());
-  await page.goto('/');
+test('the course list pages itself as it is scrolled', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   await page.waitForSelector('#course-container');
   // "All Departments" is the first entry, and the only one with enough courses
   // to page more than once.
@@ -45,8 +48,9 @@ test('the course list pages itself as it is scrolled', async ({ page }) => {
 
   // Run to the end; the cap is a runaway guard, not a real bound.
   for (let i = 0; i < 40 && (await sentinel(page).count()) > 0; i++) {
+    const shown = await rows(page).count();
     await scrollToBottom(page);
-    await page.waitForTimeout(250);
+    await expect.poll(() => rows(page).count()).toBeGreaterThan(shown);
   }
 
   // Exhausted: sentinel gone, every course rendered, footer drops "Showing N of".
@@ -56,9 +60,8 @@ test('the course list pages itself as it is scrolled', async ({ page }) => {
   expect(lastNumber((await footer.textContent())!)).toBe(total);
 });
 
-test('a new result set restarts at the first page', async ({ page }) => {
-  await page.addInitScript(() => localStorage.clear());
-  await page.goto('/');
+test('a new result set restarts at the first page', async ({ app, page }) => {
+  await app.open();
   await page.waitForSelector('#course-container');
   await page.locator('.department-item').first().click();
   await expect(rows(page)).toHaveCount(100);
@@ -83,4 +86,25 @@ test('a new result set restarts at the first page', async ({ page }) => {
   await expect(rows(page)).toHaveCount(100);
   // Non-vacuous only if the search matches more than a page.
   expect(lastNumber((await footer.textContent())!)).toBeGreaterThan(300);
+});
+
+test('bookmark filter remains visible under the pointer after toggling', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  const button = page.locator('#bookmark-filter-btn');
+  await button.hover();
+  for (const [step, pressed] of [false, true, false].entries()) {
+    if (step > 0) await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', String(pressed));
+    const [ink, background] = await button.evaluate((el, active) => {
+      const icon = getComputedStyle(el.querySelector('svg')!);
+      return [
+        active ? icon.fill : icon.stroke,
+        getComputedStyle(el).backgroundColor,
+      ];
+    }, pressed);
+    expect(contrast(ink, background)).toBeGreaterThanOrEqual(3);
+  }
 });

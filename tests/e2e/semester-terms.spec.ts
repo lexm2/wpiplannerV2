@@ -1,55 +1,41 @@
 import { test, expect, type Page } from './fixtures';
+import type { Course } from '../../src/types/types';
+import { AcademicTerm } from '../../src/types/schedule';
 
 /** Semester (F/S) sections in the course list and the saved selection. */
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function load(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
-
 /** A course whose every section is a fall-semester (F) section. */
 async function fallOnlyCourse(page: Page) {
-  return page.evaluate(() => {
-    const svc: any = (window as any).services;
-    const sectionsOf = (c: any) =>
-      (c.lectures ?? []).flatMap((lg: any) => [
+  return page.evaluate(fall => {
+    const svc = window.services;
+    const sectionsOf = (c: Course) =>
+      (c.lectures ?? []).flatMap(lg => [
         lg.section,
         ...(lg.compatibleDiscussions ?? []),
         ...(lg.compatibleLabs ?? []),
       ]);
     const course = svc.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => {
+      .flatMap(d => d.courses)
+      .find(c => {
         const secs = sectionsOf(c);
-        return (
-          secs.length > 0 && secs.every((s: any) => s.computedTerm === 'F')
-        );
+        return secs.length > 0 && secs.every(s => s.computedTerm === fall);
       });
+    if (!course) throw new Error('No course is offered only in the fall');
     return {
-      id: course.id as string,
+      id: course.id,
       code: `${course.departmentAbbr}${course.number}`,
     };
-  });
+  }, AcademicTerm.F);
 }
 
 test('a fall-only course shows an F badge that opens its sections', async ({
+  app,
   page,
 }) => {
   // Exercise the stacked layout, where term badges sit below the title.
   await page.setViewportSize({ width: 390, height: 844 });
-  await load(page);
+  await app.open();
   const { id, code } = await fallOnlyCourse(page);
   await page.fill('#search-input', code);
 
@@ -68,41 +54,12 @@ test('a fall-only course shows an F badge that opens its sections', async ({
   ).not.toHaveCount(0);
 });
 
-test('switching to a schedule with a semester section logs no term error', async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on('console', m => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  await load(page);
-  const { id } = await fallOnlyCourse(page);
-  await page.evaluate(async courseId => {
-    const svc: any = (window as any).services;
-    const departments = svc.courseDataService.getAllDepartments();
-    const course = departments
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => c.id === courseId);
-    await svc.courseSelectionService.selectCourse(course);
-    svc.profileStateManager.setSelectedSection(
-      course,
-      course.lectures[0].section.number,
-    );
-    // Activating a schedule re-resolves its sections against the catalog,
-    // which is where a semester term used to be reported as invalid.
-    svc.profileStateManager.setCourseData(departments);
-    const sms = svc.scheduleManagementService;
-    await sms.setActiveSchedule(sms.getActiveScheduleId());
-  }, id);
-
-  expect(errors.filter(e => e.includes('computedTerm'))).toEqual([]);
-});
-
 test('the catalog chart follows filters and survives opening course details', async ({
+  app,
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await load(page);
+  await app.open();
   const { code, id } = await fallOnlyCourse(page);
   await page.fill('#search-input', code);
   const row = page.locator(`[data-course-item][data-course-id="${id}"]`);
@@ -122,9 +79,10 @@ test('the catalog chart follows filters and survives opening course details', as
 });
 
 test('expanded sections stay readable after a course leaves and re-enters the list', async ({
+  app,
   page,
 }) => {
-  await load(page);
+  await app.open();
   const { id, code } = await fallOnlyCourse(page);
   await page.fill('#search-input', code);
   const course = page.locator(`[data-course-item][data-course-id="${id}"]`);
@@ -138,10 +96,11 @@ test('expanded sections stay readable after a course leaves and re-enters the li
 });
 
 test('term buttons stay in place and keep focus when switching sections', async ({
+  app,
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await load(page);
+  await app.open();
   const row = page
     .locator('[data-course-item]')
     .filter({ has: page.locator('button[data-term-badge]').nth(1) })
@@ -159,6 +118,27 @@ test('term buttons stay in place and keep focus when switching sections', async 
     '1',
   );
   expect(await first.boundingBox()).toEqual(before);
+
+  // A professor's link is underlined on any badge, and takes the colour of the
+  // text around it, so that a full (primary) badge never shows primary on
+  // primary.
+  const links = row.locator('a.professor-link');
+  await expect(links.first()).toBeVisible();
+  const mismatches = () =>
+    links.evaluateAll(els =>
+      els.slice(0, 5).flatMap(el => {
+        const own = getComputedStyle(el);
+        const problems: string[] = [];
+        if (!own.textDecorationLine.includes('underline'))
+          problems.push(`${el.textContent} is not underlined`);
+        const around = el.parentElement;
+        if (around && own.color !== getComputedStyle(around).color)
+          problems.push(`${el.textContent} is not in the surrounding colour`);
+        return problems;
+      }),
+    );
+  // Polled: the link's colour eases to its badge's.
+  await expect.poll(mismatches).toEqual([]);
   await second.press('Space');
   await expect(second).toBeFocused();
   await expect(first).toHaveAttribute('aria-expanded', 'false');

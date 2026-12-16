@@ -1,8 +1,13 @@
-import { expect, appModuleUrl, type Page } from './fixtures';
+import { expect, type App, type Page } from './fixtures';
 import {
   DEFAULT_RANKING_PREFERENCES,
   type RankingPreferences,
 } from '../../src/services/scheduling/rankingPreferences';
+import type {
+  ConflictCriteria,
+  SearchTextFilterCriteria,
+  TermFilterCriteria,
+} from '../../src/types/filters';
 
 /**
  * The app against what the running tutorial step says it must be. Both come
@@ -50,61 +55,49 @@ const canonical = (value: unknown): string =>
 
 /** Everything that differs, in words; empty when the app is as required. */
 async function appMismatches(page: Page): Promise<string[]> {
-  const stateUrl = await appModuleUrl(
-    page,
-    '/src/core/state/appState.svelte.ts',
-  );
-  const listUrl = await appModuleUrl(
-    page,
-    '/src/svelte/courseListState.svelte.ts',
-  );
-  const read = await page.evaluate(
-    async ([appStateUrl, courseListUrl]) => {
-      const { appState } = await import(appStateUrl);
-      const { courseListState } = await import(courseListUrl);
-      const services = (window as any).services;
-      const required: RequiredState | null =
-        services.tutorial.service.getRequiredState();
-      if (!required) return null;
+  const read = await page.evaluate(() => {
+    const services = window.services;
+    if (!services.tutorial) throw new Error('The tutorial is not set up');
+    const required: RequiredState | null =
+      services.tutorial.service.getRequiredState();
+    if (!required) return null;
 
-      const courses: Record<string, Picks> = {};
-      for (const sc of services.courseSelectionService.getSelectedCourses()) {
-        courses[sc.course.id] = {
-          lecture: sc.selected.lecture?.number,
-          discussion: sc.selected.discussion?.number,
-          lab: sc.selected.lab?.number,
-        };
-      }
-      const wizardStep = [...document.querySelectorAll('[data-step]')].find(
-        el => el.tagName !== 'BUTTON',
-      );
-      const status = document.querySelector('.schedule-result-status');
-      const actual: Actual = {
-        page: document.querySelector('#schedule-tab.active')
-          ? 'schedule'
-          : document.querySelector('#planner-tab.active')
-            ? 'planner'
-            : 'other',
-        courses,
-        filters: services.filterService.getActiveFilters().map((f: any) => ({
-          id: f.id,
-          criteria: JSON.parse(JSON.stringify(f.criteria)),
-        })),
-        modals: [...document.querySelectorAll('[data-modal-type]')]
-          .map(el => el.getAttribute('data-modal-type') ?? '')
-          .filter(type => !type.startsWith('drawer-')),
-        wizard: {
-          open: !!wizardStep,
-          step: wizardStep?.getAttribute('data-step') ?? null,
-        },
-        ranking: JSON.parse(JSON.stringify(appState.rankingPreferences)),
-        viewing: courseListState.selectedCourseId,
-        generated: !!status && !(status as HTMLElement).hidden,
+    const courses: Record<string, Picks> = {};
+    for (const sc of services.courseSelectionService.getSelectedCourses()) {
+      courses[sc.course.id] = {
+        lecture: sc.selected.lecture?.number,
+        discussion: sc.selected.discussion?.number,
+        lab: sc.selected.lab?.number,
       };
-      return { required, actual };
-    },
-    [stateUrl, listUrl],
-  );
+    }
+    const wizardStep = [...document.querySelectorAll('[data-step]')].find(
+      el => el.tagName !== 'BUTTON',
+    );
+    const status = document.querySelector('.schedule-result-status');
+    const actual: Actual = {
+      page: document.querySelector('#schedule-tab.active')
+        ? 'schedule'
+        : document.querySelector('#planner-tab.active')
+          ? 'planner'
+          : 'other',
+      courses,
+      filters: services.filterService.getActiveFilters().map(f => ({
+        id: f.id,
+        criteria: JSON.parse(JSON.stringify(f.criteria)),
+      })),
+      modals: [...document.querySelectorAll('[data-modal-type]')]
+        .map(el => el.getAttribute('data-modal-type') ?? '')
+        .filter(type => !type.startsWith('drawer-')),
+      wizard: {
+        open: !!wizardStep,
+        step: wizardStep?.getAttribute('data-step') ?? null,
+      },
+      ranking: JSON.parse(JSON.stringify(window.appView.ranking)),
+      viewing: window.appView.viewedCourseId,
+      generated: !!status && !(status as HTMLElement).hidden,
+    };
+    return { required, actual };
+  });
   if (!read) return [];
   const { required, actual } = read;
   const out: string[] = [];
@@ -210,7 +203,7 @@ export async function waitForTutorialState(
   const deadline = Date.now() + timeout;
   let mismatches = await appMismatches(page);
   while (mismatches.length > 0 && Date.now() < deadline) {
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(25);
     mismatches = await appMismatches(page);
   }
   return mismatches;
@@ -226,3 +219,148 @@ export async function expectAppMatchesTutorial(
     'the app should be in the state the tutorial step requires',
   ).toEqual([]);
 }
+
+/** How many steps all the registered tutorials have between them. */
+export function tutorialStepCount(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const { tutorial } = window.services;
+    if (!tutorial) throw new Error('The tutorial is not set up');
+    return tutorial.tutorials.reduce((n, t) => n + t.steps.length, 0);
+  });
+}
+
+/** The running tutorial step, as the service reports it at this window width. */
+export interface StepInfo {
+  tutorial: string;
+  index: number;
+  total: number;
+  title: string;
+  selector: string;
+  waitFor: string;
+  via?: string;
+  about?: string;
+}
+
+/** The running step, or null once the last tutorial is over. */
+export function currentStep(page: Page): Promise<StepInfo | null> {
+  return page.evaluate(() => {
+    const svc = window.services.tutorial?.service;
+    if (!svc) throw new Error('The tutorial is not set up');
+    const active = svc.getActiveTutorial();
+    const step = svc.getCurrentStep();
+    return active && step
+      ? {
+          tutorial: active.id,
+          index: svc.getCurrentStepIndex(),
+          total: active.steps.length,
+          title: step.title,
+          selector: step.selector,
+          waitFor: step.waitFor,
+          via: step.via,
+          about: step.about,
+        }
+      : null;
+  });
+}
+
+/** `welcome#2`, or `done` once no tutorial is running. */
+export const stepKey = (step: StepInfo | null): string =>
+  step ? `${step.tutorial}#${step.index}` : 'done';
+
+export async function expectStep(page: Page, key: string): Promise<void> {
+  await expect.poll(async () => stepKey(await currentStep(page))).toBe(key);
+}
+
+/** Do what the step asks: click its target (Next, where it only explains). */
+export async function doStep(page: Page): Promise<void> {
+  const step = await currentStep(page);
+  if (!step) throw new Error('No tutorial step is running');
+  await page.locator(step.selector).first().click();
+  await expect
+    .poll(async () => stepKey(await currentStep(page)))
+    .not.toBe(stepKey(step));
+}
+
+export async function walkTo(page: Page, key: string): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    if (stepKey(await currentStep(page)) === key) return;
+    await doStep(page);
+  }
+  throw new Error(`never reached ${key}`);
+}
+
+export const SKIP = '[data-tutorial-skip]';
+export const NEXT = '[data-tutorial-next]';
+export const FIND = '[data-tutorial-find]';
+export const LOST = '[data-tutorial-lost]';
+
+// A step re-checks where its target is at 300 and 800 ms after it lands
+// (TutorialService.revealAndSettle); this is past the last of them.
+export const SETTLE_MS = 900;
+
+/** First visit: the welcome tutorial starts by itself. */
+export async function firstVisit(app: App, page: Page): Promise<void> {
+  await app.open({ firstVisit: true });
+  await expect(page.locator(SKIP)).toBeVisible();
+}
+
+/** A returning student with a schedule of their own holding a real course. */
+export async function returningStudent(app: App, page: Page): Promise<void> {
+  await app.open();
+  await page.evaluate(async () => {
+    const s = window.services;
+    await s.scheduleManagementService.createNewSchedule('My Real Plan');
+    const course = s.courseDataService
+      .getAllDepartments()
+      .find(d => d.abbreviation === 'CS')
+      ?.courses.find(c => c.lectures?.length);
+    if (!course) throw new Error('CS has no course with a lecture');
+    await s.courseSelectionService.selectCourse(course);
+  });
+}
+
+export async function startFromMenu(page: Page, id: string): Promise<void> {
+  await page.click('#settings-menu-btn');
+  await page.click('#tutorials-btn');
+  await page.click(`[data-tutorial-id="${id}"]`);
+  await expectStep(page, `${id}#0`);
+}
+
+export const schedules = (page: Page) =>
+  page.evaluate(() => {
+    const m = window.services.scheduleManagementService;
+    return {
+      names: m.getAllSchedules().map(s => s.name),
+      active: m.getAllSchedules().find(s => s.id === m.getActiveScheduleId())
+        ?.name as string,
+    };
+  });
+
+/** Saves the student's own ranking: the defaults, but for what is given. */
+export function saveRanking(
+  page: Page,
+  own: Partial<RankingPreferences>,
+): Promise<void> {
+  return page.evaluate(
+    autoSchedule =>
+      window.services.profileStateManager.updatePreferences({ autoSchedule }),
+    { ...DEFAULT_RANKING_PREFERENCES, ...own },
+  );
+}
+
+/** What each active filter holds, by filter id; only the ones read here are typed. */
+export interface ActiveCriteria {
+  searchText?: SearchTextFilterCriteria;
+  term?: TermFilterCriteria;
+  periodConflict?: ConflictCriteria;
+}
+
+export const filters = (page: Page): Promise<ActiveCriteria> =>
+  page.evaluate(
+    () =>
+      Object.fromEntries(
+        window.services.filterService
+          .getActiveFilters()
+          .map(f => [f.id, f.criteria]),
+      ) as ActiveCriteria,
+  );

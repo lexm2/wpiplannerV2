@@ -1,5 +1,6 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import SegmentButton from '../ui/SegmentButton.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import { slideFade } from '../transitions';
   import { UNDERGRAD_LEVELS } from '../../types/filters';
@@ -36,25 +37,19 @@
   }
 </script>
 
-<FilterSection title="Course Level">
+<ModalSection title="Course Level">
   <div class="filter-segmented-control" role="group" aria-label="Course level">
-    <button
-      class="segmented-btn"
-      class:active={currentLevel === 'all'}
-      aria-pressed={currentLevel === 'all'}
-      onclick={() => setLevel('all')}>All</button
+    <SegmentButton
+      selected={currentLevel === 'all'}
+      onclick={() => setLevel('all')}>All</SegmentButton
     >
-    <button
-      class="segmented-btn"
-      class:active={currentLevel === 'undergraduate'}
-      aria-pressed={currentLevel === 'undergraduate'}
-      onclick={() => setLevel('undergraduate')}>Undergrad</button
+    <SegmentButton
+      selected={currentLevel === 'undergraduate'}
+      onclick={() => setLevel('undergraduate')}>Undergrad</SegmentButton
     >
-    <button
-      class="segmented-btn"
-      class:active={currentLevel === 'graduate'}
-      aria-pressed={currentLevel === 'graduate'}
-      onclick={() => setLevel('graduate')}>Graduate</button
+    <SegmentButton
+      selected={currentLevel === 'graduate'}
+      onclick={() => setLevel('graduate')}>Graduate</SegmentButton
     >
   </div>
   {#if currentLevel === 'undergraduate'}
@@ -64,20 +59,16 @@
       aria-label="Undergraduate level"
       transition:slideFade={{ duration: 150 }}
     >
-      <button
-        class="segmented-btn"
-        class:active={currentUndergradLevel === undefined}
-        aria-pressed={currentUndergradLevel === undefined}
-        onclick={() => setUndergradLevel(undefined)}>All</button
+      <SegmentButton
+        selected={currentUndergradLevel === undefined}
+        onclick={() => setUndergradLevel(undefined)}>All</SegmentButton
       >
       {#each UNDERGRAD_LEVELS as lvl (lvl)}
-        <button
-          class="segmented-btn"
-          class:active={currentUndergradLevel === lvl}
-          aria-pressed={currentUndergradLevel === lvl}
-          onclick={() => setUndergradLevel(lvl)}>{lvl}</button
+        <SegmentButton
+          selected={currentUndergradLevel === lvl}
+          onclick={() => setUndergradLevel(lvl)}>{lvl}</SegmentButton
         >
       {/each}
     </div>
   {/if}
-</FilterSection>
+</ModalSection>

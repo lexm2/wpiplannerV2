@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, type App } from './fixtures';
 import type { Locator } from '@playwright/test';
 
 /**
@@ -8,44 +8,33 @@ import type { Locator } from '@playwright/test';
 
 const PICKER = '[data-modal-type="schedule-picker"]';
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
 /**
  * Two schedules sharing one course: "First" (active) holds courses 0 and 1,
  * "Second" holds 1 and 2. Course 3 is left unselected for tests that need a
  * fresh edit. Returns the ids involved.
  */
-async function seed(page: Page) {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+async function seed(app: App, page: Page) {
+  await app.open();
 
   return page.evaluate(async () => {
-    const svc: any = (window as any).services;
+    const svc = window.services;
     const sms = svc.scheduleManagementService;
     const sel = svc.courseSelectionService;
-    await sms.initialize();
 
     const courses = svc.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses)
+      .flatMap(d => d.courses)
       .slice(0, 4);
 
     const firstId = sms.getActiveScheduleId();
+    if (!firstId) throw new Error('There is no active schedule');
     await sms.renameSchedule(firstId, 'First');
     await sel.selectCourse(courses[0]);
     await sel.selectCourse(courses[1]);
 
     const created = await sms.createNewSchedule('Second');
-    const secondId = created.schedule.id;
+    const secondId = created.schedule?.id;
+    if (!secondId) throw new Error('The second schedule was not created');
     await sel.selectCourse(courses[1]);
     await sel.selectCourse(courses[2]);
 
@@ -53,17 +42,16 @@ async function seed(page: Page) {
     return {
       firstId,
       secondId,
-      courseIds: courses.map((c: any) => c.id) as string[],
+      courseIds: courses.map(c => c.id),
     };
   });
 }
 
 async function courseIdsOf(page: Page, scheduleId: string) {
   return page.evaluate(id => {
-    const sms = (window as any).services.scheduleManagementService;
-    return sms
-      .getScheduleById(id)
-      .selectedCourses.map((sc: any) => sc.course.id)
+    const sms = window.services.scheduleManagementService;
+    return (sms.getScheduleById(id)?.selectedCourses ?? [])
+      .map(sc => sc.course.id)
       .sort();
   }, scheduleId);
 }
@@ -78,9 +66,10 @@ async function chooseCopyInto(rowLoc: Locator): Promise<void> {
 }
 
 test('copies one schedule into another without duplicating shared courses', async ({
+  app,
   page,
 }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+  const { firstId, secondId, courseIds } = await seed(app, page);
 
   await page.click('#schedule-picker-btn');
   await chooseCopyInto(row(page, secondId));
@@ -103,18 +92,19 @@ test('copies one schedule into another without duplicating shared courses', asyn
 
   // First is the active schedule, so the live selection picks up the copy.
   const live = await page.evaluate(() =>
-    (window as any).services.courseSelectionService
+    window.services.courseSelectionService
       .getSelectedCourses()
-      .map((sc: any) => sc.course.id)
+      .map(sc => sc.course.id)
       .sort(),
   );
   expect(live).toEqual(courseIds.slice(0, 3).sort());
 });
 
 test('Cancel or Escape leaves copy mode without copying or switching', async ({
+  app,
   page,
 }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+  const { firstId, secondId, courseIds } = await seed(app, page);
 
   await page.click('#schedule-picker-btn');
   await chooseCopyInto(row(page, firstId));
@@ -138,7 +128,7 @@ test('Cancel or Escape leaves copy mode without copying or switching', async ({
     [courseIds[1], courseIds[2]].sort(),
   );
   const active = await page.evaluate(() =>
-    (window as any).services.scheduleManagementService.getActiveScheduleId(),
+    window.services.scheduleManagementService.getActiveScheduleId(),
   );
   expect(active).toBe(firstId);
 
@@ -147,22 +137,22 @@ test('Cancel or Escape leaves copy mode without copying or switching', async ({
 });
 
 async function undo(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    (window as any).services.profileStateManager.undo(),
-  );
+  await page.evaluate(() => window.services.profileStateManager.undo());
 }
 
 test('a copy into the active schedule is one undo step and keeps earlier history', async ({
+  app,
   page,
 }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+  const { firstId, secondId, courseIds } = await seed(app, page);
   // An edit made before the copy, which the copy must not wipe out.
   await page.evaluate(async id => {
-    const svc: any = (window as any).services;
+    const svc = window.services;
     const course = svc.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => c.id === id);
+      .flatMap(d => d.courses)
+      .find(c => c.id === id);
+    if (!course) throw new Error(`No course ${id}`);
     await svc.courseSelectionService.selectCourse(course);
   }, courseIds[3]);
 
@@ -183,9 +173,10 @@ test('a copy into the active schedule is one undo step and keeps earlier history
 });
 
 test('a copy into an inactive schedule is undone by one undo', async ({
+  app,
   page,
 }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+  const { firstId, secondId, courseIds } = await seed(app, page);
 
   await page.click('#schedule-picker-btn');
   await chooseCopyInto(row(page, firstId));
@@ -198,8 +189,11 @@ test('a copy into an inactive schedule is undone by one undo', async ({
   );
 });
 
-test('copy mode ends if the source schedule goes away', async ({ page }) => {
-  const { firstId } = await seed(page);
+test('copy mode ends if the source schedule goes away', async ({
+  app,
+  page,
+}) => {
+  const { firstId } = await seed(app, page);
 
   await page.click('#schedule-picker-btn');
   await row(page, firstId).getByRole('button', { name: 'Duplicate' }).click();
@@ -219,8 +213,8 @@ test('copy mode ends if the source schedule goes away', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('copy mode works from the keyboard', async ({ page }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+test('copy mode works from the keyboard', async ({ app, page }) => {
+  const { firstId, secondId, courseIds } = await seed(app, page);
   await page.click('#schedule-picker-btn');
 
   await row(page, secondId).getByTitle('More options').focus();
@@ -244,10 +238,13 @@ test('copy mode works from the keyboard', async ({ page }) => {
 test.describe('narrow window', () => {
   test.use({ viewport: { width: 1000, height: 700 } });
 
-  test('the More options menu stays inside the window', async ({ page }) => {
-    await seed(page);
+  test('the More options menu stays inside the window', async ({
+    app,
+    page,
+  }) => {
+    await seed(app, page);
     await page.evaluate(async () => {
-      const sms = (window as any).services.scheduleManagementService;
+      const sms = window.services.scheduleManagementService;
       for (let i = 0; i < 5; i++)
         await sms.createNewSchedule(`Extra ${i}`, { autoActivate: false });
     });

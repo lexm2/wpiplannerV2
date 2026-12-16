@@ -1,53 +1,13 @@
 /**
- * ProfileStateManager's save path, against a fake storage manager: save()
- * rewrites only the schedules whose object changed since their last
- * successful write.
+ * ProfileStateManager against a fake storage manager: save() rewrites only the
+ * schedules whose object changed since their last successful write, and a
+ * saved selection resolves against the catalog without complaint.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import type { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
 import { appState } from '../../src/core/state/appState.svelte';
-import type { TransactionalStorageManager } from '../../src/core/storage/TransactionalStorageManager';
-import type { Schedule } from '../../src/types/schedule';
-
-const ok = { success: true };
-
-function fakeStorage() {
-  const writes: string[] = [];
-  const savedNames: string[] = [];
-  let failNext = false;
-  const storage = {
-    saveSchedule: vi.fn((s: Schedule) => {
-      writes.push(s.id);
-      savedNames.push(s.name);
-      if (failNext) {
-        failNext = false;
-        return Promise.resolve({ ...ok, success: false, error: new Error() });
-      }
-      // Resolves a tick later, as a real write does, so saves overlap it.
-      return new Promise(resolve => setTimeout(() => resolve(ok), 0));
-    }),
-    deleteSchedule: vi.fn(() => Promise.resolve(ok)),
-    saveActiveScheduleId: vi.fn(() => ok),
-    savePreferences: vi.fn(() => ok),
-    clearAllDataComplete: vi.fn(() => Promise.resolve(ok)),
-    subscribe: vi.fn(() => () => undefined),
-  };
-  return {
-    storage: storage as unknown as TransactionalStorageManager,
-    writes,
-    savedNames,
-    failNextWrite: () => (failNext = true),
-  };
-}
-
-function makePsm(storage: TransactionalStorageManager): ProfileStateManager {
-  // The constructor is private (getInstance() is the app's way in); the test
-  // needs its storage-manager seam.
-  const Ctor = ProfileStateManager as unknown as new (
-    s: TransactionalStorageManager,
-  ) => ProfileStateManager;
-  return new Ctor(storage);
-}
+import type { Course, Department } from '../../src/types/types';
+import { fakeStorage, makeProfileStateManager } from './profileStateFixtures';
 
 async function settled(psm: ProfileStateManager): Promise<void> {
   await vi.waitFor(() => expect(psm.hasPendingSaves()).toBe(false));
@@ -61,7 +21,7 @@ beforeEach(() => {
 describe('ProfileStateManager save', () => {
   it('rewrites only the schedule that changed', async () => {
     const { storage, writes } = fakeStorage();
-    const psm = makePsm(storage);
+    const psm = makeProfileStateManager(storage);
     const a = psm.createSchedule('A');
     await settled(psm);
     psm.createSchedule('B');
@@ -75,7 +35,7 @@ describe('ProfileStateManager save', () => {
 
   it('writes a burst of edits to one schedule at most twice, ending on the latest', async () => {
     const { storage, writes, savedNames } = fakeStorage();
-    const psm = makePsm(storage);
+    const psm = makeProfileStateManager(storage);
     const a = psm.createSchedule('A');
     await settled(psm);
     writes.length = 0;
@@ -91,7 +51,7 @@ describe('ProfileStateManager save', () => {
 
   it('retries a schedule whose write failed', async () => {
     const { storage, writes, failNextWrite } = fakeStorage();
-    const psm = makePsm(storage);
+    const psm = makeProfileStateManager(storage);
     failNextWrite();
     const a = psm.createSchedule('A');
     await settled(psm);
@@ -104,7 +64,7 @@ describe('ProfileStateManager save', () => {
 
   it('writes a deleted-then-restored schedule again', async () => {
     const { storage, writes } = fakeStorage();
-    const psm = makePsm(storage);
+    const psm = makeProfileStateManager(storage);
     psm.createSchedule('A');
     const b = psm.createSchedule('B');
     await settled(psm);
@@ -120,5 +80,33 @@ describe('ProfileStateManager save', () => {
     psm.save();
     await settled(psm);
     expect(writes).toEqual([b.id]);
+  });
+});
+
+describe('ProfileStateManager catalog resolution', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('logs no error when a saved semester (F) section is resolved again', () => {
+    const lecture = { crn: 5201, number: 'F01', computedTerm: 'F' };
+    const course = {
+      id: 'HI-1100-2026',
+      departmentAbbr: 'HI',
+      number: '1100',
+      lectures: [
+        { section: lecture, compatibleDiscussions: [], compatibleLabs: [] },
+      ],
+    } as unknown as Course;
+    const psm = makeProfileStateManager(fakeStorage().storage);
+    psm.setActiveSchedule(psm.createSchedule('A').id);
+    psm.selectCourse(course);
+    psm.setSelectedSection(course, lecture.number);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    psm.setCourseData([
+      { abbreviation: 'HI', courses: [course] },
+    ] as unknown as Department[]);
+
+    expect(logged).not.toHaveBeenCalled();
+    expect(psm.getSelectedCourse(course)?.selected.lecture?.crn).toBe(5201);
   });
 });

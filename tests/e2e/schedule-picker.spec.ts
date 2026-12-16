@@ -4,30 +4,11 @@ import { test, expect, type Page } from './fixtures';
 
 const PICKER = '[data-modal-type="schedule-picker"]';
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function load(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-  await page.evaluate(() =>
-    (window as any).services.scheduleManagementService.initialize(),
-  );
-}
-
 const firstRow = (page: Page) =>
   page.locator(`${PICKER} .schedule-item`).first();
 
-test('renaming edits the name where it stands', async ({ page }) => {
-  await load(page);
+test('renaming edits the name where it stands', async ({ app, page }) => {
+  await app.open();
   await page.click('#schedule-picker-btn');
   const row = firstRow(page);
   const rename = row.getByRole('button', { name: 'Rename' });
@@ -66,8 +47,11 @@ test('renaming edits the name where it stands', async ({ page }) => {
   );
 });
 
-test('Escape cancels a rename and leaves the picker open', async ({ page }) => {
-  await load(page);
+test('Escape cancels a rename and leaves the picker open', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   // Nothing to undo on a fresh load.
   await expect(page.locator('#undo-btn')).toBeDisabled();
   await page.click('#schedule-picker-btn');
@@ -83,17 +67,16 @@ test('Escape cancels a rename and leaves the picker open', async ({ page }) => {
   await expect(page.locator(PICKER)).toBeVisible();
   await expect(name).toHaveText(before!);
   const stored = await page.evaluate(
-    () =>
-      (window as any).services.scheduleManagementService.getAllSchedules()[0]
-        .name,
+    () => window.services.scheduleManagementService.getAllSchedules()[0].name,
   );
   expect(stored).toBe(before);
 });
 
 test('a failed import of a new schedule leaves no empty schedule behind', async ({
+  app,
   page,
 }) => {
-  await load(page);
+  await app.open();
   await page.click('#schedule-picker-btn');
 
   const chooser = page.waitForEvent('filechooser');
@@ -114,19 +97,20 @@ test('a failed import of a new schedule leaves no empty schedule behind', async 
   ).toHaveLength(1);
 
   const names = await page.evaluate(() =>
-    (window as any).services.scheduleManagementService
+    window.services.scheduleManagementService
       .getAllSchedules()
-      .map((s: any) => s.name),
+      .map(s => s.name),
   );
   expect(names).not.toContain('bad');
 });
 
 test.describe('More options button', () => {
   test('at wide widths the row shows Rename and Duplicate beside it', async ({
+    app,
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await load(page);
+    await app.open();
     await page.click('#schedule-picker-btn');
     const row = firstRow(page);
     await expect(row.getByRole('button', { name: 'Rename' })).toBeVisible();
@@ -141,9 +125,9 @@ test.describe('More options button', () => {
     await expect(menu.getByRole('menuitem', { name: 'Rename' })).toBeHidden();
   });
 
-  test('at narrow widths it holds every action', async ({ page }) => {
+  test('at narrow widths it holds every action', async ({ app, page }) => {
     await page.setViewportSize({ width: 1000, height: 700 });
-    await load(page);
+    await app.open();
     await page.click('#settings-menu-btn');
     await page.locator('#settings-schedules-btn').click();
     const row = firstRow(page);
@@ -157,12 +141,13 @@ test.describe('More options button', () => {
   });
 });
 
-test('a schedule can be switched to from the keyboard', async ({ page }) => {
-  await load(page);
+test('a schedule can be switched to from the keyboard', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   await page.evaluate(() =>
-    (window as any).services.scheduleManagementService.createNewSchedule(
-      'Second plan',
-    ),
+    window.services.scheduleManagementService.createNewSchedule('Second plan'),
   );
   await page.click('#schedule-picker-btn');
   const rows = page.locator(`${PICKER} .schedule-item`);
@@ -179,10 +164,52 @@ test('a schedule can be switched to from the keyboard', async ({ page }) => {
   );
 });
 
+test.describe('with real motion', () => {
+  // The window has to be moving for the press to land on something that then moves.
+  test.use({ motion: 'full' });
+
+  test('a press that starts inside the window and ends on the backdrop leaves it open', async ({
+    app,
+    page,
+  }) => {
+    await app.open();
+    await page.click('#schedule-picker-btn');
+    await expect(firstRow(page)).toBeVisible();
+    // The press must land where the dialog rests, not where it is still rising from.
+    await expect
+      .poll(() => page.evaluate(() => document.getAnimations().length))
+      .toBe(0);
+
+    const box = (await firstRow(page)
+      .getByTitle('More options')
+      .boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(4, 450);
+    await page.mouse.up();
+    // A closing window lingers while it fades out, so let any exit finish
+    // before judging that it stayed.
+    await page.evaluate(
+      () =>
+        new Promise(done =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    await expect
+      .poll(() => page.evaluate(() => document.getAnimations().length))
+      .toBe(0);
+    await expect(page.locator(PICKER)).toBeVisible();
+
+    await page.mouse.click(4, 450);
+    await expect(page.locator(PICKER)).toHaveCount(0);
+  });
+});
+
 test('a click on the backdrop closes an open menu but not the window', async ({
+  app,
   page,
 }) => {
-  await load(page);
+  await app.open();
   await page.click('#schedule-picker-btn');
   const menu = page.locator(`${PICKER} [data-visible="true"]`);
   await firstRow(page).getByTitle('More options').click();

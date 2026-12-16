@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import ModalFooter from './ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
   import { untrack } from 'svelte';
   import Modal from './Modal.svelte';
@@ -81,7 +82,7 @@
         {onchange}
       />
     </div>
-    <div class="modal-footer">
+    <ModalFooter>
       {#if mode === 'only'}
         <FilterToggle
           id="include-async-filter"
@@ -91,6 +92,6 @@
         />
       {/if}
       <Button variant="primary" onclick={close}>Done</Button>
-    </div>
+    </ModalFooter>
   {/snippet}
 </Modal>

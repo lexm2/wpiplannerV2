@@ -1,9 +1,10 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   import {
     getDepartmentCategory,
     CATEGORY_ORDER,
   } from '../../utils/departmentUtils';
-  import FilterSection from './FilterSection.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import { appState } from '../../core/state/appState.svelte';
   import { foldText } from '../../utils/searchUtils';
   import TextField from '../ui/TextField.svelte';
@@ -123,10 +124,10 @@
   }
 </script>
 
-<FilterSection title="Departments">
+<ModalSection title="Departments">
   {#snippet actions()}
-    <button class="filter-select-all" onclick={selectAll}>All</button>
-    <button class="filter-select-none" onclick={selectNone}>None</button>
+    <Button compact onclick={selectAll}>All</Button>
+    <Button compact onclick={selectNone}>None</Button>
   {/snippet}
   <label class="filter-toggle-label">
     <input
@@ -164,4 +165,4 @@
       </label>
     {/each}
   </div>
-</FilterSection>
+</ModalSection>

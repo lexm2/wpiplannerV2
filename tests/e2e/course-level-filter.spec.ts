@@ -1,18 +1,12 @@
 import { test, expect } from './fixtures';
+import { IPHONE_UA } from './devices';
+import type { GraduateLevelFilterCriteria } from '../../src/types/filters';
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-test('undergrad level sub-bar narrows the course list', async ({ page }) => {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+test('undergrad level sub-bar narrows the course list', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   await page.click('#filter-btn');
 
   const sub = page.getByRole('group', { name: 'Undergraduate level' });
@@ -20,7 +14,9 @@ test('undergrad level sub-bar narrows the course list', async ({ page }) => {
 
   const criteria = () =>
     page.evaluate(() =>
-      (window as any).services.filterService.getCriteria('graduateLevel'),
+      window.services.filterService.getCriteria<GraduateLevelFilterCriteria>(
+        'graduateLevel',
+      ),
     );
 
   await page.getByRole('button', { name: 'Undergrad', exact: true }).click();
@@ -52,24 +48,18 @@ test('undergrad level sub-bar narrows the course list', async ({ page }) => {
 test.describe('on a phone', () => {
   test.use({
     viewport: { width: 390, height: 844 },
-    userAgent:
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    userAgent: IPHONE_UA,
   });
 
-  test('both level bars fit without horizontal overflow', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          ?.length > 0,
-      undefined,
-      { timeout: 30000 },
-    );
+  test('both level bars fit without horizontal overflow', async ({
+    app,
+    page,
+  }) => {
+    await app.open();
     await page.click('#filter-btn');
     await page.getByRole('button', { name: 'Undergrad', exact: true }).click();
     const sub = page.getByRole('group', { name: 'Undergraduate level' });
     await sub.getByRole('button', { name: '3000', exact: true }).click();
-    await page.waitForTimeout(500);
 
     for (const label of ['All', '1000', '2000', '3000', '4000']) {
       const btn = sub.getByRole('button', { name: label, exact: true });

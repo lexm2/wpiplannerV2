@@ -1,12 +1,11 @@
 import { test, expect } from './fixtures';
+import { IPHONE_UA, PHONE } from './devices';
 import {
   BOX,
   PDF_JS_NOISE,
   box,
   importRecord,
-  loadApp,
   placed,
-  schedule,
   tile,
 } from './degreePage';
 
@@ -14,24 +13,18 @@ import {
  * The sheet on a phone: it opens wide enough to read one of its two columns,
  * the courses are a strip under it, and a tap picks a course up and a second
  * tap puts it in a box. Dragging a finger scrolls.
- *
- * Firefox has no `isMobile`, so a phone is a 390x844 touch viewport with an
- * iPhone user agent, as in narrow-layout.spec.ts.
  */
 
-const IPHONE_UA =
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-
 test.use({
-  viewport: { width: 390, height: 844 },
+  viewport: PHONE,
   hasTouch: true,
   userAgent: IPHONE_UA,
   expectedConsole: PDF_JS_NOISE,
 });
 
-test.beforeEach(async ({ page }) => {
-  await loadApp(page);
-  await schedule(page, ['CS 3733', 'CS 4241']);
+test.beforeEach(async ({ app, page }) => {
+  await app.open();
+  await app.select(['CS 3733', 'CS 4241']);
   await page.locator('#degree-tab').tap();
   await importRecord(page);
 });

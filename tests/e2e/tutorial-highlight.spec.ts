@@ -1,5 +1,10 @@
 import { test, expect, type Page } from './fixtures';
-import { waitForTutorialState } from './tutorialExpect';
+import {
+  currentStep,
+  stepKey,
+  tutorialStepCount,
+  waitForTutorialState,
+} from './tutorialExpect';
 
 /**
  * Guards every tutorial step's "Find Element" target, and that arriving at a
@@ -30,23 +35,6 @@ interface StepResult {
   mismatches: string[];
 }
 
-async function currentStep(page: Page) {
-  return page.evaluate(() => {
-    const svc = (window as any).services.tutorial.service;
-    const active = svc.getActiveTutorial();
-    const step = svc.getCurrentStep();
-    return active && step
-      ? {
-          tutorial: active.id as string,
-          index: svc.getCurrentStepIndex() as number,
-          title: step.title as string,
-          selector: step.selector as string,
-          about: step.about as string | undefined,
-        }
-      : null;
-  });
-}
-
 async function targetReady(
   page: Page,
   selector: string,
@@ -55,12 +43,18 @@ async function targetReady(
     const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
     let found = false;
     let highlighted = false;
-    for (let poll = 0; poll < 35; poll++) {
+    for (let poll = 0; poll < 190; poll++) {
       const r = document.querySelector(sel)?.getBoundingClientRect();
       found = !!r && r.width > 0 && r.height > 0;
-      highlighted = !!document.querySelector('.tutorial-highlight-svg');
+      // The overlay is drawn inside the step's own target, so one left over
+      // from an earlier step, or drawn around something else, does not count.
+      highlighted =
+        found &&
+        !!document
+          .querySelector(sel)
+          ?.querySelector(':scope > .tutorial-highlight-svg');
       if (found && highlighted) break;
-      await sleep(160);
+      await sleep(30);
     }
     return { found, highlighted };
   }, selector);
@@ -85,41 +79,34 @@ async function aboutMarked(page: Page, about?: string): Promise<boolean> {
         !el.querySelector(':scope > .tutorial-highlight-svg')
       );
     };
-    for (let poll = 0; poll < 35 && !correct(); poll++) await sleep(160);
+    for (let poll = 0; poll < 190 && !correct(); poll++) await sleep(30);
     return correct();
   }, about ?? null);
 }
 
 test('every tutorial step highlights a real, visible element', async ({
+  app,
   page,
 }) => {
   // Accept any incidental native dialog so the walk never hangs.
   page.on('dialog', d => d.accept('Tutorial').catch(() => {}));
 
-  await page.goto('/');
-  await page.waitForFunction(() => !!(window as any).services?.tutorial, null, {
-    timeout: 30_000,
-  });
+  // A returning visit, so the walk below is the only thing starting a tutorial.
+  await app.open();
 
-  const expectedSteps = await page.evaluate(() => {
-    const svc = (window as any).services.tutorial.service;
-    return ([...svc.tutorials.values()] as Array<{ steps: unknown[] }>).reduce(
-      (n, t) => n + t.steps.length,
-      0,
-    );
-  });
+  const expectedSteps = await tutorialStepCount(page);
 
   // The wrapper start() runs sharedSetup (adds the TUT department + a tutorial
   // schedule). onComplete chains welcome -> filtering -> autoSchedule -> schedules,
   // so this single start walks all four tutorials.
-  await page.evaluate(() => (window as any).services.tutorial.start('welcome'));
+  await page.evaluate(() => window.services.tutorial?.start('welcome'));
 
   const results: StepResult[] = [];
   let lastKey = '';
   for (let guard = 0; guard < expectedSteps + 20; guard++) {
     const step = await currentStep(page);
     if (!step) break;
-    const key = `${step.tutorial}#${step.index}`;
+    const key = stepKey(step);
     if (key !== lastKey) {
       const { found, highlighted } = await targetReady(page, step.selector);
       const marked = await aboutMarked(page, step.about);
@@ -134,10 +121,12 @@ test('every tutorial step highlights a real, visible element', async ({
     }
     lastKey = key;
 
-    await page.evaluate(() =>
-      (window as any).services.tutorial.service.nextStep(),
-    );
-    await page.waitForTimeout(350);
+    await page.evaluate(() => window.services.tutorial?.service.nextStep());
+    // The next step, or the end of the last tutorial, is in place by the time
+    // nextStep returns; what follows polls for the app catching up.
+    await expect
+      .poll(async () => stepKey(await currentStep(page)))
+      .not.toBe(key);
   }
 
   expect(results.length).toBe(expectedSteps);

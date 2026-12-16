@@ -7,21 +7,6 @@
   height: 100%;
 }
 
-.schedule-picker-modal-dialog .modal-header {
-  padding: var(--space-6);
-  border-bottom: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.schedule-picker-modal-dialog .modal-title {
-  font-size: var(--font-size-title);
-  font-weight: 600;
-  color: var(--color-text);
-  margin: 0;
-}
-
 .schedule-picker-modal-dialog .modal-body {
   padding: 0 !important;
   display: flex;
@@ -44,14 +29,16 @@
 }
 
 .schedule-picker-modal-dialog .schedule-list-actions {
-  flex-shrink: 0;
-  display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-6) var(--space-4);
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
+}
+
+html.is-mobile .schedule-picker-modal-dialog .schedule-list-actions {
+  flex-direction: row;
+}
+
+html.is-mobile .schedule-picker-modal-dialog .schedule-list-actions .btn {
+  width: auto;
+  flex: 1 1 auto;
 }
 
 .schedule-picker-modal-dialog .schedule-list-empty {
@@ -192,23 +179,6 @@
   position: relative;
 }
 
-.schedule-picker-modal-dialog .inline-action-btn {
-  background: none;
-  border: none;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
-  font-size: var(--font-size-detail);
-  transition: var(--effect-transition);
-  white-space: nowrap;
-}
-
-.schedule-picker-modal-dialog .inline-action-btn:hover {
-  background: var(--color-background);
-  color: var(--color-primary);
-}
-
 /* Hide inline action buttons by default (shown only on wide screens) */
 .schedule-picker-modal-dialog .inline-action-btn {
   display: none;
@@ -233,7 +203,7 @@
   }
 
   .schedule-picker-modal-dialog .schedule-item {
-    padding: 1.25rem 1.75rem;
+    padding: var(--space-4) var(--dialog-inset);
   }
 }
 
@@ -248,12 +218,8 @@
     height: 75vh;
   }
 
-  .schedule-picker-modal-dialog .modal-header {
-    padding: var(--space-4) 1.25rem;
-  }
-
   .schedule-picker-modal-dialog .schedule-item {
-    padding: var(--space-4) 1.25rem;
+    padding: var(--space-4) var(--dialog-inset);
   }
 }
 
@@ -262,16 +228,8 @@ html.is-mobile .schedule-picker-modal-dialog {
   height: 70vh;
 }
 
-html.is-mobile .schedule-picker-modal-dialog .modal-header {
-  padding: var(--space-4) 1.25rem;
-}
-
 html.is-mobile .schedule-picker-modal-dialog .schedule-item {
-  padding: var(--space-4) 1.25rem;
-}
-
-html.is-mobile .schedule-picker-modal-dialog .modal-title {
-  font-size: var(--font-size-section);
+  padding: var(--space-4) var(--dialog-inset);
 }
 
 /* A phone held sideways also has html.is-mobile, whose rules above out-specify
@@ -280,11 +238,6 @@ html.is-mobile .schedule-picker-modal-dialog .modal-title {
   .schedule-picker-modal-dialog,
   html.is-mobile .schedule-picker-modal-dialog {
     height: 85vh;
-  }
-
-  .schedule-picker-modal-dialog .modal-header,
-  html.is-mobile .schedule-picker-modal-dialog .modal-header {
-    padding: var(--space-3) 1.25rem;
   }
 
   .schedule-picker-modal-dialog .schedule-item,
@@ -300,20 +253,10 @@ html.is-mobile .schedule-picker-modal-dialog .modal-title {
     height: 90vh;
   }
 
-  .schedule-picker-modal-dialog .modal-header,
-  html.is-mobile .schedule-picker-modal-dialog .modal-header {
-    padding: var(--space-2) var(--space-4);
-  }
-
   .schedule-picker-modal-dialog .schedule-item,
   html.is-mobile .schedule-picker-modal-dialog .schedule-item {
     padding: var(--space-2) var(--space-4);
     min-height: 50px;
-  }
-
-  .schedule-picker-modal-dialog .modal-title,
-  html.is-mobile .schedule-picker-modal-dialog .modal-title {
-    font-size: var(--font-size-section);
   }
 }
 

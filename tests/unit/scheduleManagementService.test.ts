@@ -1,32 +1,20 @@
 /**
- * ScheduleManagementService's name policy: rename rejects a clash, create and
- * duplicate uniquify, and all three trim and compare the same way.
+ * ScheduleManagementService's name policy (rename rejects a clash, create and
+ * duplicate uniquify, and all three trim and compare the same way), and an
+ * exported schedule importing back into another one.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
+import { describe, it, expect, beforeEach } from 'vitest';
+import type { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
 import { ScheduleManagementService } from '../../src/services/selection/ScheduleManagementService';
 import { appState } from '../../src/core/state/appState.svelte';
-import type { TransactionalStorageManager } from '../../src/core/storage/TransactionalStorageManager';
-
-const ok = { success: true };
+import type { Course, Department } from '../../src/types/types';
+import { fakeStorage, makeProfileStateManager } from './profileStateFixtures';
 
 function makeService(): {
   sms: ScheduleManagementService;
   psm: ProfileStateManager;
 } {
-  const storage = {
-    saveSchedule: vi.fn(() => Promise.resolve(ok)),
-    deleteSchedule: vi.fn(() => Promise.resolve(ok)),
-    saveActiveScheduleId: vi.fn(() => ok),
-    savePreferences: vi.fn(() => ok),
-    clearAllDataComplete: vi.fn(() => Promise.resolve(ok)),
-    subscribe: vi.fn(() => () => undefined),
-  } as unknown as TransactionalStorageManager;
-  // The constructor is private (getInstance() is the app's way in).
-  const Ctor = ProfileStateManager as unknown as new (
-    s: TransactionalStorageManager,
-  ) => ProfileStateManager;
-  const psm = new Ctor(storage);
+  const psm = makeProfileStateManager(fakeStorage().storage);
   return { sms: new ScheduleManagementService(psm), psm };
 }
 
@@ -94,5 +82,46 @@ describe('ScheduleManagementService names', () => {
     expect((await sms.renameSchedule(a.id, '   ')).success).toBe(false);
     expect((await sms.createNewSchedule('   ')).success).toBe(false);
     expect((await sms.duplicateSchedule(a.id, '   ')).success).toBe(false);
+  });
+});
+
+describe('ScheduleManagementService export and import', () => {
+  const lecture = { crn: 4101, number: 'A01', computedTerm: 'A' };
+  const course = {
+    id: 'CS-1101-2026',
+    departmentAbbr: 'CS',
+    departmentName: 'Computer Science',
+    number: '1101',
+    name: 'Intro',
+    minCredits: 3,
+    maxCredits: 3,
+    lectures: [
+      { section: lecture, compatibleDiscussions: [], compatibleLabs: [] },
+    ],
+  } as unknown as Course;
+  const catalog = [
+    { abbreviation: 'CS', courses: [course] },
+  ] as unknown as Department[];
+
+  it('brings the exported courses and their sections back in another schedule', async () => {
+    const { sms, psm } = makeService();
+    await sms.initialize();
+    psm.setCourseData(catalog);
+    const source = psm.getActiveSchedule()!;
+    psm.selectCourse(course);
+    psm.setSelectedSection(course, lecture.number);
+    const target = await sms.createNewSchedule('Target');
+
+    const exported = await sms.exportSchedule(source.id);
+    expect(exported.success).toBe(true);
+    const result = await sms.importScheduleInto(
+      target.schedule!.id,
+      exported.data!,
+    );
+
+    expect(result.success).toBe(true);
+    const imported = sms.getScheduleById(target.schedule!.id)!.selectedCourses;
+    expect(imported.map(c => c.course.id)).toEqual([course.id]);
+    expect(imported[0].selected.lecture?.crn).toBe(lecture.crn);
   });
 });

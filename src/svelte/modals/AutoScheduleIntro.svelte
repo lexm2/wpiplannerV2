@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ModalFooter from './ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
   import TermBadge from '../ui/TermBadge.svelte';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -190,11 +191,11 @@
           {/each}
         </div>
       </div>
-      <div class="modal-footer">
+      <ModalFooter>
         <Button variant="primary" data-action="next" onclick={() => next(close)}
           >Next</Button
         >
-      </div>
+      </ModalFooter>
     {/snippet}
   </Modal>
 {/if}

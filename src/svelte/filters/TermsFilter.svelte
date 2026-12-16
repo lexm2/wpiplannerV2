@@ -1,5 +1,6 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import TermToggle from '../ui/TermToggle.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { Course } from '../../types/types';
   import { getAllSections } from '../../utils/courseUtils';
@@ -33,20 +34,14 @@
   }
 </script>
 
-<FilterSection title="Terms">
+<ModalSection title="Terms">
   <div class="filter-term-row">
     {#each terms as term (term)}
-      <label class="filter-term-label" data-term-option={term}>
-        <input
-          type="checkbox"
-          class="filter-toggle filter-toggle--compact"
-          data-filter="term"
-          value={term}
-          checked={activeTerms.includes(term)}
-          onchange={e => toggleTerm(term, e.currentTarget.checked)}
-        />
-        <span class="filter-term-text">{term}</span>
-      </label>
+      <TermToggle
+        {term}
+        checked={activeTerms.includes(term)}
+        onchange={checked => toggleTerm(term, checked)}
+      />
     {/each}
   </div>
-</FilterSection>
+</ModalSection>

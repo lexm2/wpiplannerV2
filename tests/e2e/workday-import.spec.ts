@@ -1,12 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './fixtures';
+import { dragFiles } from './interactions';
 import type { Page } from '@playwright/test';
 import {
   DEGREE_FIXTURE,
   PDF_JS_NOISE,
   importRecord,
-  loadApp,
-  schedule,
   sheetShown,
   tile,
 } from './degreePage';
@@ -23,32 +22,25 @@ const result = (page: Page) =>
   page.locator('[data-modal-type="degree-import-warning"]');
 
 async function dropFile(page: Page, on: string): Promise<void> {
-  const bytes = [...readFileSync(DEGREE_FIXTURE)];
-  const dataTransfer = await page.evaluateHandle(content => {
-    const data = new DataTransfer();
-    data.items.add(
-      new File([new Uint8Array(content)], 'View_My_Progress.xlsx'),
-    );
-    return data;
-  }, bytes);
-  const target = page.locator(on);
-  await target.dispatchEvent('dragenter', { dataTransfer });
-  await target.dispatchEvent('dragover', { dataTransfer });
+  const drag = await dragFiles(page.locator(on), [
+    { name: 'View_My_Progress.xlsx', content: readFileSync(DEGREE_FIXTURE) },
+  ]);
+  await drag.over();
   await expect(
     page.locator('.file-drop-overlay, .modal-drop-overlay'),
   ).toBeVisible();
-  await target.dispatchEvent('drop', { dataTransfer });
+  await drag.drop();
 }
 
 const schedules = (page: Page) =>
   page.evaluate(() => {
-    const s = (window as any).services.scheduleManagementService;
+    const s = window.services.scheduleManagementService;
     return {
       active: s.getActiveSchedule()?.name,
-      all: s.getAllSchedules().map((x: any) => ({
+      all: s.getAllSchedules().map(x => ({
         name: x.name,
         year: x.year,
-        courses: x.selectedCourses.map((c: any) => [
+        courses: x.selectedCourses.map(c => [
           c.course.id,
           c.allowedTerms ?? null,
         ]),
@@ -62,38 +54,38 @@ const IMPORTED = {
   courses: [['CS-2022-2026', ['A']]],
 };
 
+// One handler on the document body takes a drop on every page, so these two
+// stand for the schedule page as well.
 for (const [tab, target] of [
   ['planner', '#planner-page main'],
-  ['schedule', '.schedule-main'],
   ['degree', '#degree-page'],
 ] as const)
-  test(
-    `a file dropped on the ${tab} page becomes a schedule`,
-    { tag: tab === 'planner' ? '@quick' : [] },
-    async ({ page }) => {
-      await loadApp(page);
-      await schedule(page, []);
-      await page.click(`#${tab}-tab`);
-      await dropFile(page, target);
-      await expect(result(page)).toContainText(`a new schedule, "${NAME}"`);
-      await expect(result(page)).toContainText('pick sections for it');
-      await page.getByRole('button', { name: 'Got it' }).click();
-      const now = await schedules(page);
-      expect(now.active).toBe(NAME);
-      expect(now.all).toContainEqual(IMPORTED);
+  test(`a file dropped on the ${tab} page becomes a schedule`, async ({
+    app,
+    page,
+  }) => {
+    await app.open();
+    await page.click(`#${tab}-tab`);
+    await dropFile(page, target);
+    await expect(result(page)).toContainText(`a new schedule, "${NAME}"`);
+    await expect(result(page)).toContainText('pick sections for it');
+    await page.getByRole('button', { name: 'Got it' }).click();
+    const now = await schedules(page);
+    expect(now.active).toBe(NAME);
+    expect(now.all).toContainEqual(IMPORTED);
 
-      // The same file fills the Degree sheet.
-      await page.click('#degree-tab');
-      await sheetShown(page);
-      await expect(page.locator('.sheet-course').first()).toBeVisible();
-    },
-  );
+    // The same file fills the Degree sheet.
+    await page.click('#degree-tab');
+    await sheetShown(page);
+    await expect(page.locator('.sheet-course').first()).toBeVisible();
+  });
 
 test('Import in the Schedules window takes a Workday file, and again', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
-  await schedule(page, ['CS 3733']);
+  await app.open();
+  await app.select(['CS 3733']);
   for (const says of ['a new schedule', 'were already in']) {
     await page.click('#schedule-picker-btn');
     const chooser = page.waitForEvent('filechooser');
@@ -111,25 +103,24 @@ test('Import in the Schedules window takes a Workday file, and again', async ({
 });
 
 test('a file dropped on the Schedules window is imported once', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
-  await schedule(page, []);
+  await app.open();
   await page.click('#schedule-picker-btn');
   await dropFile(page, '[data-modal-type="schedule-picker"] .modal-dialog');
   await expect(result(page)).toContainText('a new schedule');
   expect(
-    (await schedules(page)).all.filter((s: any) =>
-      s.name.startsWith('Workday'),
-    ),
+    (await schedules(page)).all.filter(s => s.name.startsWith('Workday')),
   ).toHaveLength(1);
 });
 
 test('importing on the Degree page leaves the open schedule on the sheet', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
-  await schedule(page, ['CS 3733']);
+  await app.open();
+  await app.select(['CS 3733']);
   await page.click('#degree-tab');
   await sheetShown(page);
   await importRecord(page);
@@ -139,24 +130,22 @@ test('importing on the Degree page leaves the open schedule on the sheet', async
   expect(now.all).toContainEqual(IMPORTED);
 });
 
-test('a bad file says so away from the Degree page', async ({ page }) => {
-  await loadApp(page);
-  const dataTransfer = await page.evaluateHandle(() => {
-    const data = new DataTransfer();
-    data.items.add(new File(['nope'], 'notes.xlsx'));
-    return data;
-  });
-  await page
-    .locator('#planner-page main')
-    .dispatchEvent('drop', { dataTransfer });
+test('a bad file says so away from the Degree page', async ({ app, page }) => {
+  await app.open();
+  const drag = await dragFiles(page.locator('#planner-page main'), [
+    { name: 'notes.xlsx', content: 'nope' },
+  ]);
+  await drag.drop();
   await expect(page.locator('.error-banner-message')).toContainText(
     /Import failed: .*not a readable Excel/,
   );
 });
 
-test('Auto-Schedule starts from the term Workday names', async ({ page }) => {
-  await loadApp(page);
-  await schedule(page, []);
+test('Auto-Schedule starts from the term Workday names', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   await dropFile(page, '#planner-page main');
   await page.getByRole('button', { name: 'Got it' }).click();
   await page.click('#schedule-tab');

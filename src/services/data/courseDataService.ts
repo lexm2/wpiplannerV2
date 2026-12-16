@@ -8,6 +8,15 @@ import { parseCatalog, parseCourse } from './parseCatalog';
 const courseList = (departments: Department[]) =>
   departments.flatMap(d => d.courses);
 
+/** Runs `task` when the browser is idle; older Safari has no requestIdleCallback. */
+function whenIdle(task: () => void): void {
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(task, { timeout: 2000 });
+  } else {
+    setTimeout(task, 200);
+  }
+}
+
 /**
  * Fetches the WPI course catalog and parses it with parseCatalog.
  * Publishes the catalog by reassigning `appState.loadedDepartments`; consumers react to that.
@@ -18,12 +27,18 @@ export class CourseDataService {
   private departments: Department[] | null = null;
   // Started by prefetchCourseData(), consumed by the next loadCourseData().
   private prefetched: Promise<Department[]> | null = null;
-  /** Search over the loaded catalog; empty until it loads. */
-  private searchIndex = new SearchIndex();
+  /** Search over the loaded catalog; built when first needed. */
+  private searchIndex: SearchIndex | null = null;
 
   constructor() {}
 
+  /**
+   * Reading every course takes a noticeable moment, so it is left until
+   * something searches or the browser has nothing else to do, rather than
+   * holding up the catalog's arrival.
+   */
   getSearchIndex(): SearchIndex {
+    this.searchIndex ??= new SearchIndex(courseList(this.departments ?? []));
     return this.searchIndex;
   }
 
@@ -46,12 +61,12 @@ export class CourseDataService {
       const pending = this.prefetched ?? this.fetchFreshData();
       this.prefetched = null;
       const fresh = await pending;
-      // Learn the search vocabulary now rather than on the first keystroke,
-      // which would otherwise pause to read every course. A new index per
-      // load: nothing the old courses taught carries over.
-      const searchIndex = new SearchIndex(courseList(fresh));
+      // A new index per load: nothing the old courses taught carries over.
+      // It is built in idle time, so the first keystroke does not pause to
+      // read every course.
       this.departments = fresh;
-      this.searchIndex = searchIndex;
+      this.searchIndex = null;
+      whenIdle(() => this.getSearchIndex());
       appState.loadedDepartments = fresh;
 
       return fresh;
@@ -126,7 +141,7 @@ export class CourseDataService {
 
     // The same course objects plus any added (the tutorial's): nothing to
     // forget, and only the new courses are read.
-    this.searchIndex.add(courseList(this.departments));
+    this.searchIndex?.add(courseList(this.departments));
     appState.loadedDepartments = this.departments;
   }
 }

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type App, type Page } from './fixtures';
 
 /**
  * Guards the cost of a theme swap.
@@ -10,9 +10,11 @@ import { test, expect, type Page } from './fixtures';
  * colors land, so none start; any fade is a view transition on the compositor.
  */
 
-async function pageInRows(page: Page, count: number): Promise<void> {
-  await page.goto('/');
-  await page.waitForSelector('#course-container');
+// The swap crossfades only when the app is allowed to move.
+test.use({ motion: 'full' });
+
+async function pageInRows(app: App, page: Page, count: number): Promise<void> {
+  await app.open();
   // "All Departments": the only entry with enough courses to page.
   await page.locator('.department-item').first().click();
   const rows = page.locator('[data-course-item]');
@@ -31,7 +33,7 @@ async function pageInRows(page: Page, count: number): Promise<void> {
 function switchAndWatch(page: Page, themeId: string) {
   return page.evaluate(async id => {
     const frame = () => new Promise(r => requestAnimationFrame(r));
-    (window as any).services.themeManager.setTheme(id);
+    window.services.themeManager.setTheme(id);
     let transitions = 0;
     let crossfade = false;
     for (let i = 0; i < 10; i++) {
@@ -58,14 +60,11 @@ async function themeLanded(page: Page, themeId: string): Promise<void> {
   await expect(page.locator('html')).not.toHaveClass(/\btheme-switching\b/);
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.clear());
-});
-
 test('a theme swap starts no CSS transitions, however many rows are mounted', async ({
+  app,
   page,
 }) => {
-  await pageInRows(page, 300);
+  await pageInRows(app, page, 300);
 
   expect(await switchAndWatch(page, 'wpi-light')).toEqual({
     transitions: 0,
@@ -88,12 +87,13 @@ test('a theme swap starts no CSS transitions, however many rows are mounted', as
 });
 
 test('rapid toggles settle on the last theme with transitions re-enabled', async ({
+  app,
   page,
 }) => {
-  await pageInRows(page, 100);
+  await pageInRows(app, page, 100);
 
   await page.evaluate(() => {
-    const tm = (window as any).services.themeManager;
+    const tm = window.services.themeManager;
     tm.setTheme('wpi-light');
     tm.setTheme('wpi-classic');
     tm.setTheme('high-contrast');
@@ -107,18 +107,48 @@ test('rapid toggles settle on the last theme with transitions re-enabled', async
 });
 
 test.describe('with reduced motion', () => {
-  test('the swap is instant, with no crossfade', async ({ page }) => {
-    // emulateMedia, not test.use({ reducedMotion }): Firefox's matchMedia
-    // doesn't see the context option.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await pageInRows(page, 100);
+  test.use({ motion: 'reduce' });
+
+  test('the swap is instant, with no crossfade', async ({ app, page }) => {
+    await pageInRows(app, page, 100);
 
     const landedSync = await page.evaluate(() => {
-      (window as any).services.themeManager.setTheme('wpi-light');
+      window.services.themeManager.setTheme('wpi-light');
       // No view transition: the new theme is applied before setTheme returns.
       return document.body.classList.contains('theme-wpi-light');
     });
     expect(landedSync).toBe(true);
     await themeLanded(page, 'wpi-light');
   });
+});
+
+test('theme persists across reload with no flash (ProfileStateManager-backed adapter)', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await page.evaluate(() => window.services.themeManager.setTheme('wpi-light'));
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem('wpi-planner-preferences')),
+    )
+    .toContain('wpi-light');
+
+  // Reload WITHOUT clearing storage; the saved theme must be live immediately.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const early = await page.evaluate(() =>
+    getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-background')
+      .trim(),
+  );
+  await page.evaluate(() => window.appReady);
+  const settled = await page.evaluate(() => ({
+    bg: getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-background')
+      .trim(),
+    id: window.services.themeManager.getCurrentThemeId(),
+  }));
+
+  expect(settled.id).toBe('wpi-light');
+  expect(early).toBe(settled.bg);
 });

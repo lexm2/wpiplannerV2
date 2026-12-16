@@ -16,9 +16,10 @@ test.describe('at 1280x800', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('the list stands beside the sheet, which fits its width until zoomed, and stays put', async ({
+    app,
     page,
   }) => {
-    await openSheet(page, ['CS 3733']);
+    await openSheet(app, page, ['CS 3733']);
     const list = await rect(page, '.degree-list');
     const pane = await rect(page, '.sheet-pane');
     const sheet = await rect(page, '.sheet-page');
@@ -50,8 +51,8 @@ test.describe('at 1280x800', () => {
 test.describe('at 755x800', () => {
   test.use({ viewport: { width: 755, height: 800 } });
 
-  test('the list is a strip under the sheet', async ({ page }) => {
-    await openSheet(page, ['CS 3733']);
+  test('the list is a strip under the sheet', async ({ app, page }) => {
+    await openSheet(app, page, ['CS 3733']);
     const list = await rect(page, '.degree-list');
     const pane = await rect(page, '.sheet-pane');
     expect(list.y).toBeGreaterThanOrEqual(pane.y + pane.height - 1);

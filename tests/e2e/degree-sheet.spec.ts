@@ -10,10 +10,8 @@ import {
   dragOver,
   importRecord,
   listCount,
-  loadApp,
   openSheet,
   placed,
-  schedule,
   sheetShown,
   tile,
 } from './degreePage';
@@ -29,30 +27,29 @@ test.use({
   expectedConsole: PDF_JS_NOISE,
 });
 
-test(
-  'fills in the Workday courses, leaves the rest on the list, and keeps both',
-  { tag: '@quick' },
-  async ({ page }) => {
-    await openSheet(page, ['CS 3733', 'MA 2071']);
-    const picker = page.locator('.sheet-picker select');
-    await expect(picker.first()).toHaveValue('Computer Science');
-    await expect(picker.last()).toHaveValue('2029');
-    await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
-    await expect(placed(page, BOX.systems)).toContainText('CS 3013');
-    await expect(page.locator('.sheet-course')).toHaveCount(2);
-    await expect(listCount(page)).toHaveText(String(UNPLACED + 2));
-    await expect(tile(page, 'CS 3733')).toBeVisible();
-    await expect(tile(page, 'MA 1021')).toBeVisible();
+test('fills in the Workday courses, leaves the rest on the list, and keeps both', async ({
+  app,
+  page,
+}) => {
+  await openSheet(app, page, ['CS 3733', 'MA 2071']);
+  const picker = page.locator('.sheet-picker select');
+  await expect(picker.first()).toHaveValue('Computer Science');
+  await expect(picker.last()).toHaveValue('2029');
+  await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
+  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+  await expect(page.locator('.sheet-course')).toHaveCount(2);
+  await expect(listCount(page)).toHaveText(String(UNPLACED + 2));
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(tile(page, 'MA 1021')).toBeVisible();
 
-    await page.reload();
-    await page.click('#degree-tab');
-    await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
-    await expect(placed(page, BOX.systems)).toContainText('CS 3013');
-  },
-);
+  await app.reload();
+  await page.click('#degree-tab');
+  await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
+  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+});
 
-test('a box lies where WPI drew its line', async ({ page }) => {
-  await openSheet(page);
+test('a box lies where WPI drew its line', async ({ app, page }) => {
+  await openSheet(app, page);
   // Both measured in the page's own points: the overlay must not drift from
   // the drawing as it scales.
   const inPoints = async () => {
@@ -70,60 +67,59 @@ test('a box lies where WPI drew its line', async ({ page }) => {
   expect(Math.abs(after[1] - before[1])).toBeLessThan(0.5);
 });
 
-test(
-  'drags a course into a box, keeps it there, and drags it back',
-  { tag: '@quick' },
-  async ({ page }) => {
-    await openSheet(page, ['CS 3733']);
-    // Any course goes in any box: this one is nothing like a humanities course.
-    await drag(page, tile(page, 'CS 3733'), box(page, BOX.hua1));
-    await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
-    await expect(tile(page, 'CS 3733')).toHaveCount(0);
-    await expect(listCount(page)).toHaveText(String(UNPLACED));
-
-    await page.reload();
-    await page.click('#degree-tab');
-    await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
-
-    await drag(page, placed(page, BOX.hua1), page.locator('.degree-list'));
-    await expect(tile(page, 'CS 3733')).toBeVisible();
-    await expect(placed(page, BOX.hua1)).toHaveCount(0);
-  },
-);
-
-test(
-  'autofill places the scheduled courses it is sure of, as one undo step',
-  { tag: '@quick' },
-  async ({ page }) => {
-    // CS 1004 does not count for the major, so it has no certain box.
-    await openSheet(page, ['CS 3733', 'CS 4241', 'CS 1004']);
-    const button = page.getByRole('button', { name: 'Autofill' });
-    await button.click();
-    await expect(placed(page, BOX.design)).toContainText('CS 3733');
-    await expect(placed(page, BOX.cs4000)).toContainText('CS 4241');
-    await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
-    await expect(tile(page, 'CS 1004')).toBeVisible();
-    const status = page.locator('.sheet-status-text');
-    await expect(status).toHaveText(
-      `Placed 2 courses, ${UNPLACED + 1} left for you to place.`,
-    );
-
-    await button.click();
-    await expect(status).toContainText('No course on the list has one certain');
-
-    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
-    await page.keyboard.press('Control+z');
-    await expect(tile(page, 'CS 3733')).toBeVisible();
-    await expect(tile(page, 'CS 4241')).toBeVisible();
-    await expect(placed(page, BOX.systems)).toContainText('CS 3013');
-    await expect(status).toContainText('Drag a course');
-  },
-);
-
-test('a drag can be called off, undone, and swapped with what it lands on', async ({
+test('autofill places the scheduled courses it is sure of, as one undo step', async ({
+  app,
   page,
 }) => {
-  await openSheet(page, ['CS 3733']);
+  // CS 1004 does not count for the major, so it has no certain box.
+  await openSheet(app, page, ['CS 3733', 'CS 4241', 'CS 1004']);
+  const button = page.getByRole('button', { name: 'Autofill' });
+  await button.click();
+  await expect(placed(page, BOX.design)).toContainText('CS 3733');
+  await expect(placed(page, BOX.cs4000)).toContainText('CS 4241');
+  await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
+  await expect(tile(page, 'CS 1004')).toBeVisible();
+  const status = page.locator('.sheet-status-text');
+  await expect(status).toHaveText(
+    `Placed 2 courses, ${UNPLACED + 1} left for you to place.`,
+  );
+
+  await button.click();
+  await expect(status).toContainText('No course on the list has one certain');
+
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press('Control+z');
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(tile(page, 'CS 4241')).toBeVisible();
+  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+  await expect(status).toContainText('Drag a course');
+});
+
+test('drags a course into a box, keeps it there, and drags it back', async ({
+  app,
+  page,
+}) => {
+  await openSheet(app, page, ['CS 3733']);
+  // Any course goes in any box: this one is nothing like a humanities course.
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.hua1));
+  await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
+  await expect(tile(page, 'CS 3733')).toHaveCount(0);
+  await expect(listCount(page)).toHaveText(String(UNPLACED));
+
+  await app.reload();
+  await page.click('#degree-tab');
+  await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
+
+  await drag(page, placed(page, BOX.hua1), page.locator('.degree-list'));
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(placed(page, BOX.hua1)).toHaveCount(0);
+});
+
+test('a drag can be called off, undone, and swapped with what it lands on', async ({
+  app,
+  page,
+}) => {
+  await openSheet(app, page, ['CS 3733']);
   // Escape cancels a drag.
   await dragOver(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
   await expect(page.locator('.sheet-target')).toBeVisible();
@@ -152,9 +148,10 @@ test('a drag can be called off, undone, and swapped with what it lands on', asyn
 });
 
 test('a drag scrolls the sheet when it rests at an edge, not as it crosses', async ({
+  app,
   page,
 }) => {
-  await openSheet(page, ['CS 3733']);
+  await openSheet(app, page, ['CS 3733']);
   const top = () =>
     page.locator('.sheet-pane').evaluate(pane => pane.scrollTop);
   const pane = (await page.locator('.sheet-pane').boundingBox())!;
@@ -172,8 +169,8 @@ test('a drag scrolls the sheet when it rests at an edge, not as it crosses', asy
   await page.mouse.up();
 });
 
-test('clicks a course and then its box', async ({ page }) => {
-  await openSheet(page, ['CS 3733']);
+test('clicks a course and then its box', async ({ app, page }) => {
+  await openSheet(app, page, ['CS 3733']);
   const status = page.locator('.sheet-status');
   await tile(page, 'CS 3733').click();
   await expect(status).toContainText('CS 3733');
@@ -188,9 +185,10 @@ test('clicks a course and then its box', async ({ page }) => {
 });
 
 test('places, moves and removes a course with the keyboard', async ({
+  app,
   page,
 }) => {
-  await openSheet(page, ['CS 3733']);
+  await openSheet(app, page, ['CS 3733']);
   await tile(page, 'CS 3733').focus();
   await page.keyboard.press('Enter');
   // Focus goes to the first free box that asks for such a course.
@@ -219,15 +217,16 @@ test('places, moves and removes a course with the keyboard', async ({
 });
 
 test('typing in the boxes is kept, and gives way to a course', async ({
+  app,
   page,
 }) => {
-  await openSheet(page, ['CS 3733']);
+  await openSheet(app, page, ['CS 3733']);
   const name = page.getByRole('textbox', { name: 'Name', exact: true });
   await name.fill('Gompei');
   await box(page, BOX.free).fill('Transfer credit');
   await name.focus();
 
-  await page.reload();
+  await app.reload();
   await page.click('#degree-tab');
   await expect(name).toHaveValue('Gompei');
   await expect(box(page, BOX.free)).toHaveValue('Transfer credit');
@@ -236,8 +235,8 @@ test('typing in the boxes is kept, and gives way to a course', async ({
   await expect(placed(page, BOX.free)).toContainText('CS 3733');
 });
 
-test('downloads the sheet with everything on it', async ({ page }) => {
-  await openSheet(page, ['CS 3733']);
+test('downloads the sheet with everything on it', async ({ app, page }) => {
+  await openSheet(app, page, ['CS 3733']);
   await drag(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
   await page
     .getByRole('textbox', { name: 'Name', exact: true })
@@ -259,10 +258,11 @@ test('downloads the sheet with everything on it', async ({ page }) => {
 });
 
 test('shows a sheet without an import, and follows the record after one', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
-  await schedule(page, ['CS 3733']);
+  await app.open();
+  await app.select(['CS 3733']);
   await page.click('#degree-tab');
   await sheetShown(page);
   const picker = page.locator('.sheet-picker select');
@@ -270,7 +270,7 @@ test('shows a sheet without an import, and follows the record after one', async 
   await drag(page, tile(page, 'CS 3733'), box(page, BOX.free));
   await expect(placed(page, BOX.free)).toContainText('CS 3733');
   // Still there after a reload, though no sheet was ever chosen.
-  await page.reload();
+  await app.reload();
   await page.click('#degree-tab');
   await expect(placed(page, BOX.free)).toContainText('CS 3733');
 
@@ -280,10 +280,11 @@ test('shows a sheet without an import, and follows the record after one', async 
 });
 
 test('picks a sheet by hand, and an import later keeps it', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
-  await schedule(page, ['CS 3733']);
+  await app.open();
+  await app.select(['CS 3733']);
   await page.click('#degree-tab');
   const picker = page.locator('.sheet-picker select');
   await picker.first().selectOption('Computer Science');
@@ -300,8 +301,8 @@ test('picks a sheet by hand, and an import later keeps it', async ({
   await expect(picker.last()).toHaveValue('2030');
 });
 
-test('switching sheets quickly ends on the last one', async ({ page }) => {
-  await openSheet(page);
+test('switching sheets quickly ends on the last one', async ({ app, page }) => {
+  await openSheet(app, page);
   const year = page.locator('.sheet-picker select').last();
   for (const y of ['2027', '2028', '2030', '2026', '2029'])
     await year.selectOption(y);
@@ -312,9 +313,10 @@ test('switching sheets quickly ends on the last one', async ({ page }) => {
 });
 
 test('undoing all changes puts the Workday courses back, and clearing the record keeps what the student placed', async ({
+  app,
   page,
 }) => {
-  await openSheet(page, ['CS 3733']);
+  await openSheet(app, page, ['CS 3733']);
   await drag(page, tile(page, 'CS 3733'), box(page, BOX.systems));
   await page.click('#degree-more-btn');
   await page.getByRole('menuitem', { name: 'Undo all my changes' }).click();
@@ -337,8 +339,8 @@ test('undoing all changes puts the Workday courses back, and clearing the record
   await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
 });
 
-test('explains a file that is not an Excel workbook', async ({ page }) => {
-  await loadApp(page);
+test('explains a file that is not an Excel workbook', async ({ app, page }) => {
+  await app.open();
   await page.click('#degree-tab');
   // The other pages stay mounted behind it.
   await expect(page.locator('#planner-page')).toHaveCount(1);
@@ -358,12 +360,15 @@ test('explains a file that is not an Excel workbook', async ({ page }) => {
 test.describe('when the PDF does not load', () => {
   test.use({ expectedConsole: /state_proxy|tracking sheet|500/ });
 
-  test('offers to try again, and the boxes still work', async ({ page }) => {
+  test('offers to try again, and the boxes still work', async ({
+    app,
+    page,
+  }) => {
     let broken = true;
     await page.route('**/computer-science-2029.pdf*', route =>
       broken ? route.fulfill({ status: 500 }) : route.continue(),
     );
-    await loadApp(page);
+    await app.open();
     await page.click('#degree-tab');
     await page.setInputFiles(
       '#degree-import-file',

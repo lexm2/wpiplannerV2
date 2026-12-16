@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from './fixtures';
+import type { Course, LectureGroup, Section } from '../../src/types/types';
 
 /**
  * The schedule grid's time range follows the schedule: 8 AM-8 PM by default,
@@ -6,16 +7,8 @@ import { test, expect, type Page, type Locator } from './fixtures';
  * no block is clamped to the grid edge.
  */
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+test.beforeEach(async ({ app }) => {
+  await app.open();
 });
 
 type Pick = 'earliest' | 'latest' | 'ordinary';
@@ -28,26 +21,29 @@ type Pick = 'earliest' | 'latest' | 'ordinary';
  */
 async function selectSection(page: Page, pick: Pick) {
   const found = await page.evaluate(async (which: Pick) => {
-    const services = (window as any).services;
-    const bounds = (s: any) => {
+    const services = window.services;
+    const bounds = (s: Section) => {
       const spans = s.periods
-        .filter(
-          (p: any) =>
-            !p.isAsync && [...p.days].some((d: string) => 'MTWRF'.includes(d)),
-        )
-        .map((p: any) => ({
+        .filter(p => !p.isAsync && [...p.days].some(d => 'MTWRF'.includes(d)))
+        .map(p => ({
           startMin: p.startTime.hours * 60 + p.startTime.minutes,
           endMin: p.endTime.hours * 60 + p.endTime.minutes,
         }))
-        .filter((t: any) => t.endMin > t.startMin);
+        .filter(t => t.endMin > t.startMin);
       if (spans.length === 0) return null;
       return {
-        startMin: Math.min(...spans.map((t: any) => t.startMin)),
-        endMin: Math.max(...spans.map((t: any) => t.endMin)),
+        startMin: Math.min(...spans.map(t => t.startMin)),
+        endMin: Math.max(...spans.map(t => t.endMin)),
       };
     };
 
-    let best: any = null;
+    let best: {
+      course: Course;
+      lg: LectureGroup;
+      section: Section;
+      startMin: number;
+      endMin: number;
+    } | null = null;
     for (const dept of services.courseDataService.getAllDepartments()) {
       for (const course of dept.courses) {
         for (const lg of course.lectures ?? []) {
@@ -79,16 +75,17 @@ async function selectSection(page: Page, pick: Pick) {
         : { lecture: lg.section, discussion: section },
     );
     return {
-      number: section.number as string,
-      term: section.computedTerm as string,
-      startMin: best.startMin as number,
-      endMin: best.endMin as number,
+      number: section.number,
+      term: section.computedTerm,
+      startMin: best.startMin,
+      endMin: best.endMin,
     };
   }, pick);
   if (!found) throw new Error(`no ${pick} section in the catalog`);
   await page.click('#schedule-tab');
   // A semester section shows in both of its quarters; either will do.
-  const term = { F: 'A', S: 'C', E: 'A' }[found.term] ?? found.term;
+  const firstQuarter: Record<string, string> = { F: 'A', S: 'C', E: 'A' };
+  const term = firstQuarter[found.term] ?? found.term;
   const card = page.locator(`.term-graph[data-term="${term}"]`);
   const block = card
     .locator(`.section-block[data-section-number="${found.number}"]`)
