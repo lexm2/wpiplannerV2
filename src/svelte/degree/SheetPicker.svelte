@@ -1,146 +1,102 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
   import type { TrackingSheetIndexEntry } from '../../types/trackingSheet';
-  import { concentrationLabel } from '../../services/degree/sheet/sheetFormat';
+  import { closestSheet } from '../../services/degree/sheet/sheetSelection';
   import { degreeState } from './degreeState.svelte';
   import { degreeSheetService } from '../../services/degree/degreeSheetService';
 
   /**
-   * Program, then concentration if it has any, then class year: the three
-   * choices that name a tracking sheet. Used where the student has no sheet
-   * yet (the import view) and to change it.
+   * Program, concentration and class year: the three choices that name a
+   * tracking sheet. Changing one goes straight to the closest sheet that has
+   * it. With no sheet yet there is only the program to ask for.
    */
-  let {
-    submitLabel,
-    initialProgram = null,
-    onPick,
-  }: {
-    submitLabel: string;
-    /** Preselect this program, e.g. the student's major with no sheet for their year. */
-    initialProgram?: string | null;
-    onPick: (id: string) => void;
-  } = $props();
-
-  const readable = $derived<TrackingSheetIndexEntry[]>(
-    (degreeState.index?.sheets ?? []).filter(s => s.status === 'ok'),
+  const sheets = $derived<TrackingSheetIndexEntry[]>(
+    (degreeState.index?.sheets ?? []).filter(s => !s.problem),
   );
-  const programs = $derived(
-    [...new Set(readable.map(s => s.program))].sort((a, b) =>
-      a.localeCompare(b),
-    ),
-  );
-
-  // Start on the sheet the page is showing, else the program asked for. A
-  // value read once on purpose: the selects own the state from then on.
-  const start = untrack(() => {
-    const current = degreeState.activeSheet;
-    const entry = degreeState.index?.sheets.find(s => s.id === current?.id);
-    return {
-      program: entry?.program ?? initialProgram ?? '',
-      concentration: entry?.concentration ?? null,
-      year: entry?.classYear ?? null,
-    };
+  const current = $derived.by(() => {
+    const { choice } = degreeState;
+    return choice.kind === 'sheet'
+      ? (sheets.find(s => s.id === choice.id) ?? null)
+      : null;
   });
-  let program = $state(start.program);
-  let concentration = $state<string | null>(start.concentration);
-  let year = $state<number | null>(start.year);
 
-  const ofProgram = $derived(readable.filter(s => s.program === program));
+  const programs = $derived(
+    [...new Set(sheets.map(s => s.program))].sort((a, b) => a.localeCompare(b)),
+  );
+  const ofProgram = $derived(
+    sheets.filter(s => s.program === current?.program),
+  );
   const concentrations = $derived([
     ...new Set(ofProgram.map(s => s.concentration)),
   ]);
-  const ofConcentration = $derived(
-    ofProgram.filter(s => s.concentration === concentration),
-  );
   const years = $derived(
-    [...new Set(ofConcentration.map(s => s.classYear))].sort((a, b) => b - a),
-  );
-  const picked = $derived(
-    ofConcentration.find(s => s.classYear === year) ?? null,
-  );
-
-  function setProgram(next: string): void {
-    program = next;
-    const first = readable.filter(s => s.program === next);
-    concentration = first.find(s => s.concentration === null)
-      ? null
-      : (first[0]?.concentration ?? null);
-    setConcentration(concentration);
-  }
-
-  function setConcentration(next: string | null): void {
-    concentration = next;
-    const latest = readable
-      .filter(s => s.program === program && s.concentration === next)
+    ofProgram
+      .filter(s => s.concentration === current?.concentration)
       .map(s => s.classYear)
-      .sort((a, b) => b - a)[0];
-    year = latest ?? null;
+      .sort((a, b) => b - a),
+  );
+
+  function change(want: Partial<TrackingSheetIndexEntry>): void {
+    const next = closestSheet(sheets, {
+      program: current?.program ?? '',
+      concentration: current?.concentration ?? null,
+      classYear: current?.classYear ?? null,
+      ...want,
+    });
+    if (next) degreeSheetService.selectSheet(next.id);
   }
-
-  // A program asked for before the list arrived still needs its defaults.
-  $effect(() => {
-    if (readable.length && program && year === null)
-      untrack(() => setProgram(program));
-  });
-
-  const hasConcentrations = $derived(concentrations.some(c => c !== null));
 </script>
 
 {#if degreeState.indexStatus === 'error'}
-  <p class="degree-dropzone-error" role="alert">
-    {degreeState.indexError}
+  <p class="degree-error" role="alert">
+    WPI's list of sheets could not be loaded.
     <button
       type="button"
       class="degree-link-btn"
       onclick={() => degreeSheetService.retry()}>Try again</button
     >
   </p>
-{:else if !degreeState.index}
-  <p class="degree-dropzone-status" role="status">Loading tracking sheets...</p>
-{:else}
-  <form
-    class="sheet-picker"
-    onsubmit={e => {
-      e.preventDefault();
-      if (picked) onPick(picked.id);
-    }}
-  >
-    <label class="sheet-picker-field">
+{:else if degreeState.index}
+  <div class="sheet-picker">
+    <label class="sheet-picker-field sheet-picker-program">
       <span>Program</span>
-      <select value={program} onchange={e => setProgram(e.currentTarget.value)}>
-        {#if !program}<option value="" disabled>Choose a program</option>{/if}
+      <select
+        value={current?.program ?? ''}
+        onchange={e => change({ program: e.currentTarget.value })}
+      >
+        {#if !current}<option value="" disabled>Choose a program</option>{/if}
         {#each programs as name (name)}
           <option value={name}>{name}</option>
         {/each}
       </select>
     </label>
-    {#if hasConcentrations}
-      <label class="sheet-picker-field">
+    {#if current && concentrations.length > 1}
+      <label class="sheet-picker-field sheet-picker-concentration">
         <span>Concentration</span>
         <select
-          value={concentration ?? ''}
-          onchange={e => setConcentration(e.currentTarget.value || null)}
+          value={current.concentration ?? ''}
+          onchange={e =>
+            change({ concentration: e.currentTarget.value || null })}
         >
           {#each concentrations as name (name ?? '')}
-            <option value={name ?? ''}>{concentrationLabel(name)}</option>
+            <option value={name ?? ''}>{name ?? 'None'}</option>
           {/each}
         </select>
       </label>
     {/if}
-    <label class="sheet-picker-field">
-      <span>Class year</span>
-      <select
-        value={year ?? ''}
-        disabled={!years.length}
-        onchange={e => (year = Number(e.currentTarget.value) || null)}
-      >
-        {#each years as y (y)}
-          <option value={y}>Class of {y}</option>
-        {/each}
-      </select>
-    </label>
-    <button type="submit" class="btn btn-primary" disabled={!picked}
-      >{submitLabel}</button
-    >
-  </form>
+    {#if current}
+      <label class="sheet-picker-field">
+        <span>Class of</span>
+        <select
+          value={current.classYear}
+          onchange={e => change({ classYear: Number(e.currentTarget.value) })}
+        >
+          {#each years as year (year)}
+            <option value={year}>{year}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
+  </div>
+{:else}
+  <p class="degree-note" role="status">Loading tracking sheets...</p>
 {/if}

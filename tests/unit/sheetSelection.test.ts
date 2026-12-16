@@ -1,17 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import {
+  chooseSheet,
   classYearFromRecord,
-  matchSheets,
-  programsForMajor,
+  closestSheet,
 } from '../../src/services/degree/sheet/sheetSelection';
 import type {
   TrackingSheetIndex,
   TrackingSheetIndexEntry,
 } from '../../src/types/trackingSheet';
-import index from '../../public/tracking-sheets/index.json';
 import { REQ, record, wd } from './sheetFixtures';
-
-const real = index as unknown as TrackingSheetIndex;
 
 function entry(
   program: string,
@@ -19,44 +16,50 @@ function entry(
   extra: Partial<TrackingSheetIndexEntry> = {},
 ): TrackingSheetIndexEntry {
   return {
-    id: `${program}-${classYear}`,
+    id: [program, extra.concentration, classYear].filter(Boolean).join('-'),
     program,
     concentration: null,
     classYear,
-    url: '',
+    url: `https://example.test/${program}.pdf`,
     page: 1,
-    status: 'ok',
     ...extra,
   };
 }
 
+const index: TrackingSheetIndex = {
+  version: 5,
+  sheets: [
+    entry('Computer Science', 2028),
+    entry('Computer Science', 2029),
+    entry('Biology and Biotechnology', 2029),
+    entry('Aerospace Engineering-Aeronautical', 2029),
+    entry('Aerospace Engineering-Astronautical', 2029),
+    entry('Business', 2029, { concentration: 'General Business' }),
+    entry('Business', 2029, { concentration: 'Finance' }),
+    entry('Business', 2031, { concentration: 'Finance' }),
+    entry('Physics', 2029, { problem: 'not a PDF' }),
+  ],
+};
+
+const majoring = (major: string, period = '2025 Fall A Term') =>
+  record([wd('CS 1101', [REQ.cs], { period })], { major });
+
 describe('classYearFromRecord', () => {
+  const yearOf = (...periods: string[]) =>
+    classYearFromRecord(
+      record(periods.map(period => wd('CS 1101', [REQ.cs], { period }))),
+    );
+
   it('is four years after the earliest fall term', () => {
-    const rec = record([
-      wd('CS 1101', [REQ.cs], { period: '2025 Fall B Term' }),
-      wd('CS 2102', [REQ.cs], { period: '2026 Spring D Term' }),
-    ]);
-    expect(classYearFromRecord(rec)).toBe(2029);
+    expect(yearOf('2026 Spring D Term', '2025 Fall B Term')).toBe(2029);
   });
 
   it('counts a spring start as the previous fall year', () => {
-    const rec = record([
-      wd('CS 1101', [REQ.cs], { period: '2026 Spring C Term' }),
-    ]);
-    expect(classYearFromRecord(rec)).toBe(2029);
+    expect(yearOf('2026 Spring C Term')).toBe(2029);
   });
 
   it('ignores transfer credit and unreadable periods', () => {
-    const rec = record([
-      wd('MA 1021', [REQ.math], { transfer: true }),
-      wd('CS 1101', [REQ.cs], { period: 'sometime' }),
-      wd('CS 2102', [REQ.cs], { period: '2024 Fall A Term' }),
-    ]);
-    expect(classYearFromRecord(rec)).toBe(2028);
-  });
-
-  it('is null without a WPI term', () => {
-    expect(classYearFromRecord(record([]))).toBeNull();
+    expect(yearOf('sometime', '2024 Fall A Term')).toBe(2028);
     expect(
       classYearFromRecord(
         record([wd('MA 1021', [REQ.math], { transfer: true })]),
@@ -65,141 +68,132 @@ describe('classYearFromRecord', () => {
   });
 });
 
-describe('matchSheets on the real index', () => {
-  it('finds the single sheet for a major and year', () => {
-    const m = matchSheets(real, 'Computer Science', 2029);
-    expect(m).toMatchObject({
-      kind: 'one',
-      entry: { id: 'computer-science-2029' },
+describe('chooseSheet', () => {
+  it('opens the newest Computer Science sheet with nothing to go by', () => {
+    expect(chooseSheet(null, null, null)).toEqual({ kind: 'waiting' });
+    expect(chooseSheet(null, null, index)).toEqual({
+      kind: 'sheet',
+      id: 'Computer Science-2029',
     });
   });
 
-  it('offers a major its concentrations to choose between', () => {
-    const m = matchSheets(real, 'Business', 2029);
-    expect(m.kind).toBe('choices');
-    if (m.kind === 'choices')
-      expect(m.entries.map(e => e.concentration)).toContain('General Business');
-  });
-
-  it('offers Aerospace Engineering both of its tracks', () => {
-    const m = matchSheets(real, 'Aerospace Engineering', 2029);
-    expect(m.kind).toBe('choices');
-    if (m.kind === 'choices')
-      expect(m.entries.map(e => e.program)).toEqual([
-        'Aerospace Engineering-Aeronautical',
-        'Aerospace Engineering-Astronautical',
-      ]);
-  });
-
-  it('says when no sheet exists for the major', () => {
-    expect(matchSheets(real, 'Underwater Basket Weaving', 2029)).toEqual({
-      kind: 'none',
-      reason: 'no_program',
-      availableYears: [],
-      unreadable: null,
+  it('opens another sheet when there is no Computer Science one', () => {
+    const others = {
+      ...index,
+      sheets: index.sheets.filter(s => s.program !== 'Computer Science'),
+    };
+    expect(chooseSheet(null, null, others)).toEqual({
+      kind: 'sheet',
+      id: 'Biology and Biotechnology-2029',
+    });
+    expect(chooseSheet(null, null, { ...index, sheets: [] })).toMatchObject({
+      kind: 'pick',
+      options: [],
     });
   });
-});
 
-describe('matchSheets', () => {
-  const idx: TrackingSheetIndex = {
-    parserVersion: 1,
-    sheets: [
-      entry('Computer Science', 2028),
-      entry('Computer Science', 2029),
-      entry('Biology and Biotechnology', 2029),
-      entry('Mathematics-Statistics', 2029),
-      entry('Physics', 2029, { status: 'unparsed' }),
-      entry('Physics', 2030),
-    ],
-  };
-
-  it('ignores case, punctuation, dashes and & versus and', () => {
-    expect(matchSheets(idx, 'computer  science', 2029).kind).toBe('one');
-    expect(matchSheets(idx, 'Biology & Biotechnology', 2029).kind).toBe('one');
-    expect(matchSheets(idx, 'Biology, and Biotechnology.', 2029).kind).toBe(
-      'one',
-    );
-    const emDash = String.fromCharCode(0x2014);
+  it('keeps showing the sheet last worked on, until a record says otherwise', () => {
+    const worked = ['Business-Finance-2029', 'Computer Science-2028', 'gone'];
+    expect(chooseSheet(null, null, index, worked)).toEqual({
+      kind: 'sheet',
+      id: 'Computer Science-2028',
+    });
     expect(
-      matchSheets(idx, `Mathematics ${emDash} Statistics`, 2029).kind,
-    ).toBe('one');
-    expect(matchSheets(idx, 'Mathematics - Statistics', 2029).kind).toBe('one');
+      chooseSheet(null, majoring('Computer Science'), index, worked),
+    ).toEqual({ kind: 'sheet', id: 'Computer Science-2029' });
   });
 
-  it('does not match a major that only shares a prefix', () => {
-    expect(matchSheets(idx, 'Computer', 2029)).toMatchObject({
-      kind: 'none',
-      reason: 'no_program',
+  it('honours a chosen sheet, with or without a record or the index', () => {
+    const id = 'Computer Science-2028';
+    for (const rec of [null, majoring('Computer Science')])
+      expect(chooseSheet(id, rec, index)).toEqual({ kind: 'sheet', id });
+    expect(chooseSheet(id, null, null)).toEqual({ kind: 'sheet', id });
+  });
+
+  it('falls back when the index no longer has the chosen sheet', () => {
+    expect(chooseSheet('gone', majoring('Computer Science'), index)).toEqual({
+      kind: 'sheet',
+      id: 'Computer Science-2029',
     });
-    expect(matchSheets(idx, '', 2029)).toMatchObject({ kind: 'none' });
+    for (const id of ['gone', 'Physics-2029'])
+      expect(chooseSheet(id, null, index)).toEqual({
+        kind: 'sheet',
+        id: 'Computer Science-2029',
+      });
   });
 
-  it('says when the program has no sheet for the year, and which years do', () => {
-    expect(matchSheets(idx, 'Computer Science', 2031)).toEqual({
-      kind: 'none',
-      reason: 'no_year',
-      availableYears: [2028, 2029],
-      unreadable: null,
-    });
-  });
-
-  it('says when the year exists but could not be parsed', () => {
-    expect(matchSheets(idx, 'Physics', 2029)).toEqual({
-      kind: 'none',
-      reason: 'unparsed',
-      availableYears: [2030],
-      unreadable: expect.objectContaining({
-        program: 'Physics',
-        classYear: 2029,
-      }),
+  it('matches the record once the index is here', () => {
+    const rec = majoring('biology & biotechnology');
+    expect(chooseSheet(null, rec, null)).toEqual({ kind: 'waiting' });
+    expect(chooseSheet(null, rec, index)).toEqual({
+      kind: 'sheet',
+      id: 'Biology and Biotechnology-2029',
     });
   });
 
-  it('says when the class year is unknown', () => {
-    expect(matchSheets(idx, 'Computer Science', null)).toEqual({
-      kind: 'none',
-      reason: 'no_class_year',
-      availableYears: [2028, 2029],
-      unreadable: null,
+  it.each([
+    [
+      'Business',
+      '2025 Fall A Term',
+      'several',
+      ['Business-General Business-2029', 'Business-Finance-2029'],
+    ],
+    [
+      'Aerospace Engineering',
+      '2025 Fall A Term',
+      'several',
+      [
+        'Aerospace Engineering-Aeronautical-2029',
+        'Aerospace Engineering-Astronautical-2029',
+      ],
+    ],
+    ['Computer', '2025 Fall A Term', 'no_program', []],
+    [
+      'Computer Science',
+      '2020 Fall A Term',
+      'no_year',
+      ['Computer Science-2028', 'Computer Science-2029'],
+    ],
+    [
+      'Computer Science',
+      'sometime',
+      'no_class_year',
+      ['Computer Science-2028', 'Computer Science-2029'],
+    ],
+    ['Physics', '2025 Fall A Term', 'no_copy', []],
+  ])('asks %s students starting %s: %s', (major, period, why, options) => {
+    const choice = chooseSheet(null, majoring(major, period), index);
+    expect(choice).toMatchObject({
+      kind: 'pick',
+      why,
+      url: why === 'no_copy' ? 'https://example.test/Physics.pdf' : null,
     });
+    if (choice.kind === 'pick')
+      expect(choice.options.map(s => s.id)).toEqual(options);
   });
 });
 
-describe('programsForMajor', () => {
-  const entry = (
-    id: string,
+describe('closestSheet', () => {
+  const pick = (
     program: string,
-    classYear: number,
-    status: 'ok' | 'unparsed',
-  ) => ({
-    id,
-    program,
-    concentration: null,
-    classYear,
-    url: `https://example.test/${id}.pdf`,
-    page: 1,
-    status,
-  });
-  const index = {
-    parserVersion: 3,
-    sheets: [
-      entry('cs-2029', 'Computer Science', 2029, 'ok'),
-      entry(
-        'ae-astro-2029',
-        'Aerospace Engineering-Astronautical',
-        2029,
-        'unparsed',
-      ),
-      entry('ae-aero-2029', 'Aerospace Engineering-Aeronautical', 2029, 'ok'),
-    ],
-  };
+    classYear: number | null,
+    concentration?: string,
+  ) => closestSheet(index.sheets, { program, classYear, concentration })?.id;
 
-  it('finds every program a major names, with its variants', () => {
-    expect(programsForMajor(index, 'Aerospace Engineering')).toEqual([
-      'Aerospace Engineering-Astronautical',
-      'Aerospace Engineering-Aeronautical',
-    ]);
-    expect(programsForMajor(index, 'Basket Weaving')).toEqual([]);
+  it('keeps the other choices where they still apply', () => {
+    expect(pick('Business', 2029, 'Finance')).toBe('Business-Finance-2029');
+    expect(pick('Business', 2031, 'General Business')).toBe(
+      'Business-General Business-2029',
+    );
+  });
+
+  it('goes to the nearest class year, or the newest with none asked for', () => {
+    expect(pick('Computer Science', 2035)).toBe('Computer Science-2029');
+    expect(pick('Computer Science', 2020)).toBe('Computer Science-2028');
+    expect(pick('Computer Science', null)).toBe('Computer Science-2029');
+  });
+
+  it('has nothing for an unknown program', () => {
+    expect(pick('Basket Weaving', 2029)).toBeUndefined();
   });
 });

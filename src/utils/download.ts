@@ -8,7 +8,7 @@
  * for the click: a detached one is not reliably clickable across browsers.
  */
 export function triggerFileDownload(
-  data: string,
+  data: BlobPart,
   filename: string,
   mimeType: string,
 ): void {

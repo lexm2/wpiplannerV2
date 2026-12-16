@@ -1,105 +1,99 @@
 import { describe, it, expect } from 'vitest';
+import { applyMove } from '../../src/services/degree/sheet/placement';
+import { LIST, fillSheet } from '../../src/services/degree/sheet/fillSheet';
+import { boxAt } from '../../src/services/degree/sheet/boxAt';
+import { buildSheetEntries } from '../../src/services/degree/sheet/sheetEntries';
 import {
-  applyMove,
-  withoutPin,
-} from '../../src/services/degree/sheet/placement';
+  CS,
+  REQ,
+  catalogCourse,
+  csSheet,
+  record,
+  scheduled,
+  wd,
+} from './sheetFixtures';
 
-const sched = { key: 'sc:a', source: 'schedule' as const };
-const sched2 = { key: 'sc:b', source: 'schedule' as const };
-const done = { key: 'wd:x', source: 'completed' as const };
-const done2 = { key: 'wd:y', source: 'in_progress' as const };
+const entries = buildSheetEntries(
+  record([wd('CS 2102', [REQ.cs]), wd('CS 2103', [REQ.cs])]),
+  [
+    scheduled(catalogCourse('CS', '3733')),
+    scheduled(catalogCourse('MA', '2071')),
+  ],
+  2026,
+);
+const [first, second, design, algebra] = entries.map(e => e.key);
+
+type Placements = Record<string, string>;
+const fillOf = (p: Placements) => fillSheet(csSheet, entries, p);
+/** Move a course and read back where everything is. */
+function move(p: Placements, entryKey: string, to: string): Placements {
+  const fill = fillOf(p);
+  const from =
+    Object.entries(fill.placed).find(([, e]) => e.key === entryKey)?.[0] ??
+    null;
+  return applyMove(p, fill, { entryKey, from, to });
+}
+const boxesOf = (p: Placements) =>
+  Object.fromEntries(
+    Object.entries(fillOf(p).placed).map(([box, e]) => [e.key, box]),
+  );
 
 describe('applyMove', () => {
-  it('pins an entry dropped on an empty slot', () => {
-    expect(applyMove({}, { entry: sched, from: null, to: '5' })).toEqual({
-      'sc:a': '5',
+  it('puts a listed course in an empty box', () => {
+    expect(boxesOf(move({}, design, CS.free(1)))).toEqual({
+      [first]: CS.cs2000(1),
+      [second]: CS.cs2000(2),
+      [design]: CS.free(1),
     });
   });
 
-  it('moves a pinned entry between empty slots', () => {
-    expect(
-      applyMove({ 'sc:a': '5' }, { entry: sched, from: '5', to: '9' }),
-    ).toEqual({ 'sc:a': '9' });
-  });
-
-  it('swaps with the occupant, which takes the slot the entry left', () => {
-    const pins = applyMove(
-      { 'sc:a': '5' },
-      { entry: sched, from: '5', to: '9', occupant: done },
-    );
-    expect(pins).toEqual({ 'sc:a': '9', 'wd:x': '5' });
-  });
-
-  it('sends a scheduled occupant to the rail when the entry came from the rail', () => {
-    const pins = applyMove(
-      { 'sc:b': '9' },
-      { entry: sched, from: null, to: '9', occupant: sched2 },
-    );
-    expect(pins).toEqual({ 'sc:a': '9' });
-  });
-
-  it('pins a transcript occupant to the rail when the entry came from the rail', () => {
-    const pins = applyMove(
-      {},
-      { entry: sched, from: null, to: '9', occupant: done },
-    );
-    expect(pins).toEqual({ 'sc:a': '9', 'wd:x': 'rail' });
-  });
-
-  it('removes the pin of a scheduled entry dropped on the rail', () => {
-    expect(
-      applyMove(
-        { 'sc:a': '5', 'sc:b': '6' },
-        { entry: sched, from: '5', to: 'rail' },
-      ),
-    ).toEqual({ 'sc:b': '6' });
-  });
-
-  it('pins a transcript entry dropped on the rail to the rail', () => {
-    expect(applyMove({}, { entry: done, from: '5', to: 'rail' })).toEqual({
-      'wd:x': 'rail',
+  it('swaps two courses on the sheet', () => {
+    const start = move({}, design, CS.free(1));
+    expect(boxesOf(move(start, design, CS.cs2000(1)))).toMatchObject({
+      [design]: CS.cs2000(1),
+      [first]: CS.free(1),
     });
   });
 
-  it('lets a transcript entry pinned to the rail go back to a slot', () => {
-    expect(
-      applyMove({ 'wd:x': 'rail' }, { entry: done, from: null, to: '5' }),
-    ).toEqual({ 'wd:x': '5' });
+  it('sends the course it replaces to the list when it came from there', () => {
+    const after = move(move({}, design, CS.free(1)), algebra, CS.free(1));
+    expect(boxesOf(after)[algebra]).toBe(CS.free(1));
+    expect(fillOf(after).list.map(e => e.key)).toEqual([design]);
   });
 
-  it('swaps two transcript entries by pinning both', () => {
-    expect(
-      applyMove({}, { entry: done, from: '1', to: '2', occupant: done2 }),
-    ).toEqual({ 'wd:x': '2', 'wd:y': '1' });
+  it('keeps a replaced Workday course off the sheet, not in another row', () => {
+    const after = move({}, design, CS.cs2000(1));
+    expect(fillOf(after).list.map(e => e.key)).toEqual([first, algebra]);
   });
 
-  it('changes nothing when dropped where it already is', () => {
-    const pins = { 'sc:a': '5' };
-    expect(
-      applyMove(pins, { entry: sched, from: '5', to: '5', occupant: sched }),
-    ).toBe(pins);
+  it('moves nothing else when a course comes off the sheet', () => {
+    const after = move({}, first, LIST);
+    expect(boxesOf(after)).toEqual({ [second]: CS.cs2000(2) });
   });
 
-  it('changes nothing when a rail entry is dropped on the rail', () => {
-    const pins = {};
-    expect(applyMove(pins, { entry: sched, from: null, to: 'rail' })).toBe(
-      pins,
-    );
-  });
-
-  it('does not modify the pins it is given', () => {
-    const pins = { 'sc:a': '5' };
-    applyMove(pins, { entry: sched, from: '5', to: '9', occupant: done });
-    expect(pins).toEqual({ 'sc:a': '5' });
+  it('changes nothing for a course put back where it was', () => {
+    const start = move({}, design, CS.free(1));
+    expect(move(start, design, CS.free(1))).toBe(start);
+    expect(move(start, algebra, LIST)).toBe(start);
   });
 });
 
-describe('withoutPin', () => {
-  it('drops one pin and leaves the rest', () => {
-    expect(withoutPin({ a: '1', b: '2' }, 'a')).toEqual({ b: '2' });
+describe('boxAt', () => {
+  const row = csSheet.boxes.find(b => b.key === CS.cs2000(2))!;
+  const [x, y, w, h] = row.parts.course;
+
+  it('finds a row by any of its parts', () => {
+    expect(boxAt(csSheet, x + w / 2, y + h / 2)).toBe(row.key);
+    const [gx, gy, gw, gh] = row.parts.grade!;
+    expect(boxAt(csSheet, gx + gw / 2, gy + gh / 2)).toBe(row.key);
   });
-  it('returns the same object when there is no such pin', () => {
-    const pins = { a: '1' };
-    expect(withoutPin(pins, 'z')).toBe(pins);
+
+  it('forgives a near miss, beside the row', () => {
+    expect(boxAt(csSheet, x - 6, y + h / 2)).toBe(row.key);
+  });
+
+  it('finds nothing far from a box', () => {
+    expect(boxAt(csSheet, 300, 20)).toBeNull();
+    expect(boxAt(csSheet, -50, -50)).toBeNull();
   });
 });

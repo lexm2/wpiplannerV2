@@ -1,6 +1,7 @@
 /**
  * Which tracking sheet the Degree page shows: the one the student chose, else
- * the one for their major and class year.
+ * the one for their major and class year, else a default, so there is always a
+ * sheet to look at.
  */
 import type { StudentRecord } from '../../../types/degree';
 import type {
@@ -11,6 +12,9 @@ import { academicYearForPeriod } from '../catalogLookup';
 
 export const TRACKING_SHEETS_URL =
   'https://www.wpi.edu/student-experience/resources/academic-advising/program-tracking-sheets';
+
+/** The sheet shown with nothing to go by: WPI's largest major. */
+const DEFAULT_PROGRAM = 'Computer Science';
 
 /** Years from entering to graduating. */
 const YEARS_TO_DEGREE = 4;
@@ -50,8 +54,6 @@ function programMatches(program: string, major: string): boolean {
 }
 
 export type SheetChoice =
-  /** Nothing to go by: no record and no chosen sheet. */
-  | { kind: 'none' }
   /** The choice needs the index, which has not arrived. */
   | { kind: 'waiting' }
   | { kind: 'sheet'; id: string }
@@ -60,17 +62,22 @@ export type SheetChoice =
       kind: 'pick';
       /** `several`: the major has concentrations. The rest: no sheet to show. */
       why: 'several' | 'no_program' | 'no_year' | 'no_class_year' | 'no_copy';
-      /** What the record does settle, to start the picker from. */
-      program: string | null;
-      classYear: number | null;
+      /** The sheets to pick from: those of the class year, else every year's. */
+      options: TrackingSheetIndexEntry[];
       /** WPI's own file, for a sheet the app has no copy of. */
       url: string | null;
     };
 
+/**
+ * `worked` is the sheets the student has put something on, oldest first.
+ * Without a record the latest of them stays up, so that work on the default
+ * sheet doesn't vanish when a newer class year becomes the default.
+ */
 export function chooseSheet(
   sheetId: string | null,
   record: StudentRecord | null,
   index: TrackingSheetIndex | null,
+  worked: readonly string[] = [],
 ): SheetChoice {
   // A sheet that left the index (a weekly refresh drops one) falls back to
   // the automatic choice rather than a download that can only fail.
@@ -80,8 +87,18 @@ export function chooseSheet(
   )
     return { kind: 'sheet', id: sheetId };
 
-  if (!record) return { kind: 'none' };
   if (!index) return { kind: 'waiting' };
+  if (!record) {
+    const shown = index.sheets.filter(s => !s.problem);
+    const last = [...worked].reverse().find(id => shown.some(s => s.id === id));
+    const fallback =
+      last ??
+      closestSheet(shown, { program: DEFAULT_PROGRAM, classYear: null })?.id ??
+      shown[0]?.id;
+    return fallback
+      ? { kind: 'sheet', id: fallback }
+      : { kind: 'pick', why: 'no_program', options: [], url: null };
+  }
 
   const wanted = normalizeName(record.major);
   const ofProgram = index.sheets.filter(s =>
@@ -102,8 +119,7 @@ export function chooseSheet(
           : ofYear.length
             ? 'no_copy'
             : 'no_year',
-    program: ofProgram[0]?.program ?? null,
-    classYear,
+    options: usable.length ? usable : ofProgram.filter(s => !s.problem),
     url: ofYear.find(s => s.problem)?.url ?? null,
   };
 }

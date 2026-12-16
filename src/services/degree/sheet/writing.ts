@@ -2,11 +2,8 @@
  * What gets written in a sheet's boxes, shared by the page and the downloaded
  * PDF so the two always read the same.
  */
-import type {
-  BoxPart,
-  Rect,
-  SheetBox,
-} from '../../../types/trackingSheet';
+import type { BoxPart, Rect, SheetBox } from '../../../types/trackingSheet';
+import { fitTier } from './sheetAccepts';
 import type { SheetEntry } from './sheetEntries';
 
 /** What the student typed in a box's part is stored under this. */
@@ -44,6 +41,16 @@ export function courseWriting(entry: SheetEntry): Record<BoxPart, string> {
     term: entry.source === 'transfer' ? 'TR' : (entry.termLabel ?? ''),
     grade: entry.source === 'in_progress' ? 'IP' : (entry.grade ?? ''),
   };
+}
+
+/**
+ * What a ticked course's box needs written beside the tick: nothing for the
+ * course printed there, else the code of the one standing in for it.
+ */
+export function tickWriting(box: SheetBox, entry: SheetEntry): string {
+  return fitTier(entry.codes, box.accepts) === 'course'
+    ? ''
+    : courseWriting(entry).course;
 }
 
 const LARGEST = 8.5;

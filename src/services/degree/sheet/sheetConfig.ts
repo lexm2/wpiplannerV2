@@ -39,5 +39,5 @@ export function readSheetConfig(data: unknown): DegreeSheetConfig | null {
     !isNested(written)
   )
     return null;
-  return { schemaVersion, sheetId, placed, written } as DegreeSheetConfig;
+  return { schemaVersion, sheetId, placed, written };
 }

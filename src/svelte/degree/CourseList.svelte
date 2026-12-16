@@ -1,0 +1,87 @@
+<script lang="ts">
+  import { appState } from '../../core/state/appState.svelte';
+  import { LIST } from '../../services/degree/sheet/fillSheet';
+  import { statusWords } from '../../services/degree/sheet/writing';
+  import { courseDrag, draggableCourse } from './courseDrag.svelte';
+  import { degreeState } from './degreeState.svelte';
+  import { pickUp } from './placing';
+
+  /** The student's courses that are not in a box yet, schedule first. */
+  const courses = $derived(degreeState.fill?.list ?? []);
+  const groups = $derived(
+    [
+      {
+        id: 'schedule',
+        label: 'Your schedule',
+        items: courses.filter(e => e.source === 'schedule'),
+      },
+      {
+        id: 'workday',
+        label: 'Workday',
+        items: courses.filter(e => e.source !== 'schedule'),
+      },
+    ].filter(g => g.items.length),
+  );
+</script>
+
+<div
+  class="degree-pane degree-list-inner"
+  class:is-target={courseDrag.target === LIST}
+>
+  <h2 class="degree-list-title">
+    To place <span class="degree-list-count">{courses.length}</span>
+  </h2>
+  {#each groups as group (group.id)}
+    <section class="degree-list-group" aria-labelledby="degree-list-{group.id}">
+      <h3 class="degree-list-group-title" id="degree-list-{group.id}">
+        {group.label}
+      </h3>
+      {#each group.items as entry (entry.key)}
+        <button
+          type="button"
+          class="course-tile is-{entry.source}"
+          class:is-held={degreeState.held?.key === entry.key}
+          class:is-dragged={courseDrag.entryKey === entry.key}
+          data-entry-key={entry.key}
+          aria-pressed={degreeState.held?.key === entry.key}
+          aria-label="{entry.code}, {entry.title}, {statusWords(entry)}"
+          onclick={e => pickUp(entry.key, e.detail === 0)}
+          use:draggableCourse={entry.key}
+        >
+          <span class="course-tile-top">
+            <span class="course-tile-code">{entry.code}</span>
+            <span class="course-tile-term">{entry.termLabel ?? ''}</span>
+          </span>
+          <span class="course-tile-title">{entry.title}</span>
+        </button>
+      {/each}
+    </section>
+  {:else}
+    <p class="degree-note degree-list-empty">
+      {#if appState.selectedCourses.length === 0}
+        Courses you add to your schedule show up here to place.
+      {:else}
+        Every course is on the sheet.
+      {/if}
+    </p>
+  {/each}
+  {#if !degreeState.record}
+    <details class="degree-import-help">
+      <summary>Fill in courses you've finished</summary>
+      <ol>
+        <li>In Workday, open <strong>View My Academic Progress</strong>.</li>
+        <li>
+          Click <strong>Export to Excel</strong> at the top of the requirements grid.
+        </li>
+      </ol>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        disabled={degreeState.status === 'parsing'}
+        onclick={() => document.getElementById('degree-import-file')?.click()}
+        >Choose the file</button
+      >
+      <p>The file is read in your browser and never uploaded.</p>
+    </details>
+  {/if}
+</div>

@@ -17,23 +17,10 @@ export function tutorialsAvailable(): boolean {
 }
 
 /**
- * A touch screen as the main pointer, at any width. Courses can't be dragged
- * by touch (courseDrag), so these place them through the Move sheet too - an
- * iPad as much as a phone. A touch laptop driven by its mouse is not one.
+ * Below 992px the Degree page has no room for its course list as a column, so
+ * from there down the list is a strip under the sheet.
  */
-const coarsePointer = new MediaQuery('(pointer: coarse)');
-
-/** Whether placing a course goes through the Move sheet rather than a drag. */
-export function placesBySheet(): boolean {
-  return phoneLayout.current || coarsePointer.current;
-}
-
-/**
- * Below 992px the Degree page has no room for the To place rail as a
- * column, and stacked above the sheet it was a cramped second scroller -
- * so from there down the page lists those courses at its top instead.
- */
-export const railStacked = new MediaQuery('(max-width: 991px)');
+export const listStacked = new MediaQuery('(max-width: 991px)');
 
 /**
  * The header folds Schedules, theme and undo/redo into the gear menu here.

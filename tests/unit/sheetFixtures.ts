@@ -1,22 +1,46 @@
-/** Shared builders for the tracking-sheet tests; the sheets are the real committed JSON. */
+/** Shared builders for the tracking-sheet tests; the sheets are read from WPI's PDFs. */
 import type {
   AppliedCourse,
   Requirement,
   StudentRecord,
 } from '../../src/types/degree';
 import type { SelectedCourse } from '../../src/types/schedule';
-import type { TrackingSheet } from '../../src/types/trackingSheet';
 import { AcademicTerm } from '../../src/types/schedule';
 import type { Course, Section } from '../../src/types/types';
 import {
   classifyCategory,
   parseAcademicPeriod,
 } from '../../src/services/degree/academicProgressParser';
-import cs2029 from '../../public/tracking-sheets/computer-science-2029.json';
-import business2029 from '../../public/tracking-sheets/business-general-business-2029.json';
+import { sheetOf } from './pageFixtures';
 
-export const csSheet = cs2029 as unknown as TrackingSheet;
-export const businessSheet = business2029 as unknown as TrackingSheet;
+export const csSheet = sheetOf(
+  'computer-science-2030',
+  'Computer Science',
+  2030,
+);
+export const bmeSheet = sheetOf(
+  'biomedical-engineering-2029',
+  'Biomedical Engineering',
+  2029,
+);
+
+/** Keys of the CS sheet's boxes, by the row number WPI prints. */
+export const CS = {
+  hua1: 'humanities-and-arts/1',
+  huaSeminar: 'humanities-and-arts/hu-3900-or-hu-3910/1',
+  wpe: (n: number) => `wellness-and-physical-education/${n}`,
+  ss: (n: number) => `social-science/${n}`,
+  iqp1: 'the-interactive-qualifying-project/iqp/1',
+  free: (n: number) => `free-electives/${n}`,
+  anyCs: 'computer-science/any-cs-1101-1102-recommended/1',
+  cs2000: (n: number) => `computer-science/cs-2000-or-higher/${n}`,
+  systems: 'computer-science/systems/1',
+  cs4000: (n: number) => `computer-science/cs-4000-or-higher/${n}`,
+  mqp: (n: number) => `computer-science/mqp/${n}`,
+  ma1000: (n: number) => `mathematics/ma-1000-or-higher/${n}`,
+  probability: 'mathematics/ma-2621-or-2631/1',
+  science: (n: number) => `basic-science-and-or-engineering-science/${n}`,
+} as const;
 
 export const REQ = {
   hua: 'WPI Humanities and Arts Requirement - Undergraduate',

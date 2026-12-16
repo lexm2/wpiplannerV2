@@ -1,5 +1,5 @@
 import { test, expect, type Page } from './fixtures';
-import { fileURLToPath } from 'node:url';
+import { PDF_JS_NOISE, openSheet } from './degreePage';
 
 /**
  * Every dropdown closes when you click anywhere outside it - including inside a
@@ -9,9 +9,6 @@ import { fileURLToPath } from 'node:url';
  */
 
 const PICKER = '[data-modal-type="schedule-picker"]';
-const fixture = fileURLToPath(
-  new URL('../fixtures/academic-progress-sample.xlsx', import.meta.url),
-);
 
 test.beforeEach(async ({ page }) => {
   // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
@@ -195,74 +192,33 @@ test.describe('theme dropdown', () => {
   });
 });
 
-test.describe('assign menu', () => {
-  /** Import a transcript and put CS 1004 in the schedule, unplaced. */
-  async function setup(page: Page): Promise<void> {
-    await page.goto('/');
-    await page.click('#degree-tab');
-    await page.setInputFiles('#degree-import-file', fixture);
-    await page.locator('.sheet-title').waitFor();
-    const warning = page.locator('[data-modal-type="degree-import-warning"]');
-    await warning.getByRole('button', { name: 'Got it' }).click();
-    await warning.waitFor({ state: 'detached' });
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          ?.length > 0,
-      undefined,
-      { timeout: 30000 },
-    );
-    await page.evaluate(async () => {
-      const services = (window as any).services;
-      const course = services.courseDataService
-        .getAllDepartments()
-        .find((d: any) => d.abbreviation === 'CS')
-        .courses.find((c: any) => c.number === '1004');
-      await services.courseSelectionService.selectCourse(course);
-    });
-    await expect(page.locator('.degree-rail-count')).toHaveText('1');
-  }
+test.describe('degree page menu', () => {
+  test.use({ expectedConsole: PDF_JS_NOISE });
 
-  const popup = (page: Page) => page.locator('.assign-menu-popup');
-  const trigger = (page: Page) =>
-    page
-      .locator('.degree-rail .course-tile', { hasText: 'CS 1004' })
-      .locator('.assign-menu-trigger');
+  const menu = (page: Page) => page.locator('.sheet-menu');
+  const toggle = (page: Page) => page.locator('#degree-more-btn');
 
-  test('closes on a click on the page', async ({ page }) => {
-    await setup(page);
-    await trigger(page).click();
-    await expect(popup(page)).toBeVisible();
-    await page.locator('.sheet-title').click();
-    await expect(popup(page)).toHaveCount(0);
+  test('closes on a click on the sheet', async ({ page }) => {
+    await openSheet(page);
+    await toggle(page).click();
+    await expect(menu(page)).toBeVisible();
+    await page.locator('.sheet-picture').click({ position: { x: 20, y: 20 } });
+    await expect(menu(page)).toHaveCount(0);
   });
 
   test('its toggle button opens and closes it', async ({ page }) => {
-    await setup(page);
-    await trigger(page).click();
-    await expect(popup(page)).toBeVisible();
-    await trigger(page).click();
-    await expect(popup(page)).toHaveCount(0);
-  });
-
-  test('closes on a click on a slot row', async ({ page }) => {
-    await setup(page);
-    await trigger(page).click();
-    await expect(popup(page)).toBeVisible();
-    await page.locator('.sheet-slot[data-slot-key="13"]').click();
-    await expect(popup(page)).toHaveCount(0);
+    await openSheet(page);
+    await toggle(page).click();
+    await expect(menu(page)).toBeVisible();
+    await toggle(page).click();
+    await expect(menu(page)).toHaveCount(0);
   });
 
   test('its items still run, then it closes', async ({ page }) => {
-    await setup(page);
-    await trigger(page).click();
-    await page
-      .locator('.assign-menu-section', { hasText: 'COMPUTER SCIENCE' })
-      .click();
-    await expect(popup(page)).toHaveCount(0);
-    await expect(page.locator('.degree-rail-count')).toHaveText('0');
-    await expect(
-      page.locator('.sheet-slot .course-tile-code', { hasText: 'CS 1004' }),
-    ).toHaveCount(1);
+    await openSheet(page);
+    await toggle(page).click();
+    await page.getByRole('menuitem', { name: 'Clear Workday record' }).click();
+    await expect(menu(page)).toHaveCount(0);
+    await expect(page.locator('[data-modal-type="confirm"]')).toBeVisible();
   });
 });

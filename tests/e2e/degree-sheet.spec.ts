@@ -1,347 +1,322 @@
-import { test, expect, type Page } from './fixtures';
-import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { PDFDocument } from 'pdf-lib';
+import { test, expect } from './fixtures';
+import {
+  BOX,
+  PDF_JS_NOISE,
+  UNPLACED,
+  box,
+  drag,
+  dragOver,
+  importRecord,
+  listCount,
+  loadApp,
+  openSheet,
+  placed,
+  schedule,
+  sheetShown,
+  tile,
+} from './degreePage';
 
 /**
- * The Degree page as the student's tracking sheet: the import fills the
- * sheet's slots from Workday, schedule courses wait in To place until the
- * student puts them somewhere, and every move survives a reload.
- *
- * The fixture's major is Computer Science and its first WPI term is Fall 2025,
- * so it opens the class of 2029 sheet, where CS 1102 lands in slot 16 ("Any
- * CS") and CS 3013 in slot 22 (SYSTEMS).
+ * The Degree page is WPI's own PDF with boxes over it: the import fills in the
+ * Workday courses, the student puts the rest anywhere they like, and
+ * everything survives a reload.
  */
 
-const fixture = fileURLToPath(
-  new URL('../fixtures/academic-progress-sample.xlsx', import.meta.url),
-);
-
-test.use({ viewport: { width: 1280, height: 800 } });
-
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
+test.use({
+  viewport: { width: 1280, height: 800 },
+  expectedConsole: PDF_JS_NOISE,
 });
 
-async function loadApp(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
+test('fills in the Workday courses, leaves the rest on the list, and keeps both', async ({
+  page,
+}) => {
+  await openSheet(page, ['CS 3733', 'MA 2071']);
+  const picker = page.locator('.sheet-picker select');
+  await expect(picker.first()).toHaveValue('Computer Science');
+  await expect(picker.last()).toHaveValue('2029');
+  await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
+  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+  await expect(page.locator('.sheet-course')).toHaveCount(2);
+  await expect(listCount(page)).toHaveText(String(UNPLACED + 2));
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(tile(page, 'MA 1021')).toBeVisible();
 
-/** Put courses in the active schedule, by code. */
-async function schedule(page: Page, codes: string[]): Promise<void> {
-  await page.evaluate(async picks => {
-    const s = (window as any).services;
-    await s.scheduleManagementService.initialize();
-    for (const code of picks) {
-      const [dept, num] = code.split(' ');
-      const course = s.courseDataService
-        .getAllDepartments()
-        .find((d: any) => d.abbreviation === dept)
-        .courses.find((c: any) => c.number === num);
-      await s.courseSelectionService.selectCourse(course);
-    }
-  }, codes);
-}
-
-/**
- * DegreeImport opens the `degree-import-warning` advisory after every
- * successful import, and its backdrop swallows pointer events.
- */
-async function importFixture(page: Page): Promise<void> {
-  await page.setInputFiles('#degree-import-file', fixture);
-  const warning = page.locator('[data-modal-type="degree-import-warning"]');
-  await warning.getByRole('button', { name: 'Got it' }).click();
-  await warning.waitFor({ state: 'detached' });
-  await expect(page.locator('.sheet-title')).toContainText('COMPUTER SCIENCE');
-}
-
-async function setup(page: Page, codes: string[] = []): Promise<void> {
-  await loadApp(page);
-  await schedule(page, codes);
+  await page.reload();
   await page.click('#degree-tab');
-  await importFixture(page);
-}
+  await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
+  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+});
 
-const slot = (page: Page, key: string) =>
-  page.locator(`.sheet-slot[data-slot-key="${key}"]`);
-const slotCode = (page: Page, key: string) =>
-  slot(page, key).locator('.course-tile-code');
-const railTile = (page: Page, code: string) =>
-  page.locator('.degree-rail .course-tile', {
-    has: page.locator('.course-tile-code', { hasText: code }),
-  });
-const railCount = (page: Page) => page.locator('.degree-rail-count');
+test('a box lies where WPI drew its line', async ({ page }) => {
+  await openSheet(page);
+  // Both measured in the page's own points: the overlay must not drift from
+  // the drawing as it scales.
+  const inPoints = async () => {
+    const sheet = (await page.locator('.sheet-page').boundingBox())!;
+    const canvas = (await page.locator('.sheet-picture canvas').boundingBox())!;
+    const line = (await box(page, BOX.hua1).boundingBox())!;
+    expect(Math.abs(canvas.width - sheet.width)).toBeLessThan(1);
+    const pt = sheet.width / 612;
+    return [(line.x - sheet.x) / pt, (line.y - sheet.y) / pt];
+  };
+  const before = await inPoints();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const after = await inPoints();
+  expect(Math.abs(after[0] - before[0])).toBeLessThan(0.5);
+  expect(Math.abs(after[1] - before[1])).toBeLessThan(0.5);
+});
 
-/** Drag with the mouse from one element to another, both scrolled into view. */
-async function drag(
-  page: Page,
-  from: ReturnType<Page['locator']>,
-  to: ReturnType<Page['locator']>,
-): Promise<void> {
-  await to.scrollIntoViewIfNeeded();
-  await from.scrollIntoViewIfNeeded();
-  const a = (await from.boundingBox())!;
-  const b = (await to.boundingBox())!;
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+test('drags a course into a box, keeps it there, and drags it back', async ({
+  page,
+}) => {
+  await openSheet(page, ['CS 3733']);
+  // Any course goes in any box: this one is nothing like a humanities course.
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.hua1));
+  await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
+  await expect(tile(page, 'CS 3733')).toHaveCount(0);
+  await expect(listCount(page)).toHaveText(String(UNPLACED));
+
+  await page.reload();
+  await page.click('#degree-tab');
+  await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
+
+  await drag(page, placed(page, BOX.hua1), page.locator('.degree-list'));
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(placed(page, BOX.hua1)).toHaveCount(0);
+});
+
+test('swaps two courses dropped onto each other', async ({ page }) => {
+  await openSheet(page, ['CS 3733']);
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
+  await drag(page, placed(page, BOX.cs2000), box(page, BOX.systems));
+  await expect(placed(page, BOX.systems)).toContainText('CS 3733');
+  await expect(placed(page, BOX.cs2000)).toContainText('CS 3013');
+});
+
+test('a drag scrolls the sheet when it rests at an edge, not as it crosses', async ({
+  page,
+}) => {
+  await openSheet(page, ['CS 3733']);
+  const top = () =>
+    page.locator('.sheet-pane').evaluate(pane => pane.scrollTop);
+  const pane = (await page.locator('.sheet-pane').boundingBox())!;
+  const from = (await tile(page, 'CS 3733').boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 20);
   await page.mouse.down();
-  await page.mouse.move(a.x + a.width / 2 + 10, a.y + a.height / 2 + 10, {
-    steps: 3,
-  });
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+  const bottom = pane.y + pane.height - 10;
+  await page.mouse.move(pane.x + 300, bottom, { steps: 4 });
+  await page.mouse.move(pane.x + 300, pane.y + pane.height / 2, { steps: 4 });
+  expect(await top()).toBe(0);
+
+  await page.mouse.move(pane.x + 300, bottom, { steps: 4 });
+  await expect.poll(top).toBeGreaterThan(100);
+  await page.keyboard.press('Escape');
   await page.mouse.up();
-}
+});
 
-test('imports a record onto its tracking sheet and keeps it across a reload', async ({
+test('Escape cancels a drag', async ({ page }) => {
+  await openSheet(page, ['CS 3733']);
+  await dragOver(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
+  await expect(page.locator('.sheet-target')).toBeVisible();
+  await expect(page.locator('.course-ghost')).toHaveText('CS 3733');
+
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.locator('.course-ghost')).toHaveCount(0);
+  await expect(page.locator('.sheet-target')).toHaveCount(0);
+  await expect(placed(page, BOX.cs2000)).toHaveCount(0);
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+});
+
+test('clicks a course and then its box', async ({ page }) => {
+  await openSheet(page, ['CS 3733']);
+  const status = page.locator('.sheet-status');
+  await tile(page, 'CS 3733').click();
+  await expect(status).toContainText('CS 3733');
+  await box(page, BOX.free).click();
+  await expect(placed(page, BOX.free)).toContainText('CS 3733');
+
+  // A course on the sheet is picked up the same way, and can come off it.
+  await placed(page, BOX.free).click();
+  await status.getByRole('button', { name: 'Take off sheet' }).click();
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(placed(page, BOX.free)).toHaveCount(0);
+});
+
+test('places, moves and removes a course with the keyboard', async ({
   page,
 }) => {
-  await setup(page);
-  await expect(page.locator('.sheet-meta')).toContainText('Class of 2029');
-  await expect(slotCode(page, '16')).toHaveText('CS 1102');
-  await expect(slotCode(page, '22')).toHaveText('CS 3013');
-  // Workday counts these toward no requirement, so the sheet has no slot for
-  // them; they wait in To place with that reason.
-  await expect(
-    page.locator('.degree-rail-group', { hasText: 'Not counted' }),
-  ).toContainText('MA 1021');
+  await openSheet(page, ['CS 3733']);
+  await tile(page, 'CS 3733').focus();
+  await page.keyboard.press('Enter');
+  // Focus goes to the first free box that asks for such a course.
+  await expect(box(page, BOX.design)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(box(page, BOX.socialImps)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(placed(page, BOX.socialImps)).toContainText('CS 3733');
+  await expect(placed(page, BOX.socialImps)).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(placed(page, BOX.design)).toContainText('CS 3733');
+
+  await page.keyboard.press('Delete');
+  await expect(placed(page, BOX.design)).toHaveCount(0);
+  await expect(box(page, BOX.design)).toBeFocused();
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+
+  await tile(page, 'CS 3733').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(tile(page, 'CS 3733')).toBeFocused();
+  await expect(page.locator('.sheet-status.is-holding')).toHaveCount(0);
+});
+
+test('typing in the boxes is kept, and gives way to a course', async ({
+  page,
+}) => {
+  await openSheet(page, ['CS 3733']);
+  const name = page.getByRole('textbox', { name: 'Name', exact: true });
+  await name.fill('Gompei');
+  await box(page, BOX.free).fill('Transfer credit');
+  await name.focus();
 
   await page.reload();
   await page.click('#degree-tab');
-  await expect(slotCode(page, '16')).toHaveText('CS 1102');
-  await expect(slotCode(page, '22')).toHaveText('CS 3013');
-});
+  await expect(name).toHaveValue('Gompei');
+  await expect(box(page, BOX.free)).toHaveValue('Transfer credit');
 
-test('leaves schedule courses in To place until the student places them', async ({
-  page,
-}) => {
-  await setup(page, ['CS 3733', 'MA 2071']);
-  await expect(railCount(page)).toHaveText('2');
-  await expect(railTile(page, 'CS 3733')).toBeVisible();
-  await expect(railTile(page, 'MA 2071')).toBeVisible();
-  await expect(page.locator('.sheet-slot .course-tile-code')).toHaveText([
-    'CS 1102',
-    'CS 3013',
-  ]);
-});
-
-test('drags a course into a slot, keeps it there, and drags it back', async ({
-  page,
-}) => {
-  await setup(page, ['CS 3733']);
-  await drag(
-    page,
-    railTile(page, 'CS 3733').locator('.course-tile-title'),
-    slot(page, '17'),
-  );
-  await expect(slotCode(page, '17')).toHaveText('CS 3733');
-  await expect(railCount(page)).toHaveText('0');
-
-  await page.reload();
-  await page.click('#degree-tab');
-  await expect(slotCode(page, '17')).toHaveText('CS 3733');
-
-  await drag(
-    page,
-    slot(page, '17').locator('.course-tile-title'),
-    page.locator('.degree-rail'),
-  );
-  await expect(railTile(page, 'CS 3733')).toBeVisible();
-  await expect(slot(page, '17').locator('.course-tile')).toHaveCount(0);
-});
-
-test('swaps two courses dropped onto each other, and flags a misfit', async ({
-  page,
-}) => {
-  await setup(page, ['CS 3733']);
-  await drag(
-    page,
-    railTile(page, 'CS 3733').locator('.course-tile-title'),
-    slot(page, '17'),
-  );
-  await drag(
-    page,
-    slot(page, '17').locator('.course-tile-title'),
-    slot(page, '22'),
-  );
-  await expect(slotCode(page, '22')).toHaveText('CS 3733');
-  await expect(slotCode(page, '17')).toHaveText('CS 3013');
-  // SYSTEMS takes a listed course, and CS 3733 isn't one.
-  await expect(slot(page, '22').locator('.sheet-slot-warn')).toBeVisible();
-  await expect(slot(page, '17').locator('.sheet-slot-warn')).toHaveCount(0);
-});
-
-test('places a course through the Place menu, keyboard only', async ({
-  page,
-}) => {
-  await setup(page, ['MA 2071', 'CS 3733']);
-  await expect(railCount(page)).toHaveText('2');
-
-  await railTile(page, 'MA 2071').locator('.assign-menu-trigger').focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.assign-menu-item').first()).toBeFocused();
-  const maths = page.locator('.assign-menu-section', {
-    hasText: 'MATHEMATICS',
-  });
-  // The menu says which sections have a slot the course fits.
-  await expect(maths).toHaveClass(/fits/);
-  while (!(await maths.evaluate(el => el === document.activeElement)))
-    await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-
-  // MA 2071 fits both "MA 1000 or higher" and "MA 2000 or higher", and takes
-  // the 2000-level slot that only an advanced course can fill.
-  await expect(slotCode(page, '38')).toHaveText('MA 2071');
-  await expect(railCount(page)).toHaveText('1');
-  await expect(
-    page.locator('.degree-rail .assign-menu-trigger').first(),
-  ).toBeFocused();
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.free));
+  await expect(placed(page, BOX.free)).toContainText('CS 3733');
 });
 
 test('undo steps back through a placement before any schedule edit', async ({
   page,
 }) => {
-  await setup(page, ['CS 3733']);
-  await drag(
-    page,
-    railTile(page, 'CS 3733').locator('.course-tile-title'),
-    slot(page, '17'),
-  );
-  await expect(slotCode(page, '17')).toHaveText('CS 3733');
+  await openSheet(page, ['CS 3733']);
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
+  await expect(placed(page, BOX.cs2000)).toContainText('CS 3733');
 
   // The placement is the last thing done, so it is what Undo takes back; the
   // course stays in the schedule.
   await page.click('#undo-btn');
-  await expect(railTile(page, 'CS 3733')).toBeVisible();
-  await expect(slot(page, '17').locator('.course-tile')).toHaveCount(0);
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(placed(page, BOX.cs2000)).toHaveCount(0);
 
   await page.click('#redo-btn');
-  await expect(slotCode(page, '17')).toHaveText('CS 3733');
+  await expect(placed(page, BOX.cs2000)).toContainText('CS 3733');
 });
 
-test('cancels a course drag with Escape', async ({ page }) => {
-  await setup(page, ['CS 3733']);
-  const target = slot(page, '17');
-  const tile = railTile(page, 'CS 3733').locator('.course-tile-title');
-  await target.scrollIntoViewIfNeeded();
-  const a = (await tile.boundingBox())!;
-  const b = (await target.boundingBox())!;
-  await page.mouse.move(a.x + 10, a.y + 5);
-  await page.mouse.down();
-  await page.mouse.move(a.x + 30, a.y + 30, { steps: 6 });
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 });
-  await expect(target).toHaveClass(/drag-over/);
+test('downloads the sheet with everything on it', async ({ page }) => {
+  await openSheet(page, ['CS 3733']);
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
+  await page
+    .getByRole('textbox', { name: 'Name', exact: true })
+    .fill('Gompei the Goat');
 
-  await page.keyboard.press('Escape');
-  await page.mouse.up();
-  await expect(page.locator('.course-tile.is-dragging')).toHaveCount(0);
-  await expect(target.locator('.course-tile')).toHaveCount(0);
-  await expect(railCount(page)).toHaveText('1');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download PDF' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(
+    'computer-science-2029-tracking-sheet.pdf',
+  );
+  const bytes = await readFile(await download.path());
+  const original = await readFile(
+    'public/tracking-sheets/computer-science-2029.pdf',
+  );
+  expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+  expect(bytes.equals(original)).toBe(false);
 });
 
-test('clicking a course code opens its catalog entry on the classes page', async ({
-  page,
-}) => {
-  page.on('dialog', d => d.dismiss());
-  await setup(page, ['CS 3733']);
-  await railTile(page, 'CS 3733').locator('.course-tile-code').click();
-  await expect(page.locator('#planner-page')).toBeVisible();
-  await expect(
-    page.locator('#course-container [data-course-id][data-active]'),
-  ).toBeVisible();
-});
-
-test('picks a sheet by hand with no record, then switches to Workday and back', async ({
+test('shows a sheet without an import, and follows the record after one', async ({
   page,
 }) => {
   await loadApp(page);
+  await schedule(page, ['CS 3733']);
   await page.click('#degree-tab');
-  const picker = page.locator('.sheet-picker');
-  await picker.locator('select').first().selectOption('Computer Science');
-  await picker.locator('select').last().selectOption('2030');
-  await picker.locator('button[type="submit"]').click();
-  await expect(page.locator('.sheet-title')).toContainText('COMPUTER SCIENCE');
-  await expect(page.locator('.sheet-meta')).toContainText('Class of 2030');
-  // Nothing is filled without a record, and the header offers the import.
-  await expect(page.locator('.sheet-slot .course-tile')).toHaveCount(0);
-  await expect(page.locator('.sheet-prompt')).toContainText('Import');
+  await sheetShown(page);
+  const picker = page.locator('.sheet-picker select');
+  await expect(picker.first()).toHaveValue('Computer Science');
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.free));
+  await expect(placed(page, BOX.free)).toContainText('CS 3733');
+  // Still there after a reload, though no sheet was ever chosen.
+  await page.reload();
+  await page.click('#degree-tab');
+  await expect(placed(page, BOX.free)).toContainText('CS 3733');
 
-  // The chosen sheet outlives an import of a record that would pick another.
-  await page.setInputFiles('#degree-reimport-file', fixture);
-  const warning = page.locator('[data-modal-type="degree-import-warning"]');
-  await warning.getByRole('button', { name: 'Got it' }).click();
-  await warning.waitFor({ state: 'detached' });
-  await expect(page.locator('.sheet-slot .course-tile').first()).toBeVisible();
-  await expect(page.locator('.sheet-meta')).toContainText('Class of 2030');
-
-  await page.locator('.sheet-change-btn').click();
-  await page
-    .getByRole('button', { name: 'Use my Workday requirements' })
-    .click();
-  await expect(page.locator('.sheet-badge')).toContainText('Workday');
-
-  await page.locator('.sheet-change-btn').click();
-  await page.getByRole('button', { name: 'Pick the sheet for me' }).click();
-  await expect(page.locator('.sheet-meta')).toContainText('Class of 2029');
-  await expect(page.locator('.sheet-badge')).toHaveCount(0);
+  await importRecord(page);
+  await expect(picker.last()).toHaveValue('2029');
+  await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
 });
 
-test('Clear record empties the sheet but keeps what the student placed', async ({
+test('picks a sheet by hand, and an import later keeps it', async ({
   page,
 }) => {
-  await setup(page, ['CS 3733']);
-  await drag(
-    page,
-    railTile(page, 'CS 3733').locator('.course-tile-title'),
-    slot(page, '17'),
-  );
-  await page.click('#degree-summary-more-btn');
-  await page.getByRole('menuitem', { name: 'Clear record' }).click();
+  await loadApp(page);
+  await schedule(page, ['CS 3733']);
+  await page.click('#degree-tab');
+  const picker = page.locator('.sheet-picker select');
+  await picker.first().selectOption('Computer Science');
+  await sheetShown(page);
+  await picker.last().selectOption('2030');
+  await expect(picker.last()).toHaveValue('2030');
+  await sheetShown(page);
+  // Nothing is filled in without a record; the schedule waits on the list.
+  await expect(page.locator('.sheet-course')).toHaveCount(0);
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+
+  await importRecord(page);
+  await expect(page.locator('.sheet-course').first()).toBeVisible();
+  await expect(picker.last()).toHaveValue('2030');
+});
+
+test('switching sheets quickly ends on the last one', async ({ page }) => {
+  await openSheet(page);
+  const year = page.locator('.sheet-picker select').last();
+  for (const y of ['2027', '2028', '2030', '2026', '2029'])
+    await year.selectOption(y);
+  await sheetShown(page);
+  await expect(year).toHaveValue('2029');
+  await expect(page.locator('.sheet-failed')).toHaveCount(0);
+  await expect(page.locator('.sheet-picture canvas')).toHaveCount(1);
+});
+
+test('clearing the record keeps what the student placed from the schedule', async ({
+  page,
+}) => {
+  await openSheet(page, ['CS 3733']);
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
+  await page.click('#degree-more-btn');
+  await page.getByRole('menuitem', { name: 'Clear Workday record' }).click();
   await page
     .locator('[data-modal-type="confirm"]')
     .getByRole('button', { name: 'Clear' })
     .click();
-  await expect(page.locator('#degree-import-file')).toBeAttached();
+  // The sheet stays, with only what the student put on it.
+  await expect(page.locator('.sheet-course')).toHaveCount(1);
+  await expect(placed(page, BOX.cs2000)).toContainText('CS 3733');
 
-  await importFixture(page);
-  await expect(slotCode(page, '17')).toHaveText('CS 3733');
-  await expect(slotCode(page, '16')).toHaveText('CS 1102');
+  await importRecord(page);
+  await expect(placed(page, BOX.cs2000)).toContainText('CS 3733');
+  await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
 });
 
-test('folds long rules and the notes until asked for', async ({ page }) => {
-  await setup(page);
-  const hua = page.locator('.sheet-section', {
-    hasText: 'HUMANITIES AND ARTS',
-  });
-  // A line a course is placed by stays; paragraphs of policy fold.
-  await expect(
-    page.locator('.sheet-section', { hasText: 'SOCIAL SCIENCE' }),
-  ).toContainText('ECON, ENV, GOV');
-  await expect(hua).not.toContainText('Students must complete');
-  await expect(hua.locator('.sheet-heading').first()).toBeVisible();
-  await hua.getByRole('button', { name: 'Show rules' }).click();
-  await expect(hua).toContainText('Students must complete');
-  await hua.getByRole('button', { name: 'Hide rules' }).click();
-  await expect(hua).not.toContainText('Students must complete');
-
-  // A section's note link opens the notes at that note.
-  const notes = page.locator('#sheet-notes');
-  await expect(page.locator('#sheet-note-3')).toBeHidden();
-  await page
-    .locator('.sheet-section', { hasText: 'MATHEMATICS' })
-    .getByRole('link', { name: '3' })
-    .click();
-  await expect(notes).toHaveAttribute('open', '');
-  await expect(page.locator('#sheet-note-3')).toBeFocused();
-  await expect(page.locator('#sheet-note-3')).toBeInViewport();
+test('undoing all changes puts the Workday courses back', async ({ page }) => {
+  await openSheet(page, ['CS 3733']);
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.systems));
+  await page.click('#degree-more-btn');
+  await page.getByRole('menuitem', { name: 'Undo all my changes' }).click();
+  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+  await expect(tile(page, 'CS 3733')).toBeVisible();
 });
 
 test('keeps all pages mounted when switching to Degree', async ({ page }) => {
-  await page.goto('/');
+  await loadApp(page);
   await page.click('#degree-tab');
   await expect(page.locator('#planner-page')).toHaveCount(1);
   await expect(page.locator('#schedule-page')).toHaveCount(1);
@@ -349,7 +324,7 @@ test('keeps all pages mounted when switching to Degree', async ({ page }) => {
 });
 
 test('explains a file that is not an Excel workbook', async ({ page }) => {
-  await page.goto('/');
+  await loadApp(page);
   await page.click('#degree-tab');
   await page.setInputFiles('#degree-import-file', {
     name: 'notes.xlsx',
@@ -357,10 +332,35 @@ test('explains a file that is not an Excel workbook', async ({ page }) => {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from('not a zip'),
   });
-  await expect(page.locator('.degree-dropzone-error')).toContainText(
-    'not a readable Excel',
-  );
-  await expect(page.locator('.degree-dropzone-error')).toContainText(
-    'View My Academic Progress',
-  );
+  const error = page.locator('.sheet-bar .degree-error');
+  await expect(error).toContainText('not a readable Excel');
+  await expect(error).toContainText('View My Academic Progress');
+});
+
+test.describe('when the PDF does not load', () => {
+  test.use({ expectedConsole: /state_proxy|tracking sheet|500/ });
+
+  test('offers to try again, and the boxes still work', async ({ page }) => {
+    let broken = true;
+    await page.route('**/computer-science-2029.pdf*', route =>
+      broken ? route.fulfill({ status: 500 }) : route.continue(),
+    );
+    await loadApp(page);
+    await page.click('#degree-tab');
+    await page.setInputFiles(
+      '#degree-import-file',
+      'tests/fixtures/academic-progress-sample.xlsx',
+    );
+    await page.getByRole('button', { name: 'Got it' }).click();
+    await expect(page.locator('.sheet-failed')).toBeVisible();
+    await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
+
+    broken = false;
+    await page
+      .locator('.sheet-failed')
+      .getByRole('button', { name: 'Try again' })
+      .click();
+    await sheetShown(page);
+    await expect(page.locator('.sheet-failed')).toHaveCount(0);
+  });
 });

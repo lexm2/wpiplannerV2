@@ -630,7 +630,7 @@
     </div>
   </div>
 
-  <!-- Hidden but real file input, following DegreeImport's pattern. -->
+  <!-- Hidden but real, so a button can open it and tests can fill it. -->
   <input
     bind:this={fileInput}
     type="file"

@@ -42,13 +42,36 @@ const hoverOnlyWithPointer: PostcssPlugin = {
   },
 };
 
+// pdf.js's worker holds import() calls for image formats the tracking sheets
+// don't use. The dev server answers a computed import() by adding its reload
+// client, which then opens a WebSocket from inside the worker, and that crashes
+// Playwright's Firefox. Builds are not affected.
+const pdfWorkerWithoutReload: Plugin = {
+  name: 'pdf-worker-without-reload',
+  apply: 'serve',
+  enforce: 'pre',
+  transform: (code, id) =>
+    /pdf\.worker\.min|pdf__worker__min/.test(id)
+      ? code.replace(/\bimport\(/g, 'Promise.reject(')
+      : undefined,
+};
+
 export default defineConfig({
   base: '/wpiplannerV2/',
-  plugins: [svelte(), htmlConstants()],
+  plugins: [svelte(), htmlConstants(), pdfWorkerWithoutReload],
   css: {
     postcss: { plugins: [hoverOnlyWithPointer] },
   },
   publicDir: 'public',
+  // Both are loaded on demand. Named here so the dev server has them ready
+  // instead of finding them mid-session and reloading the page.
+  optimizeDeps: {
+    include: [
+      'pdf-lib',
+      'pdfjs-dist/legacy/build/pdf.mjs',
+      'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+    ],
+  },
   worker: {
     format: 'es',
     plugins: () => [],

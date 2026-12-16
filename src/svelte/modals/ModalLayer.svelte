@@ -10,7 +10,6 @@
   import AutoScheduleIntro from './AutoScheduleIntro.svelte';
   import SchedulePicker from './SchedulePicker.svelte';
   import FilterModal from './FilterModal.svelte';
-  import MoveCourseSheet from './MoveCourseSheet.svelte';
   import DegreeImportWarning from './DegreeImportWarning.svelte';
   import TimeGridModal from './TimeGridModal.svelte';
   import type { TutorialSetup } from '../../services/tutorial/setupTutorial';
@@ -80,8 +79,6 @@
     <DegreeImportWarning
       onRequestClose={() => closeModal('degree-import-warning')}
     />
-  {:else if id === 'move-course'}
-    <MoveCourseSheet onRequestClose={() => closeModal('move-course')} />
   {:else if id === 'filter-modal'}
     <FilterModal
       typeId="filter-modal"

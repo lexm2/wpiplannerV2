@@ -25,8 +25,6 @@ type PickView = Extract<SheetChoice, { kind: 'pick' }>;
 
 /** What the Degree page is showing. */
 type DegreePageView =
-  /** No record and no chosen sheet: the import view. */
-  | { kind: 'import' }
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   /** The student has to say which sheet. */
@@ -61,13 +59,26 @@ class DegreeState {
   sheet = $state.raw<TrackingSheet | null>(null);
   sheetStatus = $state<LoadStatus>('idle');
 
+  private workedSheets = $derived.by<string[]>(() => {
+    const { placed, written } = this.config;
+    return Object.keys(placed).filter(
+      id =>
+        Object.keys(placed[id]).length > 0 ||
+        Object.keys(written[id] ?? {}).length > 0,
+    );
+  });
+
   choice = $derived.by<SheetChoice>(() =>
-    chooseSheet(this.config.sheetId, this.record, this.index),
+    chooseSheet(
+      this.config.sheetId,
+      this.record,
+      this.index,
+      this.workedSheets,
+    ),
   );
 
   view = $derived.by<DegreePageView>(() => {
     const choice = this.choice;
-    if (choice.kind === 'none') return { kind: 'import' };
     if (choice.kind === 'pick') return choice;
     if (choice.kind === 'waiting')
       return this.indexStatus === 'error'
@@ -111,12 +122,7 @@ class DegreeState {
 
   fill = $derived.by<SheetFill | null>(() =>
     this.activeSheet
-      ? fillSheet(
-          this.activeSheet,
-          this.entries,
-          this.placements,
-          this.written,
-        )
+      ? fillSheet(this.activeSheet, this.entries, this.placements, this.written)
       : null,
   );
 

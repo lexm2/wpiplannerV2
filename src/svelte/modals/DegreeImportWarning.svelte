@@ -1,10 +1,8 @@
 <script lang="ts">
   import Modal from './Modal.svelte';
+  import { TRACKING_SHEETS_URL } from '../../services/degree/sheet/sheetSelection';
 
   let { onRequestClose }: { onRequestClose: () => void } = $props();
-
-  const TRACKING_SHEETS =
-    'https://www.wpi.edu/student-experience/resources/academic-advising/program-tracking-sheets';
 </script>
 
 <Modal
@@ -24,7 +22,7 @@
       <p>
         Always confirm what you see here against WPI's official
         <a
-          href={TRACKING_SHEETS}
+          href={TRACKING_SHEETS_URL}
           target="_blank"
           rel="noopener noreferrer"
           class="degree-warning-link">program tracking sheets</a
@@ -35,7 +33,7 @@
     <div class="modal-footer">
       <a
         class="modal-btn btn-secondary"
-        href={TRACKING_SHEETS}
+        href={TRACKING_SHEETS_URL}
         target="_blank"
         rel="noopener noreferrer">Tracking sheets</a
       >

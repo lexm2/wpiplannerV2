@@ -165,3 +165,23 @@ export function fillSheet(
   const seated = new Set(Object.values(placed));
   return { placed, list: entries.filter(e => !seated.has(e)) };
 }
+
+/**
+ * The empty box to offer a course first: the one that suits it best, or the
+ * first of any. Only a starting point for the keyboard; nothing is ruled out.
+ */
+export function firstBoxFor(
+  sheet: TrackingSheet,
+  fill: SheetFill,
+  written: Record<string, string>,
+  entry: SheetEntry,
+): string | null {
+  const ranked = sheet.boxes
+    .filter(b => !fill.placed[b.key] && !hasWriting(b, written))
+    .map(b => ({
+      key: b.key,
+      fit: slotFit(fitTier(entry.codes, b.accepts), b.accepts),
+    }))
+    .sort((a, b) => compareSlotFit(a.fit, b.fit));
+  return ranked[0]?.key ?? sheet.boxes[0]?.key ?? null;
+}

@@ -18,13 +18,7 @@ export interface SlotAccepts {
 
 /** The requirement a box belongs to, as far as Workday's categories can name it. */
 export type BoxKind =
-  | 'hua'
-  | 'wpe'
-  | 'social_science'
-  | 'iqp'
-  | 'mqp'
-  | 'free_electives'
-  | 'major';
+  'hua' | 'wpe' | 'social_science' | 'iqp' | 'mqp' | 'free_electives' | 'major';
 
 /** Left, top, width, height in PDF points, from the page's top left corner. */
 export type Rect = [number, number, number, number];
