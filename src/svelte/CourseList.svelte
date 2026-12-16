@@ -42,11 +42,15 @@
     'Name Z–A',
   ] as const;
   type Order = (typeof orders)[number] | 'Relevance';
-  let preference = $state<Order>();
+  const searching = $derived(filterService.hasFilter('searchText'));
   const options = $derived<readonly Order[]>(
-    filterService.hasFilter('searchText') ? ['Relevance', ...orders] : orders,
+    searching ? ['Relevance', ...orders] : orders,
   );
-  const order = $derived(preference ?? options[0]);
+  let browseOrder = $state<Order>(orders[0]);
+  // An order picked during a search is assigned over this and lasts until the
+  // search is cleared: each search starts on relevance, and the catalog comes
+  // back in the order it was in.
+  let order = $derived<Order>(searching ? 'Relevance' : browseOrder);
   const nextOrder = $derived(
     options[(options.indexOf(order) + 1) % options.length],
   );
@@ -240,8 +244,10 @@
     type="button"
     aria-label="Sort: {order}"
     title="Sort by {nextOrder}"
-    onclick={() =>
-      (preference = nextOrder === options[0] ? undefined : nextOrder)}
+    onclick={() => {
+      if (searching) order = nextOrder;
+      else browseOrder = nextOrder;
+    }}
   >
     Sort:
     {#if order === 'Code ascending' || order === 'Code descending'}

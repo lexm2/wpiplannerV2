@@ -45,3 +45,25 @@ test('sorting cycles through code and name without filtering courses', async ({
   }
   expect(await rows.allTextContents()).toEqual(original);
 });
+
+test('a new search starts on relevance, and clearing it brings the catalog order back', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  const sort = page.getByRole('button', { name: /^Sort:/ });
+  const search = page.locator('#search-input');
+  await sort.click();
+  await expect(sort).toHaveAccessibleName('Sort: Code descending');
+  for (let i = 0; i < 2; i++) {
+    await search.fill('calculus');
+    await expect(sort).toHaveAccessibleName('Sort: Relevance');
+    await sort.click();
+    await expect(sort).toHaveAccessibleName('Sort: Code ascending');
+    // Typing more is the same search, so the order picked for it stays.
+    await search.fill('calculus i');
+    await expect(sort).toHaveAccessibleName('Sort: Code ascending');
+    await search.fill('');
+    await expect(sort).toHaveAccessibleName('Sort: Code descending');
+  }
+});
