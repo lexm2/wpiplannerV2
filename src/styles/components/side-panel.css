@@ -22,9 +22,14 @@
 }
 
 /* The page bounds exclude the top header and the phone's bottom tab bar.
-   Keep both the panel and its dimming layer inside those bounds. */
+   Keep both the panel and its dimming layer inside those bounds. Clipped, not
+   just hidden: a closed drawer parked past the edge would otherwise be
+   somewhere the page can be scrolled to sideways. Unlike hidden, clip leaves a
+   flex item's minimum height at its content's. */
 .app-body:has(.side-panel-drawer) {
   position: relative;
+  overflow: clip;
+  min-height: 0;
 }
 
 /* Drawer mode - SidePanel sets .side-panel-drawer wherever its page hides the
