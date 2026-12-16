@@ -275,20 +275,6 @@ test(
       undefined,
       { timeout: 30000 },
     );
-    // Start from a known-empty profile, then reload so the app boots from it.
-    // (Reloading also removes the race where clearAllData drops `wpi_visited`
-    // before startApp reads it and the welcome tutorial launches over the panel.)
-    await page.evaluate(() =>
-      (window as any).services.profileStateManager.clearAllData(),
-    );
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          ?.length > 0,
-      undefined,
-      { timeout: 30000 },
-    );
 
     const wizardServiceUrl = await appModuleUrl(
       page,
@@ -363,8 +349,6 @@ test(
         discussion: sc?.selected?.discussion?.crn ?? null,
       };
     });
-    console.log('after reload:', JSON.stringify(afterReload));
-
     expect(afterReload.lecture).toBe(348532);
     expect(afterReload.discussion).toBe(348534); // the whole point
     await expect(page.locator('.error-banner')).toHaveCount(0);
