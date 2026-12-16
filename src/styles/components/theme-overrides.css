@@ -149,21 +149,6 @@
   --color-full: var(--color-danger);
 }
 
-/* Keep the outlined status readable even on a satisfied card. Separate
-   adjoining degree segments when colors are hard to tell apart. */
-.theme-high-contrast .req-status {
-  box-shadow: inset 0 0 0 1px currentColor;
-  font-weight: var(--font-weight-bold);
-}
-
-.theme-high-contrast .degree-progress-seg {
-  box-shadow: inset -1px 0 var(--color-surface);
-}
-
-.theme-high-contrast .degree-progress-bar {
-  --color-rule: #b8b8b8;
-}
-
 /* In this theme --color-primary and --color-border are both #000000, so the
    focus border-colour change is a no-op and the ring resolves to a barely
    visible rgba(0,0,0,0.2). An explicit outline is the only unambiguous focus

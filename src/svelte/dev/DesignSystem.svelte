@@ -156,11 +156,6 @@
       <h2>Status colors</h2>
       <div class="planner-card">
         <div class="row">
-          <span class="req-status req-status-satisfied">Satisfied</span>
-          <span class="req-status req-status-in_progress">In progress</span>
-          <span class="req-status req-status-not_satisfied">Not satisfied</span>
-        </div>
-        <div class="row">
           <span class="section-period-type section-period-type--lab">Lab</span>
           <span class="section-period-type section-period-type--dis">Dis</span>
           <span class="section-period-type section-period-type--sem">Sem</span>

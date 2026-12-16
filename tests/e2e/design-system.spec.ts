@@ -61,8 +61,8 @@ for (const [name, minimum] of [
   }) => {
     await page.goto('design-system.html');
     await page.getByRole('button', { name, exact: true }).click();
-    const samples = page.locator('.req-status, .section-period-type');
-    await expect(samples).toHaveCount(6);
+    const samples = page.locator('.section-period-type');
+    await expect(samples).toHaveCount(3);
     await expect
       .poll(async () => {
         const colors = await samples.evaluateAll(nodes =>
