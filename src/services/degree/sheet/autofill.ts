@@ -62,7 +62,10 @@ function fitsDepartmentRow(
   everyCourse: readonly SheetEntry[],
 ): boolean {
   if (box.rule !== 'row' && box.rule !== 'list') return false;
-  if (box.kind === 'wpe') return true;
+  // The sheets don't say which wellness courses count, and Workday doesn't
+  // count them all (WPE 1601, the Insight Program). The 1600s and 1700s are
+  // the well-being ones; the rest are sports and fitness.
+  if (box.kind === 'wpe') return numbersOf(entry).every(n => !/^1[67]/.test(n));
   // Under its other code a cross-listed class may count for something else:
   // CS 3043 is in Social Science only as SS 3043.
   if (

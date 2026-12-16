@@ -104,6 +104,7 @@ describe('what autofill leaves to the student', () => {
     ['the science rows ask for a mix', ['PH 1110']],
     ['it is a graduate course', ['CS 5084x', 'CS 534']],
     ['nothing on the sheet names it', ['BUS 1010']],
+    ['Workday may not count it as physical education', ['WPE 1601']],
   ])('when %s', (_, codes) => {
     expect(placesFor(codes)).toEqual({});
   });
