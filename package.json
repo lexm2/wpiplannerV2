@@ -9,6 +9,7 @@
     "preview": "bun ./node_modules/vite/bin/vite.js preview",
     "test": "bun ./node_modules/vitest/vitest.mjs run",
     "test:e2e": "playwright test --project=firefox",
+    "test:e2e:quick": "playwright test --project=firefox --grep @quick",
     "typecheck": "tsc --noEmit",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "format": "prettier --write .",

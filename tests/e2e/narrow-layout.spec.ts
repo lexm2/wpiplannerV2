@@ -51,33 +51,35 @@ for (const device of ['phone UA', 'desktop UA'] as const) {
       ...(device === 'phone UA' ? { userAgent: IPHONE_UA } : {}),
     });
 
-    test('the settings gear is the hit target and opens its menu', async ({
-      page,
-    }) => {
-      await boot(page);
-      // Both get the phone layout: the class follows a phone UA or a width of
-      // 560px or less, so a 390px desktop window has it too.
-      expect(
-        await page.evaluate(() =>
-          document.documentElement.classList.contains('is-mobile'),
-        ),
-      ).toBe(true);
+    test(
+      'the settings gear is the hit target and opens its menu',
+      { tag: device === 'phone UA' ? '@quick' : [] },
+      async ({ page }) => {
+        await boot(page);
+        // Both get the phone layout: the class follows a phone UA or a width of
+        // 560px or less, so a 390px desktop window has it too.
+        expect(
+          await page.evaluate(() =>
+            document.documentElement.classList.contains('is-mobile'),
+          ),
+        ).toBe(true);
 
-      const gear = page.locator('.settings-menu-btn');
-      await expect(gear).toBeVisible();
-      const gearHit = await hitTargetAtCentre(page, '.settings-menu-btn');
-      expect(gearHit.ok, `gear covered by ${gearHit.hit}`).toBe(true);
+        const gear = page.locator('.settings-menu-btn');
+        await expect(gear).toBeVisible();
+        const gearHit = await hitTargetAtCentre(page, '.settings-menu-btn');
+        expect(gearHit.ok, `gear covered by ${gearHit.hit}`).toBe(true);
 
-      // No force: Playwright refuses the click if another element is on top.
-      await gear.click({ timeout: 5000 });
-      await expect(page.locator('.settings-dropdown-menu')).toBeVisible();
+        // No force: Playwright refuses the click if another element is on top.
+        await gear.click({ timeout: 5000 });
+        await expect(page.locator('.settings-dropdown-menu')).toBeVisible();
 
-      // Every page tab must stay tappable too.
-      for (const tab of ['#planner-tab', '#schedule-tab', '#degree-tab']) {
-        const tabHit = await hitTargetAtCentre(page, tab);
-        expect(tabHit.ok, `${tab} covered by ${tabHit.hit}`).toBe(true);
-      }
-    });
+        // Every page tab must stay tappable too.
+        for (const tab of ['#planner-tab', '#schedule-tab', '#degree-tab']) {
+          const tabHit = await hitTargetAtCentre(page, tab);
+          expect(tabHit.ok, `${tab} covered by ${tabHit.hit}`).toBe(true);
+        }
+      },
+    );
   });
 }
 

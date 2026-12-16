@@ -6,6 +6,9 @@ const port = Number(process.env.E2E_PORT ?? 3000);
 
 // Firefox only: it is the one Playwright browser cached locally, so this
 // avoids a Chromium download.
+//
+// Tests tagged @quick take one path through each core area, for
+// `test:e2e:quick` while iterating; everything else waits for the full run.
 export default defineConfig({
   testDir: './tests/e2e',
   // Underscore-prefixed specs are gitignored local scratch files.

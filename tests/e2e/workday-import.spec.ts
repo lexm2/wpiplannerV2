@@ -67,25 +67,27 @@ for (const [tab, target] of [
   ['schedule', '.schedule-main'],
   ['degree', '#degree-page'],
 ] as const)
-  test(`a file dropped on the ${tab} page becomes a schedule`, async ({
-    page,
-  }) => {
-    await loadApp(page);
-    await schedule(page, []);
-    await page.click(`#${tab}-tab`);
-    await dropFile(page, target);
-    await expect(result(page)).toContainText(`a new schedule, "${NAME}"`);
-    await expect(result(page)).toContainText('pick sections for it');
-    await page.getByRole('button', { name: 'Got it' }).click();
-    const now = await schedules(page);
-    expect(now.active).toBe(NAME);
-    expect(now.all).toContainEqual(IMPORTED);
+  test(
+    `a file dropped on the ${tab} page becomes a schedule`,
+    { tag: tab === 'planner' ? '@quick' : [] },
+    async ({ page }) => {
+      await loadApp(page);
+      await schedule(page, []);
+      await page.click(`#${tab}-tab`);
+      await dropFile(page, target);
+      await expect(result(page)).toContainText(`a new schedule, "${NAME}"`);
+      await expect(result(page)).toContainText('pick sections for it');
+      await page.getByRole('button', { name: 'Got it' }).click();
+      const now = await schedules(page);
+      expect(now.active).toBe(NAME);
+      expect(now.all).toContainEqual(IMPORTED);
 
-    // The same file fills the Degree sheet.
-    await page.click('#degree-tab');
-    await sheetShown(page);
-    await expect(page.locator('.sheet-course').first()).toBeVisible();
-  });
+      // The same file fills the Degree sheet.
+      await page.click('#degree-tab');
+      await sheetShown(page);
+      await expect(page.locator('.sheet-course').first()).toBeVisible();
+    },
+  );
 
 test('Import in the Schedules window takes a Workday file, and again', async ({
   page,

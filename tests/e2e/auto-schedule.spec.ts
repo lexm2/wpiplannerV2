@@ -189,33 +189,35 @@ function pickedCrns(page: Page): Promise<number> {
   );
 }
 
-test('Restart with the intro defaults regenerates every course, and announces "N of M"', async ({
-  page,
-}) => {
-  await loadApp(page);
-  await selectCourses(page, COURSES);
+test(
+  'Restart with the intro defaults regenerates every course, and announces "N of M"',
+  { tag: '@quick' },
+  async ({ page }) => {
+    await loadApp(page);
+    await selectCourses(page, COURSES);
 
-  await page.click('#auto-schedule-btn');
-  await generateFromIntro(page);
-  await expect(page.locator('.error-banner')).toHaveCount(0);
+    await page.click('#auto-schedule-btn');
+    await generateFromIntro(page);
+    await expect(page.locator('.error-banner')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Restart auto-schedule' }).click();
-  await generateFromIntro(page);
-  await expect(page.locator('.error-banner')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Restart auto-schedule' }).click();
+    await generateFromIntro(page);
+    await expect(page.locator('.error-banner')).toHaveCount(0);
 
-  // The results keep focus off the page body.
-  const status = page.locator('.schedule-result-status');
-  await expect(status).toHaveAttribute('role', 'status');
-  await expect(status).toHaveText(/^Schedule 1 of \d+$/);
-  await expect(
-    page.getByRole('button', { name: 'Next schedule' }),
-  ).toBeFocused();
-  await page.getByRole('button', { name: 'Next schedule' }).click();
-  await expect(status).toHaveText(/^Schedule 2 of \d+$/);
-  await expect(
-    page.getByRole('button', { name: 'Restart auto-schedule' }),
-  ).toBeVisible();
-});
+    // The results keep focus off the page body.
+    const status = page.locator('.schedule-result-status');
+    await expect(status).toHaveAttribute('role', 'status');
+    await expect(status).toHaveText(/^Schedule 1 of \d+$/);
+    await expect(
+      page.getByRole('button', { name: 'Next schedule' }),
+    ).toBeFocused();
+    await page.getByRole('button', { name: 'Next schedule' }).click();
+    await expect(status).toHaveText(/^Schedule 2 of \d+$/);
+    await expect(
+      page.getByRole('button', { name: 'Restart auto-schedule' }),
+    ).toBeVisible();
+  },
+);
 
 test('one Undo after Generate returns to the schedule from before it', async ({
   page,
