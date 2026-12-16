@@ -6,16 +6,8 @@ import { test, expect, type Page, type Locator } from './fixtures';
  * no block is clamped to the grid edge.
  */
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+test.beforeEach(async ({ app }) => {
+  await app.open();
 });
 
 type Pick = 'earliest' | 'latest' | 'ordinary';

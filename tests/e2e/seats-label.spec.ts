@@ -6,17 +6,10 @@ import { test, expect } from './fixtures';
  * than print "Seats: -1/20 available". One course per count, all on one page.
  */
 test('the seat meter fills to what is taken at every count', async ({
+  app,
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+  await app.open();
 
   for (const [index, available] of [-1, 0, 1, 5, 20].entries()) {
     // Set a listed course's enrollment, whatever the live data says today,
@@ -73,12 +66,12 @@ test('the seat meter fills to what is taken at every count', async ({
 });
 
 test('an interest list is not called full in the course details', async ({
+  app,
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
+  await app.open();
   const row = page.locator('[data-course-item]').first();
-  await expect(row).toBeVisible({ timeout: 30000 });
+  await expect(row).toBeVisible();
   const courseId = await page.evaluate(() => {
     const id = document
       .querySelector('[data-course-item]')!

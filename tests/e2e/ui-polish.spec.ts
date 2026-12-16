@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type App, type Page } from './fixtures';
 import { contrast } from './contrast';
 
 /**
@@ -10,27 +10,12 @@ import { contrast } from './contrast';
 // Longer than the modal's MODAL_IN/MODAL_OUT transitions plus slack.
 const SETTLE_MS = 400;
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function load(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
-
 test('bookmark filter remains visible under the pointer after toggling', async ({
+  app,
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await load(page);
+  await app.open();
   const button = page.locator('#bookmark-filter-btn');
   await button.hover();
   for (const [step, pressed] of [false, true, false].entries()) {
@@ -52,8 +37,8 @@ test('bookmark filter remains visible under the pointer after toggling', async (
  * Monday and Friday, with that section chosen, and open the schedule page.
  * Returns the course id its blocks are drawn under.
  */
-async function setupSchedule(page: Page): Promise<string> {
-  await load(page);
+async function setupSchedule(app: App, page: Page): Promise<string> {
+  await app.open();
   const id = await page.evaluate(async () => {
     const services = (window as any).services;
     const courses = services.courseDataService
@@ -85,8 +70,8 @@ async function openWizard(page: Page): Promise<void> {
 }
 
 /** Select a course whose lecture step lists sections in more than one term. */
-async function openPickerOnLongCourse(page: Page): Promise<void> {
-  await load(page);
+async function openPickerOnLongCourse(app: App, page: Page): Promise<void> {
+  await app.open();
   await page.evaluate(async () => {
     const services = (window as any).services;
     const course = services.courseDataService
@@ -105,9 +90,10 @@ async function openPickerOnLongCourse(page: Page): Promise<void> {
 }
 
 test('escape over the wizard closes only the filter modal', async ({
+  app,
   page,
 }) => {
-  await openPickerOnLongCourse(page);
+  await openPickerOnLongCourse(app, page);
 
   // Filtering sections is only on offer inside the picker.
   await page.click('#wizard-filter-btn');
@@ -127,8 +113,11 @@ test('escape over the wizard closes only the filter modal', async ({
   await expect(page.locator('#wizard-filter-btn')).toHaveCount(0);
 });
 
-test('escape over the wizard closes only section info', async ({ page }) => {
-  await setupSchedule(page);
+test('escape over the wizard closes only section info', async ({
+  app,
+  page,
+}) => {
+  await setupSchedule(app, page);
   await openWizard(page);
 
   await page.locator('.section-block').first().click();
@@ -144,9 +133,10 @@ test('escape over the wizard closes only section info', async ({ page }) => {
 });
 
 test('the wizard and section info show the same compact seat meter', async ({
+  app,
   page,
 }) => {
-  const id = await setupSchedule(page);
+  const id = await setupSchedule(app, page);
   const crn = await page.evaluate(courseId => {
     const course = (window as any).services.courseDataService
       .getAllDepartments()
@@ -169,8 +159,8 @@ test('the wizard and section info show the same compact seat meter', async ({
   }
 });
 
-test('section info lists meeting days in week order', async ({ page }) => {
-  const id = await setupSchedule(page);
+test('section info lists meeting days in week order', async ({ app, page }) => {
+  const id = await setupSchedule(app, page);
   const expected = await page.evaluate(courseId => {
     const services = (window as any).services;
     const course = services.courseDataService
@@ -187,8 +177,11 @@ test('section info lists meeting days in week order', async ({ page }) => {
   await expect(week).toHaveAccessibleName(/^Monday, .*Friday$/);
 });
 
-test('add event day pills show which days are selected', async ({ page }) => {
-  await setupSchedule(page);
+test('add event day pills show which days are selected', async ({
+  app,
+  page,
+}) => {
+  await setupSchedule(app, page);
   await page.click('#calendar-events-btn');
   await page
     .locator('[data-modal-type="calendar-events"]')
@@ -238,8 +231,8 @@ test.describe('filtering in the section picker', () => {
     page.locator('[data-modal-type="filter-modal"]');
   const cards = (page: Page) => page.locator('[data-crn]');
 
-  test('narrows the list live and says by how much', async ({ page }) => {
-    await openPickerOnLongCourse(page);
+  test('narrows the list live and says by how much', async ({ app, page }) => {
+    await openPickerOnLongCourse(app, page);
     const total = await cards(page).count();
 
     await page.click(FILTER_BTN);
@@ -277,9 +270,10 @@ test.describe('filtering in the section picker', () => {
   });
 
   test('neither hides a chosen course’s sections nor touches the course list’s filters', async ({
+    app,
     page,
   }) => {
-    await openPickerOnLongCourse(page);
+    await openPickerOnLongCourse(app, page);
     const total = await cards(page).count();
 
     const active = () =>

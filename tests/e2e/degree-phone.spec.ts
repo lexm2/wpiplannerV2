@@ -4,9 +4,7 @@ import {
   PDF_JS_NOISE,
   box,
   importRecord,
-  loadApp,
   placed,
-  schedule,
   tile,
 } from './degreePage';
 
@@ -29,9 +27,9 @@ test.use({
   expectedConsole: PDF_JS_NOISE,
 });
 
-test.beforeEach(async ({ page }) => {
-  await loadApp(page);
-  await schedule(page, ['CS 3733', 'CS 4241']);
+test.beforeEach(async ({ app, page }) => {
+  await app.open();
+  await app.select(['CS 3733', 'CS 4241']);
   await page.locator('#degree-tab').tap();
   await importRecord(page);
 });

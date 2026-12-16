@@ -23,9 +23,11 @@ function lastNumber(text: string): number {
   return Number(groups![groups!.length - 1].replace(/,/g, ''));
 }
 
-test('the course list pages itself as it is scrolled', async ({ page }) => {
-  await page.addInitScript(() => localStorage.clear());
-  await page.goto('/');
+test('the course list pages itself as it is scrolled', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   await page.waitForSelector('#course-container');
   // "All Departments" is the first entry, and the only one with enough courses
   // to page more than once.
@@ -56,9 +58,8 @@ test('the course list pages itself as it is scrolled', async ({ page }) => {
   expect(lastNumber((await footer.textContent())!)).toBe(total);
 });
 
-test('a new result set restarts at the first page', async ({ page }) => {
-  await page.addInitScript(() => localStorage.clear());
-  await page.goto('/');
+test('a new result set restarts at the first page', async ({ app, page }) => {
+  await app.open();
   await page.waitForSelector('#course-container');
   await page.locator('.department-item').first().click();
   await expect(rows(page)).toHaveCount(100);

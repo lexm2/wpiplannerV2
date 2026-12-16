@@ -2,9 +2,8 @@ import { test, expect } from './fixtures';
 
 /** The MQP and IQP aren't catalog sections, so a search for one says so. */
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
+test.beforeEach(async ({ app, page }) => {
+  await app.open();
   await expect(page.locator('[data-course-item]').first()).toBeVisible();
 });
 

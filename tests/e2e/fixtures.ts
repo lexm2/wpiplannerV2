@@ -12,7 +12,24 @@ import { test as base, expect, type Page } from '@playwright/test';
  * (one pattern: Playwright reads an array option as [value, options]);
  * anything else still fails.
  */
-export const test = base.extend<{ expectedConsole: RegExp | undefined }>({
+/** The planner in the test's page, opened and reloaded only through here. */
+export interface App {
+  /**
+   * Opens the planner and returns once its startup has finished. Unless it is
+   * a first visit, which starts the welcome tutorial, the visit is marked as
+   * made already so the tutorial's box doesn't cover what the test touches.
+   */
+  open(options?: { firstVisit?: boolean }): Promise<void>;
+  /** Reloads the planner and returns once its startup has finished. */
+  reload(): Promise<void>;
+  /** Picks courses into the active schedule, by code such as `CS 3733`. */
+  select(codes: string[]): Promise<void>;
+}
+
+export const test = base.extend<{
+  expectedConsole: RegExp | undefined;
+  app: App;
+}>({
   expectedConsole: [undefined, { option: true }],
 
   page: async ({ page, expectedConsole }, use) => {
@@ -41,6 +58,42 @@ export const test = base.extend<{ expectedConsole: RegExp | undefined }>({
     expect(unexpected, 'console warnings or errors during the test').toEqual(
       [],
     );
+  },
+
+  app: async ({ page }, use) => {
+    // Data arriving is not the end of startup: it still loads the degree
+    // record, resets the undo baseline, applies the saved theme and decides on
+    // the tutorial, and a test that moves earlier races each of those.
+    const ready = () => page.evaluate(() => window.appReady);
+    await use({
+      async open({ firstVisit = false } = {}) {
+        if (!firstVisit) {
+          await page.addInitScript(() =>
+            localStorage.setItem('wpi_visited', '1'),
+          );
+        }
+        await page.goto('/');
+        await ready();
+      },
+      async reload() {
+        await page.reload();
+        await ready();
+      },
+      async select(codes) {
+        await page.evaluate(async picks => {
+          const { courseDataService, courseSelectionService } = window.services;
+          for (const code of picks) {
+            const [dept, num] = code.split(' ');
+            const course = courseDataService
+              .getAllDepartments()
+              .find(d => d.abbreviation === dept)
+              ?.courses.find(c => c.number === num);
+            if (!course) throw new Error(`${code} is not in the catalog`);
+            await courseSelectionService.selectCourse(course);
+          }
+        }, codes);
+      },
+    });
   },
 });
 

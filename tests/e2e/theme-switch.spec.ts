@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type App, type Page } from './fixtures';
 
 /**
  * Guards the cost of a theme swap.
@@ -10,9 +10,8 @@ import { test, expect, type Page } from './fixtures';
  * colors land, so none start; any fade is a view transition on the compositor.
  */
 
-async function pageInRows(page: Page, count: number): Promise<void> {
-  await page.goto('/');
-  await page.waitForSelector('#course-container');
+async function pageInRows(app: App, page: Page, count: number): Promise<void> {
+  await app.open();
   // "All Departments": the only entry with enough courses to page.
   await page.locator('.department-item').first().click();
   const rows = page.locator('[data-course-item]');
@@ -58,14 +57,11 @@ async function themeLanded(page: Page, themeId: string): Promise<void> {
   await expect(page.locator('html')).not.toHaveClass(/\btheme-switching\b/);
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.clear());
-});
-
 test('a theme swap starts no CSS transitions, however many rows are mounted', async ({
+  app,
   page,
 }) => {
-  await pageInRows(page, 300);
+  await pageInRows(app, page, 300);
 
   expect(await switchAndWatch(page, 'wpi-light')).toEqual({
     transitions: 0,
@@ -88,9 +84,10 @@ test('a theme swap starts no CSS transitions, however many rows are mounted', as
 });
 
 test('rapid toggles settle on the last theme with transitions re-enabled', async ({
+  app,
   page,
 }) => {
-  await pageInRows(page, 100);
+  await pageInRows(app, page, 100);
 
   await page.evaluate(() => {
     const tm = (window as any).services.themeManager;
@@ -107,11 +104,11 @@ test('rapid toggles settle on the last theme with transitions re-enabled', async
 });
 
 test.describe('with reduced motion', () => {
-  test('the swap is instant, with no crossfade', async ({ page }) => {
+  test('the swap is instant, with no crossfade', async ({ app, page }) => {
     // emulateMedia, not test.use({ reducedMotion }): Firefox's matchMedia
     // doesn't see the context option.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await pageInRows(page, 100);
+    await pageInRows(app, page, 100);
 
     const landedSync = await page.evaluate(() => {
       (window as any).services.themeManager.setTheme('wpi-light');

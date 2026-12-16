@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type App, type Page } from './fixtures';
 import { PDF_JS_NOISE } from './degreePage';
 import { expectAppMatchesTutorial } from './tutorialExpect';
 
@@ -39,25 +39,14 @@ async function expectStep(page: Page, key: string): Promise<void> {
 }
 
 /** First visit: the welcome tutorial starts by itself. */
-async function firstVisit(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.tutorial?.service.getActiveTutorial()?.id ===
-      'welcome',
-  );
+async function firstVisit(app: App, page: Page): Promise<void> {
+  await app.open({ firstVisit: true });
   await expect(page.locator(SKIP)).toBeVisible();
 }
 
 /** A returning student with a schedule of their own holding a real course. */
-async function returningStudent(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', 'true'));
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments().length >
-      0,
-  );
+async function returningStudent(app: App, page: Page): Promise<void> {
+  await app.open();
   await page.evaluate(async () => {
     const s = (window as any).services;
     await s.scheduleManagementService.createNewSchedule('My Real Plan');
@@ -117,9 +106,10 @@ test.describe('from the Degree page', () => {
   test.use({ expectedConsole: PDF_JS_NOISE });
 
   test('hands back the student’s filters, search and page', async ({
+    app,
     page,
   }) => {
-    await returningStudent(page);
+    await returningStudent(app, page);
     await page.fill('.search-input-wrapper input', 'calculus');
     await page.evaluate(() =>
       (window as any).services.filterService.addFilter('term', {
@@ -151,6 +141,7 @@ test.describe('from the Degree page', () => {
 });
 
 test('a tutorial leaves the student’s saved preferences alone', async ({
+  app,
   page,
 }) => {
   const saved = () =>
@@ -169,7 +160,7 @@ test('a tutorial leaves the student’s saved preferences alone', async ({
     '[data-ranking="earlyClasses"] input[value="high"]',
   );
 
-  await returningStudent(page);
+  await returningStudent(app, page);
   await page.evaluate(() =>
     (window as any).services.profileStateManager.updatePreferences({
       autoSchedule: { earlyClasses: { importance: 'low' } },
@@ -195,19 +186,15 @@ test('a tutorial leaves the student’s saved preferences alone', async ({
   await walkTo(page, 'autoSchedule#4');
   await doStep(page);
   await expect(earlyHigh).toBeChecked();
-  await page.reload();
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments().length >
-      0,
-  );
+  await app.reload();
   await expect.poll(live).toBe('low');
 });
 
 test('what the student saves during a tutorial stays saved', async ({
+  app,
   page,
 }) => {
-  await firstVisit(page);
+  await firstVisit(app, page);
   await page.evaluate(() =>
     (window as any).services.themeManager.setTheme('wpi-light'),
   );
@@ -222,8 +209,11 @@ test('what the student saves during a tutorial stays saved', async ({
     .toBe('wpi-light');
 });
 
-test('a schedule the student named Tutorial is theirs', async ({ page }) => {
-  await returningStudent(page);
+test('a schedule the student named Tutorial is theirs', async ({
+  app,
+  page,
+}) => {
+  await returningStudent(app, page);
   await page.evaluate(async () => {
     const m = (window as any).services.scheduleManagementService;
     await m.createNewSchedule('Tutorial');
@@ -244,8 +234,11 @@ test('a schedule the student named Tutorial is theirs', async ({ page }) => {
     ]);
 });
 
-test('undo stays out of the tutorial, during and after', async ({ page }) => {
-  await returningStudent(page);
+test('undo stays out of the tutorial, during and after', async ({
+  app,
+  page,
+}) => {
+  await returningStudent(app, page);
   await startFromMenu(page, 'welcome');
   await walkTo(page, 'welcome#6');
 
@@ -267,8 +260,8 @@ test('undo stays out of the tutorial, during and after', async ({ page }) => {
     .toBe(false);
 });
 
-test('creating a schedule at the end lands on it', async ({ page }) => {
-  await firstVisit(page);
+test('creating a schedule at the end lands on it', async ({ app, page }) => {
+  await firstVisit(app, page);
   await startFromMenu(page, 'schedules');
   await walkTo(page, 'schedules#3');
 
@@ -282,8 +275,11 @@ test('creating a schedule at the end lands on it', async ({ page }) => {
     .toEqual({ names: ['My Schedule', 'Fall plan'], active: 'Fall plan' });
 });
 
-test('picking another schedule mid-tutorial stays on it', async ({ page }) => {
-  await returningStudent(page);
+test('picking another schedule mid-tutorial stays on it', async ({
+  app,
+  page,
+}) => {
+  await returningStudent(app, page);
   await startFromMenu(page, 'schedules');
   await doStep(page);
 
@@ -299,9 +295,10 @@ test('picking another schedule mid-tutorial stays on it', async ({ page }) => {
 });
 
 test('deleting their only schedule mid-tutorial still leaves them one', async ({
+  app,
   page,
 }) => {
-  await firstVisit(page);
+  await firstVisit(app, page);
   await page.evaluate(async () => {
     const m = (window as any).services.scheduleManagementService;
     const mine = m
@@ -317,8 +314,8 @@ test('deleting their only schedule mid-tutorial still leaves them one', async ({
     .toEqual({ names: ['My Schedule'], active: 'My Schedule' });
 });
 
-test('a reload mid-tutorial leaves no trace', async ({ page }) => {
-  await returningStudent(page);
+test('a reload mid-tutorial leaves no trace', async ({ app, page }) => {
+  await returningStudent(app, page);
   await startFromMenu(page, 'welcome');
   await walkTo(page, 'welcome#4');
 
@@ -332,12 +329,7 @@ test('a reload mid-tutorial leaves no trace', async ({ page }) => {
     });
   });
 
-  await page.reload();
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments().length >
-      0,
-  );
+  await app.reload();
 
   await expect
     .poll(() => schedules(page))
@@ -374,8 +366,8 @@ const picksOfFirstCourse = (page: Page) =>
     return [sc.selected.lecture?.number, sc.selected.lab?.number];
   });
 
-test('each click does what its step says', async ({ page }) => {
-  await firstVisit(page);
+test('each click does what its step says', async ({ app, page }) => {
+  await firstVisit(app, page);
   await walkTo(page, 'filtering#2');
   await doStep(page);
   expect((await filters(page)).term).toEqual({ terms: ['B'] });
@@ -404,8 +396,8 @@ test('each click does what its step says', async ({ page }) => {
   expect(await picksOfFirstCourse(page)).toEqual(['TCL01', 'TCX03']);
 });
 
-test('a stray click is put right by the next step', async ({ page }) => {
-  await firstVisit(page);
+test('a stray click is put right by the next step', async ({ app, page }) => {
+  await firstVisit(app, page);
 
   // A course removed behind the tutorial's back comes back.
   await walkTo(page, 'welcome#6');
@@ -436,9 +428,10 @@ test('a stray click is put right by the next step', async ({ page }) => {
 });
 
 test('generating by pressing Next all the way keeps the picks the student made', async ({
+  app,
   page,
 }) => {
-  await firstVisit(page);
+  await firstVisit(app, page);
   await page.evaluate(() =>
     (window as any).services.tutorial.start('autoSchedule'),
   );
@@ -454,6 +447,7 @@ test('generating by pressing Next all the way keeps the picks the student made',
 });
 
 test('a student with their own ranking sees the defaults, then gets theirs back', async ({
+  app,
   page,
 }) => {
   const importance = (key: string) =>
@@ -464,7 +458,7 @@ test('a student with their own ranking sees the defaults, then gets theirs back'
       key,
     );
 
-  await returningStudent(page);
+  await returningStudent(app, page);
   await page.evaluate(() =>
     (window as any).services.profileStateManager.updatePreferences({
       autoSchedule: {
@@ -490,9 +484,10 @@ test('a student with their own ranking sees the defaults, then gets theirs back'
 });
 
 test('a course the student was reading is shown again afterwards', async ({
+  app,
   page,
 }) => {
-  await returningStudent(page);
+  await returningStudent(app, page);
   const description = () => page.locator('#course-description').textContent();
   await page.locator('[data-course-id] [data-open-btn]').nth(2).click();
   await expect.poll(description).toBeTruthy();
@@ -508,9 +503,10 @@ test('a course the student was reading is shown again afterwards', async ({
 });
 
 test('a step that only reads carries the outline on Next, and marks what it describes', async ({
+  app,
   page,
 }) => {
-  await firstVisit(page);
+  await firstVisit(app, page);
   const outlined = (selector: string) =>
     page.locator(`${selector} .tutorial-highlight-svg`);
 
@@ -550,9 +546,10 @@ test('a step that only reads carries the outline on Next, and marks what it desc
 });
 
 test('a section card clears the footer, and double-clicking it counts as one click', async ({
+  app,
   page,
 }) => {
-  await firstVisit(page);
+  await firstVisit(app, page);
   await walkTo(page, 'welcome#7');
 
   // The card the step points at is scrolled clear of the footer over the list.
@@ -583,9 +580,10 @@ test('a section card clears the footer, and double-clicking it counts as one cli
 });
 
 test('Find Element brings back what the student closed or left', async ({
+  app,
   page,
 }) => {
-  await firstVisit(page);
+  await firstVisit(app, page);
 
   // Closed the window the step works in.
   await walkTo(page, 'welcome#7');
@@ -613,9 +611,10 @@ test('Find Element brings back what the student closed or left', async ({
 });
 
 test('the keyboard can reach Next from a step inside a window', async ({
+  app,
   page,
 }) => {
-  await firstVisit(page);
+  await firstVisit(app, page);
   await page.evaluate(() =>
     (window as any).services.tutorial.start('schedules'),
   );
@@ -656,14 +655,9 @@ test('the keyboard can reach Next from a step inside a window', async ({
 test.describe('tutorial file missing', () => {
   test.use({ expectedConsole: /Could not start the welcome tutorial/ });
 
-  test('a first visit carries on without it', async ({ page }) => {
+  test('a first visit carries on without it', async ({ app, page }) => {
     await page.route('**/tutorial-courses.json', route => route.abort());
-    await page.goto('/');
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          .length > 0,
-    );
+    await app.open({ firstVisit: true });
     await expect(page.locator('[data-course-id]').first()).toBeVisible();
 
     await expect(page.locator('.error-banner')).toHaveCount(0);
@@ -676,6 +670,7 @@ test.describe('tutorial file missing', () => {
 });
 
 test('tutorial courses follow the catalog into a later year', async ({
+  app,
   page,
 }) => {
   await page.route('**/tutorial-courses.json', async route => {
@@ -684,7 +679,7 @@ test('tutorial courses follow the catalog into a later year', async ({
     for (const course of json.courses) course.academicYear = 2019;
     await route.fulfill({ response, json });
   });
-  await firstVisit(page);
+  await firstVisit(app, page);
   await doStep(page);
   await expect(
     page.locator('[data-course-id="TUT-2001"] [data-select-btn]'),
@@ -694,9 +689,10 @@ test('tutorial courses follow the catalog into a later year', async ({
 // The first-visit tutorial can still be loading when the student picks one from
 // the list.
 test('starting a tutorial while one is starting runs just the one', async ({
+  app,
   page,
 }) => {
-  await returningStudent(page);
+  await returningStudent(app, page);
   await page.evaluate(() => {
     const { tutorial } = (window as any).services;
     void tutorial.start('welcome');
@@ -711,8 +707,8 @@ test('starting a tutorial while one is starting runs just the one', async ({
     });
 });
 
-test('a step follows its target across a breakpoint', async ({ page }) => {
-  await firstVisit(page);
+test('a step follows its target across a breakpoint', async ({ app, page }) => {
+  await firstVisit(app, page);
 
   // The header folds Schedules into the gear menu.
   await page.evaluate(() =>
@@ -744,14 +740,12 @@ test('a step follows its target across a breakpoint', async ({ page }) => {
 
 test.describe('where the box sits', () => {
   /** Reach the step that shows the schedule list, with the student's own plans. */
-  async function showScheduleList(page: Page, plans: number): Promise<void> {
-    await page.addInitScript(() => localStorage.setItem('wpi_visited', 'true'));
-    await page.goto('/');
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          .length > 0,
-    );
+  async function showScheduleList(
+    app: App,
+    page: Page,
+    plans: number,
+  ): Promise<void> {
+    await app.open();
     await page.evaluate(async n => {
       const s = (window as any).services;
       for (let i = 1; i <= n; i++) {
@@ -795,16 +789,17 @@ test.describe('where the box sits', () => {
       test.use({ viewport: { width, height } });
 
       test('stays off the schedule rows and the window buttons', async ({
+        app,
         page,
       }) => {
-        await showScheduleList(page, 0);
+        await showScheduleList(app, page, 0);
         await expect.poll(() => coveredInWindow(page)).toEqual([]);
       });
     });
   }
 
-  test('with a full list it still covers no button', async ({ page }) => {
-    await showScheduleList(page, 12);
+  test('with a full list it still covers no button', async ({ app, page }) => {
+    await showScheduleList(app, page, 12);
     await expect
       .poll(async () =>
         (await coveredInWindow(page)).filter(name => !/^Plan|^My/.test(name)),
@@ -813,9 +808,10 @@ test.describe('where the box sits', () => {
   });
 
   test('leaves a spot the student dragged it to, unless the target needs it', async ({
+    app,
     page,
   }) => {
-    await showScheduleList(page, 0);
+    await showScheduleList(app, page, 0);
     const box = page.locator('[data-tutorial-box]');
     await expect.poll(() => coveredInWindow(page)).toEqual([]);
     await page.waitForTimeout(400); // done scaling in
@@ -844,9 +840,10 @@ test.describe('where the box sits', () => {
   });
 
   test('scrolling a list under it does not send it anywhere', async ({
+    app,
     page,
   }) => {
-    await showScheduleList(page, 12);
+    await showScheduleList(app, page, 12);
     const box = page.locator('[data-tutorial-box]');
     await page.waitForTimeout(1500);
     const before = await box.boundingBox();

@@ -29,9 +29,10 @@ const criteria = (page: Page) =>
   );
 
 test('Find courses lists what fits an empty course box, and says so', async ({
+  app,
   page,
 }) => {
-  await openSheet(page, ['CS 4120']);
+  await openSheet(app, page, ['CS 4536']);
   // A project box has nothing to find.
   await box(page, BOX.mqp).click();
   await expect(page.locator('.sheet-status')).toContainText('MQP');
@@ -41,13 +42,13 @@ test('Find courses lists what fits an empty course box, and says so', async ({
   await findCourses(page).click();
   await expect(page.locator('#planner-page')).toBeVisible();
 
-  // Only the Theory & Languages list, undergraduate, minus CS 4120, which is
+  // Only the Theory & Languages list, undergraduate, minus CS 4536, which is
   // already in the schedule.
   await expect
     .poll(() => listedCodes(page))
-    .toEqual(expect.arrayContaining(['CS-3133', 'CS-4533', 'CS-4536']));
+    .toEqual(expect.arrayContaining(['CS-3133', 'CS-4533']));
   const listed = await listedCodes(page);
-  expect(listed).not.toContain('CS-4120');
+  expect(listed).not.toContain('CS-4536');
   expect(listed.every(c => c.startsWith('CS-'))).toBe(true);
   await expect(banner(page)).toContainText('THEORY & LANGUAGES');
 
@@ -58,9 +59,10 @@ test('Find courses lists what fits an empty course box, and says so', async ({
 });
 
 test('switching schedules while browsing changes what is left out', async ({
+  app,
   page,
 }) => {
-  await openSheet(page, ['CS 3733']);
+  await openSheet(app, page, ['CS 3733']);
   const idB = await page.evaluate(async () => {
     const s = (window as any).services;
     const sms = s.scheduleManagementService;
@@ -95,9 +97,10 @@ test('switching schedules while browsing changes what is left out', async ({
 });
 
 test('Course details opens the course, ending a browse that would hide it', async ({
+  app,
   page,
 }) => {
-  await openSheet(page, ['CS 3733']);
+  await openSheet(app, page, ['CS 3733']);
   await box(page, BOX.theory).click();
   await findCourses(page).click();
   await expect(page.locator('#planner-page')).toBeVisible();

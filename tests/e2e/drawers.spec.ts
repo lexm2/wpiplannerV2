@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from './fixtures';
+import { test, expect, type App, type Locator, type Page } from './fixtures';
 
 /**
  * Side panels as drawers. Each page hides its side panels below a breakpoint
@@ -9,18 +9,6 @@ import { test, expect, type Locator, type Page } from './fixtures';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-
-async function boot(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
 
 /** Select a couple of courses so the schedule sidebar has something to act on. */
 async function selectCourses(page: Page): Promise<void> {
@@ -54,9 +42,10 @@ test.describe('at 1440x900', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test('no drawer buttons, panels stay inline, and a course opens no drawer', async ({
+    app,
     page,
   }) => {
-    await boot(page);
+    await app.open();
     await expect(button(page, 'Departments')).toBeHidden();
     await expect(button(page, 'Details')).toBeHidden();
     await expectShown(departments(page));
@@ -83,9 +72,10 @@ test.describe('at 1100x800', () => {
   test.use({ viewport: { width: 1100, height: 800 } });
 
   test('clicking a course, or Details, shows its description in a drawer', async ({
+    app,
     page,
   }) => {
-    await boot(page);
+    await app.open();
     await expect(details(page)).toBeHidden();
     const item = page.locator('[data-course-item]').first();
     const id = await item.getAttribute('data-course-id');
@@ -115,9 +105,10 @@ test.describe('at 1100x800', () => {
   });
 
   test('the Departments drawer filters the list, and a backdrop click closes it', async ({
+    app,
     page,
   }) => {
-    await boot(page);
+    await app.open();
     await expect(departments(page)).toBeHidden();
     const opener = button(page, 'Departments');
     await opener.click();
@@ -160,9 +151,10 @@ test.describe('at 1100x800', () => {
   });
 
   test('a drawer closes when the window widens past its breakpoint', async ({
+    app,
     page,
   }) => {
-    await boot(page);
+    await app.open();
     await button(page, 'Departments').click();
     await expectShown(departments(page));
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -186,8 +178,8 @@ for (const { name, ...options } of SCHEDULE_CASES) {
   test.describe(`on a ${name}`, () => {
     test.use(options);
 
-    async function openCourses(page: Page): Promise<Locator> {
-      await boot(page);
+    async function openCourses(app: App, page: Page): Promise<Locator> {
+      await app.open();
       await selectCourses(page);
       await page.click('#schedule-tab');
       await expect(scheduleSidebar(page)).toBeHidden();
@@ -198,9 +190,10 @@ for (const { name, ...options } of SCHEDULE_CASES) {
     }
 
     test('Courses opens the schedule sidebar with its controls', async ({
+      app,
       page,
     }) => {
-      const opener = await openCourses(page);
+      const opener = await openCourses(app, page);
       const sidebar = scheduleSidebar(page);
       expect(await focusIsWithin(sidebar)).toBe(true);
       await expect(sidebar.locator('.schedule-course-item')).toHaveCount(2);
@@ -257,9 +250,10 @@ for (const { name, ...options } of SCHEDULE_CASES) {
     });
 
     test('the section picker opens its filters over the drawer', async ({
+      app,
       page,
     }) => {
-      await openCourses(page);
+      await openCourses(app, page);
       const sidebar = scheduleSidebar(page);
       await page.evaluate(async () => {
         const s = (window as any).services;

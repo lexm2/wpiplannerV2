@@ -1,4 +1,4 @@
-import { test, expect, appModuleUrl, type Page } from './fixtures';
+import { test, expect, appModuleUrl } from './fixtures';
 
 /**
  * Regression guards for defects fixed from a code surface audit.
@@ -6,31 +6,16 @@ import { test, expect, appModuleUrl, type Page } from './fixtures';
  * they survived; these assertions are the thing that keeps them fixed.
  */
 
-function waitForCatalog(page: Page): Promise<unknown> {
-  return page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
-
-async function load(page: Page): Promise<void> {
-  await page.goto('/');
-  await waitForCatalog(page);
-}
-
 /**
  * The one rule SidePanel exists to hold, checked on every panel the app renders:
  * a resizable panel is positioned, does not scroll itself, and carries exactly
  * one handle. A panel that scrolls drags its own handle out of view.
  */
 test('every side panel keeps its handle out of the scrolling element', async ({
+  app,
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
+  await app.open();
   await page.locator('.side-panel').first().waitFor();
 
   for (const pageId of ['planner', 'schedule']) {
@@ -55,10 +40,10 @@ test('every side panel keeps its handle out of the scrolling element', async ({
 });
 
 test('professor links carry an underline affordance on every background', async ({
+  app,
   page,
 }) => {
-  await page.addInitScript(() => localStorage.clear());
-  await load(page);
+  await app.open();
   // Section badges (and their professor links) only render once a department
   // is selected and a course expanded.
   await page.locator('.department-item').first().click();
@@ -88,18 +73,22 @@ test('professor links carry an underline affordance on every background', async 
 });
 
 // tutorial-student drags the box with a mouse; a finger needs this as well.
-test('tutorial box header is set up for touch dragging', async ({ page }) => {
+test('tutorial box header is set up for touch dragging', async ({
+  app,
+  page,
+}) => {
   // The first visit starts the welcome tutorial.
-  await load(page);
+  await app.open({ firstVisit: true });
   const header = page.locator('[data-tutorial-find]').locator('..');
   // Required, or touch pans the page instead of dragging the box.
   await expect(header).toHaveCSS('touch-action', 'none');
 });
 
 test('theme persists across reload with no flash (ProfileStateManager-backed adapter)', async ({
+  app,
   page,
 }) => {
-  await load(page);
+  await app.open();
   await page.evaluate(() =>
     (window as any).services.themeManager.setTheme('wpi-light'),
   );
@@ -116,7 +105,7 @@ test('theme persists across reload with no flash (ProfileStateManager-backed ada
       .getPropertyValue('--color-background')
       .trim(),
   );
-  await waitForCatalog(page);
+  await page.evaluate(() => window.appReady);
   const settled = await page.evaluate(() => ({
     bg: getComputedStyle(document.documentElement)
       .getPropertyValue('--color-background')
@@ -131,13 +120,12 @@ test('theme persists across reload with no flash (ProfileStateManager-backed ada
 test(
   'schedule export/import round-trips after the ScheduleState trim',
   { tag: '@quick' },
-  async ({ page }) => {
-    await load(page);
+  async ({ app, page }) => {
+    await app.open();
 
     const result = await page.evaluate(async () => {
       const svc: any = (window as any).services;
       const sms = svc.scheduleManagementService;
-      await sms.initialize();
       const id = sms.getActiveScheduleId();
 
       const exported = await sms.exportSchedule(id);
@@ -166,7 +154,7 @@ test(
 test(
   'a profile written before the key registry still reads back',
   { tag: '@quick' },
-  async ({ page }) => {
+  async ({ app, page }) => {
     // Seed storage exactly as the OLD hand-typed literals would have written it.
     await page.addInitScript(() => {
       localStorage.setItem(
@@ -176,7 +164,7 @@ test(
       localStorage.setItem('wpi_visited', 'true');
       localStorage.setItem('selectedCoursesExpanded', 'false');
     });
-    await load(page);
+    await app.open({ firstVisit: true });
 
     const state = await page.evaluate(() => ({
       theme: (window as any).services.themeManager.getCurrentThemeId(),
@@ -192,6 +180,7 @@ test(
 );
 
 test('the themed confirm dialog replaces native confirm and prompt', async ({
+  app,
   page,
 }) => {
   let nativeDialog = false;
@@ -199,7 +188,7 @@ test('the themed confirm dialog replaces native confirm and prompt', async ({
     nativeDialog = true;
     await d.dismiss();
   });
-  await load(page);
+  await app.open();
   const modalUrl = await appModuleUrl(
     page,
     '/src/svelte/modals/modalState.svelte.ts',
@@ -258,23 +247,11 @@ test('the themed confirm dialog replaces native confirm and prompt', async ({
 test(
   'a discussion picked in the wizard survives a reload',
   { tag: '@quick' },
-  async ({ page }) => {
-    // Otherwise the welcome tutorial auto-starts and its floating box covers the
-    // wizard's footer buttons. This runs on every navigation, which is fine -
-    // unlike clearing storage here, which would also wipe the reload this test
-    // exists to survive.
-    await page.addInitScript(() => localStorage.setItem('wpi_visited', 'true'));
+  async ({ app, page }) => {
     // Tall enough that the sidebar's auto-schedule footer doesn't overlap the
     // wizard's own footer buttons.
     await page.setViewportSize({ width: 1600, height: 1400 });
-    await page.goto('/');
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          ?.length > 0,
-      undefined,
-      { timeout: 30000 },
-    );
+    await app.open();
 
     const wizardServiceUrl = await appModuleUrl(
       page,
@@ -330,14 +307,7 @@ test(
       { timeout: 15000 },
     );
 
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          ?.length > 0,
-      undefined,
-      { timeout: 30000 },
-    );
+    await app.reload();
 
     const afterReload = await page.evaluate(() => {
       const svc: any = (window as any).services;

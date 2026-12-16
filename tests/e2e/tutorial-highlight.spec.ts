@@ -94,15 +94,14 @@ async function aboutMarked(page: Page, about?: string): Promise<boolean> {
 }
 
 test('every tutorial step highlights a real, visible element', async ({
+  app,
   page,
 }) => {
   // Accept any incidental native dialog so the walk never hangs.
   page.on('dialog', d => d.accept('Tutorial').catch(() => {}));
 
-  await page.goto('/');
-  await page.waitForFunction(() => !!(window as any).services?.tutorial, null, {
-    timeout: 30_000,
-  });
+  // A returning visit, so the walk below is the only thing starting a tutorial.
+  await app.open();
 
   const expectedSteps = await page.evaluate(() => {
     const svc = (window as any).services.tutorial.service;

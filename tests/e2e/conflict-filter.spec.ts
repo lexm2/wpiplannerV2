@@ -5,20 +5,7 @@ import { test, expect, type Page } from './fixtures';
 const AVOID = '#avoid-conflicts-filter';
 const SPANS = '#semester-spans-filter';
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
 async function openFilters(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
   await page.click('#filter-btn');
   await page.click('#more-filters-toggle');
 }
@@ -31,8 +18,10 @@ const spansCriteria = (page: Page) =>
   );
 
 test('the semester toggle comes on with conflict checking, and off switches to exact-term conflicts', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openFilters(page);
   await expect(page.locator(SPANS)).toHaveCount(0);
   await page.locator(AVOID).check();

@@ -50,11 +50,14 @@ services.tutorial = setupTutorial(services);
 declare global {
   interface Window {
     services: ServiceContainer;
+    /** Settles when startup is over, so tests need not guess from the data. */
+    appReady: Promise<void>;
   }
 }
 window.services = services;
 
 // Async startup (data load, theme, auto-scheduler wiring, welcome tutorial).
 // Runs after the shell is mounted + the tutorial is wired, so the welcome
-// auto-start sees services.tutorial set. Fire-and-forget (errors handled inside).
-void AppBootstrap.startApp(services);
+// auto-start sees services.tutorial set. Errors are handled inside, so the
+// promise always resolves.
+window.appReady = AppBootstrap.startApp(services);

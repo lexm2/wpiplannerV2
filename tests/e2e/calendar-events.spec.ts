@@ -9,19 +9,10 @@ import { test, expect, type Page } from './fixtures';
 const FIXTURE = 'tests/fixtures/ics/weekly-sample.ics';
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
   await page.clock.setFixedTime(new Date('2026-11-04T12:00:00'));
 });
 
 async function openSchedule(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
   await page.click('#schedule-tab');
   await expect(page.locator('.schedule-main')).toBeVisible();
 }
@@ -108,8 +99,10 @@ async function savedEvent(page: Page, id: string) {
 }
 
 test('lists recurring events first, then one-time ones, with edit actions', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
   await seedEvents(page);
   await openManager(page);
@@ -158,8 +151,10 @@ test('lists recurring events first, then one-time ones, with edit actions', asyn
 });
 
 test('editing an event rejects a blank time, keeps its id and moves its block', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
   await seedEvents(page);
   const block = page
@@ -202,8 +197,10 @@ test('editing an event rejects a blank time, keeps its id and moves its block', 
 });
 
 test('Delete event in Edit names what it removes and closes both modals', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
   await seedEvents(page);
   await openManager(page);
@@ -224,7 +221,8 @@ test('Delete event in Edit names what it removes and closes both modals', async 
   ).toBe(true);
 });
 
-test('bulk delete is one undo step', async ({ page }) => {
+test('bulk delete is one undo step', async ({ app, page }) => {
+  await app.open();
   await openSchedule(page);
   await seedEvents(page);
   await openManager(page);
@@ -255,7 +253,11 @@ test('bulk delete is one undo step', async ({ page }) => {
   await expect(eventRows(page)).toHaveCount(4);
 });
 
-test('clicking an event block on the grid opens Edit', async ({ page }) => {
+test('clicking an event block on the grid opens Edit', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   await openSchedule(page);
   await seedEvents(page);
   await page
@@ -272,8 +274,10 @@ test('clicking an event block on the grid opens Edit', async ({ page }) => {
 });
 
 test('with no events the manager explains why to add some', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
   await openManager(page);
   const empty = manager(page).locator('[data-empty]');
@@ -303,8 +307,10 @@ test('with no events the manager explains why to add some', async ({
 });
 
 test('a calendar file dropped on the manager opens the import', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
   await openManager(page);
   const text = readFileSync(FIXTURE, 'utf8');
@@ -332,9 +338,11 @@ test('a calendar file dropped on the manager opens the import', async ({
 });
 
 test('the manager fits a phone and its Calendar Events button lives in the drawer', async ({
+  app,
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 780 });
+  await app.open();
   await openSchedule(page);
   await seedEvents(page);
   await page.getByRole('button', { name: /^Courses/ }).click();

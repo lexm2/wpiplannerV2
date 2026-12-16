@@ -10,21 +10,11 @@ import { test, expect, type Page } from './fixtures';
 const FIXTURE = 'tests/fixtures/ics/weekly-sample.ics';
 
 test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
   // Pin "now" so the schedule's academic year is 2026 whenever this runs.
   await page.clock.setFixedTime(new Date('2026-11-04T12:00:00'));
 });
 
 async function openSchedule(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
   await page.click('#schedule-tab');
   await expect(page.locator('.schedule-main')).toBeVisible();
 }
@@ -82,8 +72,10 @@ async function expectGridsAfterImport(page: Page): Promise<void> {
 }
 
 test('imports weekly events from an .ics file, undoes it in one step, and flags repeats', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
   await expect(blocks(page, 'A')).toHaveCount(0);
 
@@ -168,14 +160,7 @@ test('imports weekly events from an .ics file, undoes it in one step, and flags 
 
   // Persisted.
   await page.waitForTimeout(500);
-  await page.reload();
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+  await app.reload();
   await page.click('#schedule-tab');
   await expectGridsAfterImport(page);
 
@@ -195,8 +180,10 @@ test('imports weekly events from an .ics file, undoes it in one step, and flags 
 });
 
 test('only the part of an event not on the schedule yet is offered', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
 
   // Hand-add Work Shift, Monday and Wednesday 9-11, on term B only.
@@ -235,8 +222,10 @@ test('only the part of an event not on the schedule yet is offered', async ({
 });
 
 test('an event named like a catalog course starts unchecked', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
   const code = await page.evaluate(() => {
     const course = (window as any).services.courseDataService
@@ -291,8 +280,10 @@ test('an event named like a catalog course starts unchecked', async ({
 });
 
 test('Ctrl+Z with the import preview open leaves the schedule alone', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
   await importViaPicker(page);
   await importModal(page)
@@ -316,8 +307,10 @@ test('Ctrl+Z with the import preview open leaves the schedule alone', async ({
 });
 
 test('a file that is not a calendar is explained in the modal, not the console', async ({
+  app,
   page,
 }) => {
+  await app.open();
   await openSchedule(page);
   await importViaPicker(page, {
     name: 'notes.ics',
@@ -328,7 +321,8 @@ test('a file that is not a calendar is explained in the modal, not the console',
   await expect(page.getByText('Drop an .ics file here')).toBeVisible();
 });
 
-test('dropping an .ics file opens the import', async ({ page }) => {
+test('dropping an .ics file opens the import', async ({ app, page }) => {
+  await app.open();
   await openSchedule(page);
   const text = readFileSync(FIXTURE, 'utf8');
   const main = page.locator('.schedule-main');

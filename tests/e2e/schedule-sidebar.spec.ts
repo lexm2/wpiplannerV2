@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, type App } from './fixtures';
 
 /**
  * The schedule sidebar's answer to "which course is this block?".
@@ -9,24 +9,12 @@ import { test, expect, type Page } from './fixtures';
  * makes the highlight worth drawing.
  */
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
 /**
  * Fill the sidebar past its own height, every course carrying a section so it
  * draws blocks on the grid to hover.
  */
-async function setupCrowdedSidebar(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+async function setupCrowdedSidebar(app: App, page: Page): Promise<void> {
+  await app.open();
   await page.evaluate(async () => {
     const services = (window as any).services;
     const cs = services.courseDataService
@@ -81,9 +69,10 @@ async function offscreenCourseWithBlock(page: Page): Promise<string> {
  * `block: 'nearest'` rather than centring what it names.
  */
 test('reveals the hovered course in the schedule sidebar, only when it is out of view', async ({
+  app,
   page,
 }) => {
-  await setupCrowdedSidebar(page);
+  await setupCrowdedSidebar(app, page);
 
   const firstId = await page.evaluate(() =>
     document
@@ -121,8 +110,11 @@ test('reveals the hovered course in the schedule sidebar, only when it is out of
  * pins it there. A reveal firing behind it would scroll the panel off screen -
  * with the overflow lock on, leaving no way back to the wizard.
  */
-test('holds the sidebar still while the wizard owns it', async ({ page }) => {
-  await setupCrowdedSidebar(page);
+test('holds the sidebar still while the wizard owns it', async ({
+  app,
+  page,
+}) => {
+  await setupCrowdedSidebar(app, page);
   const courseId = await offscreenCourseWithBlock(page);
 
   await page.locator('.schedule-course-header').first().click();

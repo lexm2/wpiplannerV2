@@ -1,18 +1,10 @@
 import { test, expect } from './fixtures';
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-test('undergrad level sub-bar narrows the course list', async ({ page }) => {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+test('undergrad level sub-bar narrows the course list', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   await page.click('#filter-btn');
 
   const sub = page.getByRole('group', { name: 'Undergraduate level' });
@@ -56,15 +48,11 @@ test.describe('on a phone', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
   });
 
-  test('both level bars fit without horizontal overflow', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          ?.length > 0,
-      undefined,
-      { timeout: 30000 },
-    );
+  test('both level bars fit without horizontal overflow', async ({
+    app,
+    page,
+  }) => {
+    await app.open();
     await page.click('#filter-btn');
     await page.getByRole('button', { name: 'Undergrad', exact: true }).click();
     const sub = page.getByRole('group', { name: 'Undergraduate level' });

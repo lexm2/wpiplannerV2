@@ -5,22 +5,6 @@ import { test, expect, type Page, type Locator } from './fixtures';
  * intro modal, the generating overlay and the error banner.
  */
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function loadApp(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
-
 /** The conflict filter's stored criteria, or undefined if it is off. */
 function conflictCriteria(page: Page): Promise<any> {
   return page.evaluate(() =>
@@ -63,9 +47,10 @@ function weeklyEvent(
 }
 
 test('calendar-events toggle counts visible weekly events, reflects its state and turns off cleanly', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   // One recurring event with the id format localEventService gives new
   // events, and two the toggle must not count: a hidden one and a one-time one.
   await setEvents(page, [
@@ -109,9 +94,10 @@ test('calendar-events toggle counts visible weekly events, reflects its state an
 });
 
 test('the course list follows calendar events added and deleted while the toggle is on', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await setEvents(page, [weeklyEvent('1', 'Practice', ['M'], 6, 7)]);
   await page.click('#filter-btn');
   await page.click('#more-filters-toggle');
@@ -192,8 +178,8 @@ function pickedCrns(page: Page): Promise<number> {
 test(
   'Restart with the intro defaults regenerates every course, and announces "N of M"',
   { tag: '@quick' },
-  async ({ page }) => {
-    await loadApp(page);
+  async ({ app, page }) => {
+    await app.open();
     await selectCourses(page, COURSES);
 
     await page.click('#auto-schedule-btn');
@@ -220,9 +206,10 @@ test(
 );
 
 test('one Undo after Generate returns to the schedule from before it', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await selectCourses(page, COURSES);
   await page.click('#auto-schedule-btn');
   await generateFromIntro(page);
@@ -239,9 +226,10 @@ test('one Undo after Generate returns to the schedule from before it', async ({
 });
 
 test('no generated option overlaps the courses locked in the intro', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await selectCourses(page, COURSES);
   await page.click('#auto-schedule-btn');
   await generateFromIntro(page);
@@ -313,9 +301,10 @@ test.describe('no usable section', () => {
   });
 
   test('a course with no usable section is named, on separate banner lines', async ({
+    app,
     page,
   }) => {
-    await loadApp(page);
+    await app.open();
     await selectCourses(page, ['CS2102']);
     // A term no section is offered in (CS2102 runs in B and D) leaves it
     // with nothing to pick.
@@ -337,6 +326,7 @@ test.describe('no usable section', () => {
 });
 
 test('the Auto-Schedule button is disabled while generating', async ({
+  app,
   page,
 }) => {
   // Hold each job back so the generating state lasts long enough to see.
@@ -348,7 +338,7 @@ test('the Auto-Schedule button is disabled while generating', async ({
       }
     };
   });
-  await loadApp(page);
+  await app.open();
   await selectCourses(page, COURSES);
 
   const button = page.locator('#auto-schedule-btn');
@@ -367,8 +357,11 @@ test('the Auto-Schedule button is disabled while generating', async ({
   ).toBeEnabled();
 });
 
-test('the intro offers a semester-only course its F term', async ({ page }) => {
-  await loadApp(page);
+test('the intro offers a semester-only course its F term', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   await selectCourses(page, ['AE601']);
   await page.click('#auto-schedule-btn');
 
@@ -406,9 +399,10 @@ async function setEarlyClasses(page: Page, time: string): Promise<void> {
 }
 
 test('a ranking row shows its options only while not Off, on the hourly class grid', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await selectCourses(page, ['CS2102']);
   await openSettings(page);
   const row = rankingRow(page, 'earlyClasses');
@@ -450,9 +444,10 @@ test('a ranking row shows its options only while not Off, on the hourly class gr
 });
 
 test('the filters in the settings stay folded until opened, then stay open', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await selectCourses(page, ['CS2102']);
   await openSettings(page);
   const toggle = page.locator('#auto-schedule-filters-toggle');
@@ -471,8 +466,8 @@ test('the filters in the settings stay folded until opened, then stay open', asy
   await expect(page.locator('#available-only-filter')).toBeChecked();
 });
 
-test('ranking preferences persist across a reload', async ({ page }) => {
-  await loadApp(page);
+test('ranking preferences persist across a reload', async ({ app, page }) => {
+  await app.open();
   await selectCourses(page, ['CS2102']);
   await openSettings(page);
   await setEarlyClasses(page, '10:00');
@@ -485,14 +480,7 @@ test('ranking preferences persist across a reload', async ({ page }) => {
     );
   await expect.poll(stored).toEqual({ importance: 'high', before: '10:00' });
 
-  await page.reload();
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+  await app.reload();
   await page.click('#schedule-tab');
   await openSettings(page);
   const row = rankingRow(page, 'earlyClasses');
@@ -505,10 +493,11 @@ test('ranking preferences persist across a reload', async ({ page }) => {
 });
 
 test('the early-classes preference picks the later lecture section', async ({
+  app,
   page,
 }) => {
   // HI2314 (term C) has one lecture at 9:00 and another at 10:00, no labs.
-  await loadApp(page);
+  await app.open();
   await selectCourses(page, ['HI2314']);
 
   const lectureStart = () =>
@@ -574,9 +563,10 @@ const inWorkday = ([start, end]: [number, number]): boolean =>
   start < 17 * 60 && 8 * 60 < end;
 
 test('Auto-Schedule keeps classes clear of calendar events by default', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await setEvents(page, [MORNING]);
   await selectCourses(page, ['CS2102', 'MA1022']);
   await page.click('#auto-schedule-btn');
@@ -600,9 +590,10 @@ test('Auto-Schedule keeps classes clear of calendar events by default', async ({
 });
 
 test('opting out of the calendar lets Auto-Schedule use the time', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await setEvents(page, [WORKDAY]);
   await selectCourses(page, ['CS2102', 'MA1022']);
   await openSettings(page);
@@ -630,9 +621,10 @@ test('opting out of the calendar lets Auto-Schedule use the time', async ({
 });
 
 test('a class over a calendar event shows a conflict on the grid', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await page.click('#schedule-tab');
   const hit = await page.evaluate(async () => {
     const services = (window as any).services;
@@ -692,10 +684,11 @@ async function delayWorker(page: Page, ms: number): Promise<void> {
 }
 
 test('a run finished after switching schedules is discarded', async ({
+  app,
   page,
 }) => {
   await delayWorker(page, 1500);
-  await loadApp(page);
+  await app.open();
   await selectCourses(page, COURSES);
   await page.click('#auto-schedule-btn');
   await page.click(
@@ -724,9 +717,10 @@ test('a run finished after switching schedules is discarded', async ({
 });
 
 test('the folded Filters badge counts only what Auto-Schedule honours', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await selectCourses(page, COURSES);
   await page.evaluate(() => {
     const f = (window as any).services.filterService;
@@ -748,9 +742,10 @@ test('the folded Filters badge counts only what Auto-Schedule honours', async ({
 });
 
 test('opting out of keeping clear of events shows in the folded badge and Clear All undoes it', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
+  await app.open();
   await selectCourses(page, ['CS2102']);
   await setEvents(page, [weeklyEvent('1', 'Work', ['M'], 9, 11)]);
   await openSettings(page);

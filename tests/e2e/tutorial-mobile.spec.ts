@@ -10,15 +10,6 @@ const IPHONE_UA =
 
 const SKIP = '[data-tutorial-skip]';
 
-async function appLoaded(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments().length >
-      0,
-  );
-}
-
 /** Open the gear menu, where Clear All Data always is and Tutorials sometimes. */
 async function openSettingsMenu(page: Page): Promise<void> {
   await page.click('.settings-menu-btn');
@@ -41,8 +32,11 @@ async function expectNoTutorialNorButton(page: Page): Promise<void> {
 test.describe('phone width', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('first visit starts no tutorial and offers none', async ({ page }) => {
-    await appLoaded(page);
+  test('first visit starts no tutorial and offers none', async ({
+    app,
+    page,
+  }) => {
+    await app.open({ firstVisit: true });
     await expectNoTutorialNorButton(page);
   });
 });
@@ -50,8 +44,11 @@ test.describe('phone width', () => {
 test.describe('phone in landscape', () => {
   test.use({ viewport: { width: 844, height: 390 }, userAgent: IPHONE_UA });
 
-  test('first visit starts no tutorial and offers none', async ({ page }) => {
-    await appLoaded(page);
+  test('first visit starts no tutorial and offers none', async ({
+    app,
+    page,
+  }) => {
+    await app.open({ firstVisit: true });
     await expectNoTutorialNorButton(page);
   });
 });
@@ -59,8 +56,11 @@ test.describe('phone in landscape', () => {
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('narrowing to a phone ends the running tutorial', async ({ page }) => {
-    await appLoaded(page);
+  test('narrowing to a phone ends the running tutorial', async ({
+    app,
+    page,
+  }) => {
+    await app.open({ firstVisit: true });
     await expect(page.locator(SKIP)).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -79,9 +79,10 @@ test.describe('collapsed header', () => {
   // The header hides the Schedules button here, so the Managing Schedules
   // tutorial points at the gear and advances on choosing Schedules in its menu.
   test('the schedules tutorial opens through the gear menu', async ({
+    app,
     page,
   }) => {
-    await appLoaded(page);
+    await app.open({ firstVisit: true });
     await expect(page.locator(SKIP)).toBeVisible();
     await page.evaluate(() =>
       (window as any).services.tutorial.start('schedules'),

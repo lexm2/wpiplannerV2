@@ -1,5 +1,5 @@
 import { contrast } from './contrast';
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, type App } from './fixtures';
 
 /**
  * The Times filter's drag-to-select grid, driven with real pointer events:
@@ -12,20 +12,8 @@ const BODY = `${GRID} [role="grid"]`;
 // Longer than the modal's MODAL_IN/MODAL_OUT transitions plus slack.
 const SETTLE_MS = 400;
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function openPicker(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+async function openPicker(app: App, page: Page): Promise<void> {
+  await app.open();
   await page.click('#filter-btn');
   await page.click('#more-filters-toggle');
   await page.click('#edit-times-btn');
@@ -130,8 +118,8 @@ const previewCount = async (page: Page): Promise<number> => {
 test(
   'dragging a window filters the course list to courses that fit it',
   { tag: '@quick' },
-  async ({ page }) => {
-    await openPicker(page);
+  async ({ app, page }) => {
+    await openPicker(app, page);
     const before = await previewCount(page);
 
     // Tue 10:00 through Thu 11:30 - a Tue/Thu 10-12 gap.
@@ -158,8 +146,8 @@ test(
   },
 );
 
-test('dragging back over a painted region erases it', async ({ page }) => {
-  await openPicker(page);
+test('dragging back over a painted region erases it', async ({ app, page }) => {
+  await openPicker(app, page);
   await drag(page, { day: 1, at: AT_10AM }, { day: 3, at: AT_1130AM });
   await expect(summary(page)).toContainText('Tue, Wed, Thu');
 
@@ -168,8 +156,8 @@ test('dragging back over a painted region erases it', async ({ page }) => {
   await expect(summary(page)).toHaveText('Only Tue, Thu 10:00 AM-12:00 PM');
 });
 
-test('clearing the grid removes the filter entirely', async ({ page }) => {
-  await openPicker(page);
+test('clearing the grid removes the filter entirely', async ({ app, page }) => {
+  await openPicker(app, page);
   const before = await previewCount(page);
   // Clear used to appear only once something was painted, growing the summary
   // row and nudging the grid up mid-drag. It is always there now, just disabled.
@@ -193,9 +181,10 @@ test('clearing the grid removes the filter entirely', async ({ page }) => {
 });
 
 test('escape closes only the picker, leaving the filter modal open', async ({
+  app,
   page,
 }) => {
-  await openPicker(page);
+  await openPicker(app, page);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(SETTLE_MS);
 
@@ -204,9 +193,10 @@ test('escape closes only the picker, leaving the filter modal open', async ({
 });
 
 test('painting every day as Only, with async included, keeps every course', async ({
+  app,
   page,
 }) => {
-  await openPicker(page);
+  await openPicker(app, page);
   const before = await previewCount(page);
 
   for (const day of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) {
@@ -227,9 +217,10 @@ test('painting every day as Only, with async included, keeps every course', asyn
 });
 
 test('avoiding the hours before 8 AM hides sections that start then', async ({
+  app,
   page,
 }) => {
-  await openPicker(page);
+  await openPicker(app, page);
   const before = await previewCount(page);
   const { startMin } = await pickerRange(page);
 
@@ -260,9 +251,10 @@ test('avoiding the hours before 8 AM hides sections that start then', async ({
 });
 
 test('async classes are left out of "only" times unless included, and kept when avoiding', async ({
+  app,
   page,
 }) => {
-  await openPicker(page);
+  await openPicker(app, page);
   const toggle = page.locator('#include-async-filter');
   const asyncShown = () =>
     page.evaluate(() => {
@@ -370,9 +362,9 @@ async function expectPickerFits(page: Page): Promise<void> {
 }
 
 // A short laptop screen is the tightest desktop fit.
-test('the whole picker fits at 1280x720', async ({ page }) => {
+test('the whole picker fits at 1280x720', async ({ app, page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await openPicker(page);
+  await openPicker(app, page);
   await expectPickerFits(page);
 });
 
@@ -383,8 +375,8 @@ test.describe('on a phone', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
   });
 
-  test('the whole picker fits at 390x844', async ({ page }) => {
-    await openPicker(page);
+  test('the whole picker fits at 390x844', async ({ app, page }) => {
+    await openPicker(app, page);
     await expect(page.locator('html.is-mobile')).toHaveCount(1);
     await expectPickerFits(page);
   });
@@ -402,8 +394,11 @@ async function useTheme(page: Page, theme: string): Promise<void> {
 }
 
 // The hatch is drawn the same way in every theme.
-test('avoid paint is patterned apart from only paint', async ({ page }) => {
-  await openPicker(page);
+test('avoid paint is patterned apart from only paint', async ({
+  app,
+  page,
+}) => {
+  await openPicker(app, page);
   await drag(page, { day: 1, at: AT_10AM }, { day: 1, at: AT_1130AM });
 
   const painted = page.locator(`${BODY} > [class*="painted"]`).first();
@@ -417,9 +412,10 @@ test('avoid paint is patterned apart from only paint', async ({ page }) => {
 });
 
 test('the chosen mode survives reopening with nothing painted', async ({
+  app,
   page,
 }) => {
-  await openPicker(page);
+  await openPicker(app, page);
   await modeButton(page, 'Avoid').click();
   await page.locator(GRID).getByRole('button', { name: 'Done' }).click();
   await page.waitForTimeout(SETTLE_MS);
@@ -444,9 +440,10 @@ async function focusAt(page: Page, min: number): Promise<void> {
 }
 
 test('the keyboard reaches both ends of the range the catalog meets in', async ({
+  app,
   page,
 }) => {
-  await openPicker(page);
+  await openPicker(app, page);
   const catalog = await catalogSpan(page);
   // The premise: classes run from before 8 AM to after 8 PM.
   expect(catalog.startMin).toBeLessThan(480);
@@ -474,9 +471,10 @@ test('the keyboard reaches both ends of the range the catalog meets in', async (
 });
 
 test('shift and arrow keys paint a rectangle from the anchor', async ({
+  app,
   page,
 }) => {
-  await openPicker(page);
+  await openPicker(app, page);
   await focusAt(page, 480);
 
   await page.keyboard.press('Shift+ArrowRight');
@@ -488,8 +486,11 @@ test('shift and arrow keys paint a rectangle from the anchor', async ({
   await expect(summary(page)).toHaveText('Only Mon 8:00-9:00 AM');
 });
 
-test('space then shift and arrow keys keeps painting', async ({ page }) => {
-  await openPicker(page);
+test('space then shift and arrow keys keeps painting', async ({
+  app,
+  page,
+}) => {
+  await openPicker(app, page);
   await focusAt(page, 480);
 
   // Space toggles the anchor on, like pressing the mouse on an empty cell,
@@ -505,9 +506,9 @@ test('space then shift and arrow keys keeps painting', async ({ page }) => {
   await expect(summary(page)).toHaveText('Any time');
 });
 
-test('the active mode is clear in high contrast', async ({ page }) => {
+test('the active mode is clear in high contrast', async ({ app, page }) => {
   await useTheme(page, 'high-contrast');
-  await openPicker(page);
+  await openPicker(app, page);
   // Let the theme class and the toggle's own transition land.
   await page.waitForTimeout(SETTLE_MS);
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type App, type Page } from './fixtures';
 import { waitForTutorialState } from './tutorialExpect';
 
 // Each test walks every tutorial step, which takes longer than the shared limit.
@@ -256,26 +256,20 @@ for (const { name, viewport } of LAYOUTS) {
   });
 }
 
-async function walk({ page }: { page: Page }): Promise<void> {
+async function walk({ app, page }: { app: App; page: Page }): Promise<void> {
   // Nothing should raise a native dialog, but accept any so the walk can't hang.
   page.on('dialog', d => d.accept('Tutorial E2E').catch(() => {}));
 
-  await page.goto('/');
-  await page.waitForFunction(() => !!(window as any).services?.tutorial, null, {
-    timeout: 30_000,
-  });
-
-  // No explicit start(): a first visit (no `wpi_visited` key in a fresh
-  // context) auto-starts 'welcome' from AppBootstrap.startApp, and onComplete
-  // chains filtering -> autoSchedule -> schedules. Waiting on it guards that
+  // No explicit start(): a first visit auto-starts 'welcome' from
+  // AppBootstrap.startApp, and onComplete chains filtering -> autoSchedule ->
+  // schedules. Checking it is running the moment startup ends guards that
   // first-visit path too.
-  await page.waitForFunction(
-    () =>
-      (window as any).services.tutorial.service.getActiveTutorial()?.id ===
-      'welcome',
-    null,
-    { timeout: 30_000 },
-  );
+  await app.open({ firstVisit: true });
+  expect(
+    await page.evaluate(
+      () => window.services.tutorial?.service.getActiveTutorial()?.id,
+    ),
+  ).toBe('welcome');
 
   const expectedSteps = await page.evaluate(() => {
     const svc = (window as any).services.tutorial.service;

@@ -1,34 +1,17 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect } from './fixtures';
 
 /** A saved selection is re-pointed at the live catalog once it loads. */
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function load(page: Page): Promise<void> {
-  await page.goto('/');
-  await dataLoaded(page);
-}
-
-async function dataLoaded(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
-
-test('a reloaded selection uses the live catalog objects', async ({ page }) => {
+test('a reloaded selection uses the live catalog objects', async ({
+  app,
+  page,
+}) => {
   const warnings: string[] = [];
   page.on('console', m => {
     if (m.type() === 'warning') warnings.push(m.text());
   });
 
-  await load(page);
+  await app.open();
   const courseId = await page.evaluate(async () => {
     const svc: any = (window as any).services;
     const course = svc.courseDataService.getAllDepartments()[0].courses[0];
@@ -43,8 +26,7 @@ test('a reloaded selection uses the live catalog objects', async ({ page }) => {
   await page.waitForTimeout(500);
   warnings.length = 0;
 
-  await page.reload();
-  await dataLoaded(page);
+  await app.reload();
   await expect
     .poll(() =>
       page.evaluate(id => {

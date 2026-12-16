@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, type App } from './fixtures';
 import type { Locator } from '@playwright/test';
 
 /**
@@ -8,31 +8,18 @@ import type { Locator } from '@playwright/test';
 
 const PICKER = '[data-modal-type="schedule-picker"]';
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
 /**
  * Two schedules sharing one course: "First" (active) holds courses 0 and 1,
  * "Second" holds 1 and 2. Course 3 is left unselected for tests that need a
  * fresh edit. Returns the ids involved.
  */
-async function seed(page: Page) {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+async function seed(app: App, page: Page) {
+  await app.open();
 
   return page.evaluate(async () => {
     const svc: any = (window as any).services;
     const sms = svc.scheduleManagementService;
     const sel = svc.courseSelectionService;
-    await sms.initialize();
 
     const courses = svc.courseDataService
       .getAllDepartments()
@@ -78,9 +65,10 @@ async function chooseCopyInto(rowLoc: Locator): Promise<void> {
 }
 
 test('copies one schedule into another without duplicating shared courses', async ({
+  app,
   page,
 }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+  const { firstId, secondId, courseIds } = await seed(app, page);
 
   await page.click('#schedule-picker-btn');
   await chooseCopyInto(row(page, secondId));
@@ -112,9 +100,10 @@ test('copies one schedule into another without duplicating shared courses', asyn
 });
 
 test('Cancel or Escape leaves copy mode without copying or switching', async ({
+  app,
   page,
 }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+  const { firstId, secondId, courseIds } = await seed(app, page);
 
   await page.click('#schedule-picker-btn');
   await chooseCopyInto(row(page, firstId));
@@ -153,9 +142,10 @@ async function undo(page: Page): Promise<void> {
 }
 
 test('a copy into the active schedule is one undo step and keeps earlier history', async ({
+  app,
   page,
 }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+  const { firstId, secondId, courseIds } = await seed(app, page);
   // An edit made before the copy, which the copy must not wipe out.
   await page.evaluate(async id => {
     const svc: any = (window as any).services;
@@ -183,9 +173,10 @@ test('a copy into the active schedule is one undo step and keeps earlier history
 });
 
 test('a copy into an inactive schedule is undone by one undo', async ({
+  app,
   page,
 }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+  const { firstId, secondId, courseIds } = await seed(app, page);
 
   await page.click('#schedule-picker-btn');
   await chooseCopyInto(row(page, firstId));
@@ -198,8 +189,11 @@ test('a copy into an inactive schedule is undone by one undo', async ({
   );
 });
 
-test('copy mode ends if the source schedule goes away', async ({ page }) => {
-  const { firstId } = await seed(page);
+test('copy mode ends if the source schedule goes away', async ({
+  app,
+  page,
+}) => {
+  const { firstId } = await seed(app, page);
 
   await page.click('#schedule-picker-btn');
   await row(page, firstId).getByRole('button', { name: 'Duplicate' }).click();
@@ -219,8 +213,8 @@ test('copy mode ends if the source schedule goes away', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('copy mode works from the keyboard', async ({ page }) => {
-  const { firstId, secondId, courseIds } = await seed(page);
+test('copy mode works from the keyboard', async ({ app, page }) => {
+  const { firstId, secondId, courseIds } = await seed(app, page);
   await page.click('#schedule-picker-btn');
 
   await row(page, secondId).getByTitle('More options').focus();
@@ -244,8 +238,11 @@ test('copy mode works from the keyboard', async ({ page }) => {
 test.describe('narrow window', () => {
   test.use({ viewport: { width: 1000, height: 700 } });
 
-  test('the More options menu stays inside the window', async ({ page }) => {
-    await seed(page);
+  test('the More options menu stays inside the window', async ({
+    app,
+    page,
+  }) => {
+    await seed(app, page);
     await page.evaluate(async () => {
       const sms = (window as any).services.scheduleManagementService;
       for (let i = 0; i < 5; i++)

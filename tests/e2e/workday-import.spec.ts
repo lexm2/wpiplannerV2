@@ -5,8 +5,6 @@ import {
   DEGREE_FIXTURE,
   PDF_JS_NOISE,
   importRecord,
-  loadApp,
-  schedule,
   sheetShown,
   tile,
 } from './degreePage';
@@ -70,9 +68,8 @@ for (const [tab, target] of [
   test(
     `a file dropped on the ${tab} page becomes a schedule`,
     { tag: tab === 'planner' ? '@quick' : [] },
-    async ({ page }) => {
-      await loadApp(page);
-      await schedule(page, []);
+    async ({ app, page }) => {
+      await app.open();
       await page.click(`#${tab}-tab`);
       await dropFile(page, target);
       await expect(result(page)).toContainText(`a new schedule, "${NAME}"`);
@@ -90,10 +87,11 @@ for (const [tab, target] of [
   );
 
 test('Import in the Schedules window takes a Workday file, and again', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
-  await schedule(page, ['CS 3733']);
+  await app.open();
+  await app.select(['CS 3733']);
   for (const says of ['a new schedule', 'were already in']) {
     await page.click('#schedule-picker-btn');
     const chooser = page.waitForEvent('filechooser');
@@ -111,10 +109,10 @@ test('Import in the Schedules window takes a Workday file, and again', async ({
 });
 
 test('a file dropped on the Schedules window is imported once', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
-  await schedule(page, []);
+  await app.open();
   await page.click('#schedule-picker-btn');
   await dropFile(page, '[data-modal-type="schedule-picker"] .modal-dialog');
   await expect(result(page)).toContainText('a new schedule');
@@ -126,10 +124,11 @@ test('a file dropped on the Schedules window is imported once', async ({
 });
 
 test('importing on the Degree page leaves the open schedule on the sheet', async ({
+  app,
   page,
 }) => {
-  await loadApp(page);
-  await schedule(page, ['CS 3733']);
+  await app.open();
+  await app.select(['CS 3733']);
   await page.click('#degree-tab');
   await sheetShown(page);
   await importRecord(page);
@@ -139,8 +138,8 @@ test('importing on the Degree page leaves the open schedule on the sheet', async
   expect(now.all).toContainEqual(IMPORTED);
 });
 
-test('a bad file says so away from the Degree page', async ({ page }) => {
-  await loadApp(page);
+test('a bad file says so away from the Degree page', async ({ app, page }) => {
+  await app.open();
   const dataTransfer = await page.evaluateHandle(() => {
     const data = new DataTransfer();
     data.items.add(new File(['nope'], 'notes.xlsx'));
@@ -154,9 +153,11 @@ test('a bad file says so away from the Degree page', async ({ page }) => {
   );
 });
 
-test('Auto-Schedule starts from the term Workday names', async ({ page }) => {
-  await loadApp(page);
-  await schedule(page, []);
+test('Auto-Schedule starts from the term Workday names', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   await dropFile(page, '#planner-page main');
   await page.getByRole('button', { name: 'Got it' }).click();
   await page.click('#schedule-tab');

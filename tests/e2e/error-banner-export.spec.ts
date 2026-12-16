@@ -30,7 +30,6 @@ async function raiseSavedDataFailure(
   page: Page,
   degreeRecord?: string,
 ): Promise<void> {
-  await expect(page.locator('.app-header')).toBeVisible();
   // Stored after startup: a loaded record is validated, and this fake one is
   // only there so the second (degree) download path is exercised too.
   if (degreeRecord) {
@@ -66,21 +65,14 @@ async function raiseSavedDataFailure(
   });
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.clear();
-    // Skip the first-visit welcome tutorial so it doesn't overlay the banner.
-    localStorage.setItem('wpi_visited', '1');
-  });
-});
-
 test('exports a backup from the boot-failure banner without losing its other actions', async ({
+  app,
   page,
 }) => {
   const downloads: Download[] = [];
   page.on('download', d => downloads.push(d));
 
-  await page.goto('/');
+  await app.open();
   await raiseSavedDataFailure(page, DEGREE_RECORD);
 
   const banner = page.locator('.error-banner');
@@ -123,12 +115,13 @@ test('exports a backup from the boot-failure banner without losing its other act
 });
 
 test('with no degree record, exports schedules alone, and Clear Data & Reload asks first', async ({
+  app,
   page,
 }) => {
   const downloads: Download[] = [];
   page.on('download', d => downloads.push(d));
 
-  await page.goto('/');
+  await app.open();
   await raiseSavedDataFailure(page);
   await page.click('#error-export-data-btn');
 
@@ -159,6 +152,7 @@ test('with no degree record, exports schedules alone, and Clear Data & Reload as
 
 test.describe('catalog download failure', () => {
   test('says so, offers Retry instead of a wipe, and leaves the tabs usable', async ({
+    app,
     page,
   }) => {
     await page.addInitScript(() => {
@@ -177,7 +171,7 @@ test.describe('catalog download failure', () => {
     await page.route('**/course-data-constructed.json', route =>
       blocked ? route.abort() : route.continue(),
     );
-    await page.goto('/');
+    await app.open();
 
     const banner = page.locator('.error-banner');
     await expect(banner).toContainText("Couldn't load the course catalog");

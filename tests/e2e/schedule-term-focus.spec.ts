@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, type App } from './fixtures';
 
 /**
  * Term focus on the schedule page: one card zooms up to fill the pane, clicking
@@ -12,20 +12,8 @@ import { test, expect, type Page } from './fixtures';
 // Longer than MORPH_MS/SLIDE_MS plus a frame or two of slack.
 const SETTLE_MS = 450;
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function setupSchedule(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+async function setupSchedule(app: App, page: Page): Promise<void> {
+  await app.open();
   await page.evaluate(async () => {
     const services = (window as any).services;
     const cs = services.courseDataService
@@ -60,9 +48,10 @@ async function coverage(page: Page, term: string): Promise<number> {
 }
 
 test('zooms a term up to the pane and back out on a second click', async ({
+  app,
   page,
 }) => {
-  await setupSchedule(page);
+  await setupSchedule(app, page);
 
   const card = page.locator('.term-graph[data-term="B"]');
   expect(await coverage(page, 'B')).toBeLessThan(0.4); // one cell of a 2x2
@@ -86,9 +75,10 @@ test('zooms a term up to the pane and back out on a second click', async ({
 });
 
 test('scrolling pages through the terms and wraps D back to A', async ({
+  app,
   page,
 }) => {
-  await setupSchedule(page);
+  await setupSchedule(app, page);
 
   await page
     .locator('.term-graph[data-term="B"]')
@@ -117,9 +107,10 @@ test('scrolling pages through the terms and wraps D back to A', async ({
  * reaching the card's toggle - otherwise every block click would zoom out.
  */
 test('clicking a section block opens its info rather than unfocusing', async ({
+  app,
   page,
 }) => {
-  await setupSchedule(page);
+  await setupSchedule(app, page);
 
   await page
     .locator('.term-graph[data-term="A"]')
@@ -136,9 +127,10 @@ test('clicking a section block opens its info rather than unfocusing', async ({
 });
 
 test('escape exits term focus and arrows page between terms, but not from another page', async ({
+  app,
   page,
 }) => {
-  await setupSchedule(page);
+  await setupSchedule(app, page);
 
   await page
     .locator('.term-graph[data-term="C"]')

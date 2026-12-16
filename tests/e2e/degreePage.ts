@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from './fixtures';
+import { expect, type App, type Locator, type Page } from './fixtures';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -40,35 +40,6 @@ export const BOX = {
   science: 'basic-science-and-or-engineering-science/1',
 } as const;
 
-export async function loadApp(page: Page): Promise<void> {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
-
-/** Put courses in the active schedule, by code. */
-export async function schedule(page: Page, codes: string[]): Promise<void> {
-  await page.evaluate(async picks => {
-    const s = (window as any).services;
-    await s.scheduleManagementService.initialize();
-    for (const code of picks) {
-      const [dept, num] = code.split(' ');
-      const course = s.courseDataService
-        .getAllDepartments()
-        .find((d: any) => d.abbreviation === dept)
-        .courses.find((c: any) => c.number === num);
-      await s.courseSelectionService.selectCourse(course);
-    }
-  }, codes);
-}
-
 /**
  * The import opens the `degree-import-warning` advisory when it succeeds, and
  * its backdrop swallows pointer events.
@@ -86,11 +57,12 @@ export const sheetShown = (page: Page): Promise<void> =>
   expect(page.locator('.sheet-picture canvas')).toBeVisible();
 
 export async function openSheet(
+  app: App,
   page: Page,
   codes: string[] = [],
 ): Promise<void> {
-  await loadApp(page);
-  await schedule(page, codes);
+  await app.open();
+  if (codes.length > 0) await app.select(codes);
   await page.click('#degree-tab');
   await importRecord(page);
 }
