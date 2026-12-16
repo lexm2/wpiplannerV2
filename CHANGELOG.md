@@ -4,6 +4,8 @@
 
 ### Added
 - Download PDF on the Degree page saves your tracking sheet with everything you've put on it, ready to send to your advisor
+- Drop your Workday progress export (.xlsx) anywhere on the planner, or pick it with Import in Schedules, and this year's courses become a schedule. Each course is set to the term you registered for, and its sections are picked when that term has only one choice. The same import fills in your Degree page
+- Calendar (.ics) files can be dropped on any page, not only Schedule
 
 ### Changed
 - The Degree page is now your WPI program tracking sheet: WPI's own PDF, with your courses in its boxes. Your Workday import fills in the courses you've finished or are taking, and you drag the rest into any box you like. You can also click or tap a course and then a box, use the keyboard, or type straight into the boxes
