@@ -1,12 +1,13 @@
 import type { ProfileStateManager } from '../../core/state/ProfileStateManager';
 import type { TransactionalStorageManager } from '../../core/storage/TransactionalStorageManager';
-import type { DegreeSheetConfig } from '../../types/degree';
+import type { DegreeSheetConfig, StudentRecord } from '../../types/degree';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { logger } from '../../utils/logger';
 import { autofill } from './sheet/autofill';
 import { applyMove, placeAll } from './sheet/placement';
 import { withoutWriting } from './sheet/writing';
 import { readSheetConfig } from './sheet/sheetConfig';
+import { sheetIdAfterImport } from './sheet/sheetSelection';
 import { trackingSheetService } from './trackingSheetService';
 
 type Texts = Record<string, string>;
@@ -124,6 +125,28 @@ class DegreeSheetService {
 
   selectSheet(id: string): void {
     this.update(c => ({ ...c, sheetId: id }), false);
+  }
+
+  /**
+   * Go to the sheet a newly imported record calls for. Resolves to whether the
+   * student's own choice gave way to it. Needs the index, which an import from
+   * another page finds not loaded; without it the choice stays.
+   */
+  async followRecord(
+    previous: StudentRecord | null,
+    record: StudentRecord,
+  ): Promise<boolean> {
+    if (!degreeState.index) await this.loadIndex();
+    const { sheetId } = degreeState.config;
+    const next = sheetIdAfterImport(
+      sheetId,
+      previous,
+      record,
+      degreeState.index,
+    );
+    if (next === sheetId) return false;
+    this.update(c => ({ ...c, sheetId: next }), false);
+    return true;
   }
 
   /**

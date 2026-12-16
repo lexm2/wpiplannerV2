@@ -125,6 +125,34 @@ export function chooseSheet(
 }
 
 /**
+ * The student's own choice of sheet once a Workday file is imported: null to go
+ * by the file instead. A first file, or one whose major or class year differs
+ * from the last, replaces a choice it doesn't agree with. The same file again
+ * leaves it alone, since a sheet chosen after an import was chosen on purpose.
+ */
+export function sheetIdAfterImport(
+  sheetId: string | null,
+  previous: StudentRecord | null,
+  record: StudentRecord,
+  index: TrackingSheetIndex | null,
+): string | null {
+  if (
+    previous &&
+    normalizeName(previous.major) === normalizeName(record.major) &&
+    classYearFromRecord(previous) === classYearFromRecord(record)
+  )
+    return sheetId;
+  const byFile = chooseSheet(null, record, index);
+  if (byFile.kind === 'sheet') return null;
+  // Asking again is only worth it with something better to offer.
+  return byFile.kind === 'pick' &&
+    byFile.options.length > 0 &&
+    !byFile.options.some(s => s.id === sheetId)
+    ? null
+    : sheetId;
+}
+
+/**
  * The sheet to switch to when one of the picker's choices changes: the closest
  * one that matches it, keeping the other choices where they still apply. Class
  * years go to the nearest, the newer on a tie.

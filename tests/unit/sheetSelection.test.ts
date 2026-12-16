@@ -3,6 +3,7 @@ import {
   chooseSheet,
   classYearFromRecord,
   closestSheet,
+  sheetIdAfterImport,
 } from '../../src/services/degree/sheet/sheetSelection';
 import type {
   TrackingSheetIndex,
@@ -170,6 +171,46 @@ describe('chooseSheet', () => {
     });
     if (choice.kind === 'pick')
       expect(choice.options.map(s => s.id)).toEqual(options);
+  });
+});
+
+describe('sheetIdAfterImport', () => {
+  const cs = majoring('Computer Science');
+  const finance = 'Business-Finance-2029';
+  const cs28 = 'Computer Science-2028';
+
+  it.each([
+    ['a first file that settles it', cs28, null, cs, null],
+    ['a new major', cs28, majoring('Physics'), cs, null],
+    [
+      'a new class year',
+      cs28,
+      majoring('Computer Science', '2024 Fall A Term'),
+      cs,
+      null,
+    ],
+    ['the same file again', cs28, cs, cs, cs28],
+    [
+      'a choice the file leaves open',
+      finance,
+      null,
+      majoring('Business'),
+      finance,
+    ],
+    [
+      "another program's sheet, with several to ask about",
+      cs28,
+      null,
+      majoring('Business'),
+      null,
+    ],
+    ['a major with no sheets', cs28, null, majoring('Basket Weaving'), cs28],
+  ])('%s', (_name, sheetId, previous, next, expected) => {
+    expect(sheetIdAfterImport(sheetId, previous, next, index)).toBe(expected);
+  });
+
+  it('keeps the choice without the index', () => {
+    expect(sheetIdAfterImport(cs28, null, cs, null)).toBe(cs28);
   });
 });
 

@@ -104,6 +104,36 @@ test('Import in the Schedules window takes a Workday file, and again', async ({
   expect(now.all).toContainEqual(IMPORTED);
 });
 
+test('an import from another page opens the sheet its file calls for', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await page.click('#degree-tab');
+  await sheetShown(page);
+  const year = page.locator('.sheet-picker select').last();
+  await year.selectOption('2027');
+  await expect(year).toHaveValue('2027');
+
+  // Reloaded, so the list of sheets isn't there until the import asks for it.
+  await app.reload();
+  await page.click('#planner-tab');
+  await dropFile(page, '#planner-page main');
+  await expect(result(page)).toContainText(
+    'Computer Science sheet for the class of 2029',
+  );
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.click('#degree-tab');
+  await sheetShown(page);
+  await expect(year).toHaveValue('2029');
+
+  // A sheet picked after an import outlasts importing the same file again.
+  await year.selectOption('2027');
+  await page.click('#planner-tab');
+  await dropFile(page, '#planner-page main');
+  await expect(result(page)).toContainText('class of 2027, which you picked');
+});
+
 test('a file dropped on the Schedules window is imported once', async ({
   app,
   page,

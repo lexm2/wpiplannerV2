@@ -11,6 +11,7 @@
 - The Degree page is now your WPI program tracking sheet: WPI's own PDF, with your courses in its boxes. Your Workday import fills in the courses you've finished or are taking, and you drag the rest into any box you like. You can also click or tap a course and then a box, use the keyboard, or type straight into the boxes
 - The Degree page opens on a tracking sheet without importing anything. Pick yours by program, concentration and class year at the top
 - WPI's tracking sheets are read automatically every week, so new class years and revisions show up on their own
+- Importing your Workday progress opens the tracking sheet for your major and class year, even if you had another one open. The class year is worked out from your first term at WPI, and the import tells you which sheet it chose. A sheet you pick after that stays when you import again
 - Find courses on an empty box lists only what that box takes, such as the Systems or Theory & Languages courses
 - The tutorials have two outlines now. The dashed one is always what you click to go on, and a solid one marks what a step is talking about. Find Element points at the solid one when a step has it
 

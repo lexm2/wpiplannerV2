@@ -6,6 +6,7 @@
   import { yearLabel } from '../../utils/yearLabel';
   import type { WorkdayScheduleResult } from '../../services/degree/degreeImportService';
   import { TRACKING_SHEETS_URL } from '../../services/degree/sheet/sheetSelection';
+  import { degreeState } from '../degree/degreeState.svelte';
 
   let { onRequestClose }: { onRequestClose: () => void } = $props();
 
@@ -33,6 +34,23 @@
     return lines;
   }
 
+  /** Which sheet the Degree page shows now, and why. */
+  const sheetLine = $derived.by<string | null>(() => {
+    const { choice, config, index } = degreeState;
+    if (choice.kind === 'pick')
+      return "The file doesn't settle which tracking sheet is yours, so choose it on the Degree page.";
+    if (choice.kind !== 'sheet') return null;
+    const sheet = index?.sheets.find(s => s.id === choice.id);
+    if (!sheet) return null;
+    const name = [sheet.program, sheet.concentration]
+      .filter(Boolean)
+      .join(', ');
+    const shows = `The Degree page shows the ${name} sheet for the class of ${sheet.classYear}`;
+    return config.sheetId === sheet.id
+      ? `${shows}, which you picked.`
+      : `${shows}. The major is from your file, and the class year is a guess: four years after your first WPI term. You can change either at the top of that page.`;
+  });
+
   const schedules = $derived(modalState.workdayImport.flatMap(outcome));
 </script>
 
@@ -53,6 +71,7 @@
           the planner has classes for.
         </p>
       {/each}
+      {#if sheetLine}<p>{sheetLine}</p>{/if}
       <p>
         Your courses are also on the Degree page, filled into WPI's tracking
         sheet. That is an <strong>experimental feature</strong> and mistakes are possible.

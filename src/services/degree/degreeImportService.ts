@@ -71,7 +71,7 @@ export class DegreeImportService {
    */
   async importFromFile(file: File): Promise<void> {
     closeModal('degree-import-warning');
-    const first = degreeState.record === null;
+    const previous = degreeState.record;
     degreeState.status = 'parsing';
     degreeState.errorMessage = null;
     try {
@@ -99,11 +99,14 @@ export class DegreeImportService {
         );
       }
       degreeState.record = record;
+      const switched = await degreeSheetService.followRecord(previous, record);
       const results = await this.addToSchedules(record);
       degreeState.status = 'ready';
-      // A re-import on the Degree page that adds nothing shows on the sheet.
+      // A re-import on the Degree page that adds nothing and stays on the same
+      // sheet shows there.
       if (
-        first ||
+        !previous ||
+        switched ||
         uiState.currentPage !== 'degree' ||
         results.some(y => y.added)
       ) {

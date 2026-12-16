@@ -279,7 +279,7 @@ test('shows a sheet without an import, and follows the record after one', async 
   await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
 });
 
-test('picks a sheet by hand, and an import later keeps it', async ({
+test('picks a sheet by hand, and a first import replaces it', async ({
   app,
   page,
 }) => {
@@ -298,7 +298,7 @@ test('picks a sheet by hand, and an import later keeps it', async ({
 
   await importRecord(page);
   await expect(page.locator('.sheet-course').first()).toBeVisible();
-  await expect(picker.last()).toHaveValue('2030');
+  await expect(picker.last()).toHaveValue('2029');
 });
 
 test('switching sheets quickly ends on the last one', async ({ app, page }) => {
