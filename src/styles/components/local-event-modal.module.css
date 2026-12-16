@@ -70,51 +70,45 @@
 
 .form .terms :global(label:has(:checked)) {
   border-color: var(--color-primary);
-  background: color-mix(
-    in srgb,
-    var(--color-primary) 12%,
-    var(--color-surface)
-  );
+  background: var(--color-primary);
 }
 
 .form .terms :global(label:has(:checked) span) {
-  color: var(--color-text);
+  color: var(--color-text-inverse);
 }
 
-.form .terms :global(label:has(:checked) span)::before {
-  content: '';
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  vertical-align: -0.15em;
-  margin-right: 2px;
-  background: currentColor;
-  mask: url('../../assets/icons/check.svg') center / contain no-repeat;
+.fields {
+  flex: none;
+  row-gap: inherit;
+}
+
+.weekly {
+  display: grid;
+  row-gap: inherit;
+}
+
+.days :global(button),
+.form .terms :global(label) {
+  transition:
+    var(--effect-transition),
+    transform var(--motion-feedback) ease;
+}
+
+.days :global(button:active),
+.form .terms :global(label:active) {
+  transform: scale(0.96);
 }
 
 .form .description {
-  align-self: flex-start;
-  padding-inline: var(--space-1);
+  padding-inline: 0;
   font-size: var(--font-size-detail);
 }
 
 .summary {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-3);
-  background: var(--color-background);
-  border-radius: var(--radius-card);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-detail);
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
-}
-
-.summary :global(svg) {
-  display: block;
-  width: var(--icon-medium);
-  height: var(--icon-medium);
-  color: var(--color-text-secondary);
 }
 
 .footer-start {

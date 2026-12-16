@@ -5,7 +5,8 @@
     daysLabel,
     timeRangeLabel,
   } from '../../utils/localEventFormat';
-  import { getInlineSVG } from '../../utils/iconPaths';
+  import { dur, reduceMotion } from '../transitions';
+  import { fade } from 'svelte/transition';
   import TermToggle from '../ui/TermToggle.svelte';
   import ModalFooter from './ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
@@ -130,9 +131,37 @@
       value.hours === 23 ? '23:59' : formatTime(value.hours + 1, value.minutes);
   }
 
-  async function revealDescription(): Promise<void> {
-    showDescription = true;
+  // Measure the actual fields so switching modes also works with wrapped
+  // labels and validation messages. Only animate changes made by the user.
+  let scheduleFields = $state<HTMLDivElement>();
+  let descriptionFields = $state<HTMLDivElement>();
+
+  async function resizeFields(
+    node: HTMLElement | undefined,
+    change: () => void,
+  ): Promise<void> {
+    const before = node?.getBoundingClientRect().height;
+    change();
     await tick();
+    if (!node || !before || reduceMotion) return;
+    node.getAnimations().forEach(animation => animation.cancel());
+    const after = node.getBoundingClientRect().height;
+    node.animate(
+      [
+        { height: before + 'px', overflow: 'clip' },
+        { height: after + 'px', overflow: 'clip' },
+      ],
+      { duration: dur(200), easing: 'ease-out' },
+    );
+  }
+
+  function chooseType(type: EventType): void {
+    if (type === eventType) return;
+    void resizeFields(scheduleFields, () => (eventType = type));
+  }
+
+  async function revealDescription(): Promise<void> {
+    await resizeFields(descriptionFields, () => (showDescription = true));
     form?.querySelector('textarea')?.focus();
   }
 
@@ -241,7 +270,6 @@
           label="Event name"
           required
           autofocus
-          placeholder="Study group, work shift, practice…"
           error={attempted && !title.trim() ? 'Enter a title.' : undefined}
           bind:value={title}
         />
@@ -273,98 +301,101 @@
           aria-label="Event type"
         >
           <SegmentButton
-            icon="CALENDAR_REPEAT"
             selected={recurring}
-            onclick={() => (eventType = EventType.RECURRING)}
+            onclick={() => chooseType(EventType.RECURRING)}
             >Recurring</SegmentButton
           >
           <SegmentButton
-            icon="CALENDAR_DOWN"
             selected={!recurring}
-            onclick={() => (eventType = EventType.ONE_TIME)}
+            onclick={() => chooseType(EventType.ONE_TIME)}
             >One-time</SegmentButton
           >
         </div>
 
-        {#if recurring}
-          <Field
-            group
-            required
-            label="Repeat every week on"
-            controlId="event-days"
-            error={attempted && missingDays
-              ? 'Pick at least one day.'
-              : undefined}
-          >
-            <div class={styles.days}>
-              {#each WEEKDAYS as day (day.value)}
-                <Button
-                  variant={selectedDays.has(day.value)
-                    ? 'primary'
-                    : 'secondary'}
-                  aria-pressed={selectedDays.has(day.value)}
-                  aria-label={day.label}
-                  title={day.label}
-                  onclick={() => toggleDay(day.value)}>{day.short}</Button
-                >
-              {/each}
-            </div>
-          </Field>
+        <div bind:this={scheduleFields} class={styles.fields}>
+          {#if recurring}
+            <div class={styles.weekly} in:fade={{ duration: dur(180) }}>
+              <Field
+                group
+                required
+                label="Repeat every week on"
+                controlId="event-days"
+                error={attempted && missingDays
+                  ? 'Pick at least one day.'
+                  : undefined}
+              >
+                <div class={styles.days}>
+                  {#each WEEKDAYS as day (day.value)}
+                    <Button
+                      variant={selectedDays.has(day.value)
+                        ? 'primary'
+                        : 'secondary'}
+                      aria-pressed={selectedDays.has(day.value)}
+                      aria-label={day.label}
+                      title={day.label}
+                      onclick={() => toggleDay(day.value)}>{day.short}</Button
+                    >
+                  {/each}
+                </div>
+              </Field>
 
-          <Field
-            group
-            required
-            label="Terms"
-            controlId="event-terms"
-            error={attempted && missingTerms
-              ? 'Pick at least one term.'
-              : undefined}
-          >
-            <div class="filter-term-row {styles.terms}">
-              {#each TERMS as term (term)}
-                <TermToggle
-                  {term}
-                  label="Term {term}"
-                  name="terms"
-                  checked={selectedTerms.has(term)}
-                  onchange={() => toggleTerm(term)}
-                />
-              {/each}
+              <Field
+                group
+                required
+                label="Terms"
+                controlId="event-terms"
+                error={attempted && missingTerms
+                  ? 'Pick at least one term.'
+                  : undefined}
+              >
+                <div class="filter-term-row {styles.terms}">
+                  {#each TERMS as term (term)}
+                    <TermToggle
+                      {term}
+                      label="Term {term}"
+                      name="terms"
+                      checked={selectedTerms.has(term)}
+                      onchange={() => toggleTerm(term)}
+                    />
+                  {/each}
+                </div>
+              </Field>
             </div>
-          </Field>
-        {:else}
-          <TextField
-            id="event-date"
-            type="date"
-            label="Date"
-            required
-            error={attempted && missingDate ? 'Pick a date.' : undefined}
-            bind:value={date}
-            hint="One-time events appear in calendar exports and the events list, but not on your weekly grid."
-          />
-        {/if}
-
-        {#if showDescription}
-          <TextField
-            id="event-description"
-            label="Description (optional)"
-            multiline
-            placeholder="Location, reminders, or other details"
-            bind:value={description}
-          />
-        {:else}
-          <Button
-            class={styles.description}
-            variant="quiet"
-            icon="PLUS"
-            compact
-            onclick={revealDescription}>Add description</Button
-          >
-        {/if}
-        <div class={styles.summary} role="status">
-          <span aria-hidden="true">{@html getInlineSVG('CLOCK')}</span>
-          <span>{summary}</span>
+          {:else}
+            <div in:fade={{ duration: dur(180) }}>
+              <TextField
+                id="event-date"
+                type="date"
+                label="Date"
+                required
+                error={attempted && missingDate ? 'Pick a date.' : undefined}
+                bind:value={date}
+                hint="Included in calendar exports. Hidden on the weekly grid."
+              />
+            </div>
+          {/if}
         </div>
+
+        <div bind:this={descriptionFields} class={styles.fields}>
+          {#if showDescription}
+            <div in:fade={{ duration: dur(180) }}>
+              <TextField
+                id="event-description"
+                label="Description (optional)"
+                multiline
+                bind:value={description}
+              />
+            </div>
+          {:else}
+            <Button
+              class={styles.description}
+              variant="quiet"
+              compact
+              onclick={revealDescription}>Add description</Button
+            >
+          {/if}
+        </div>
+        <div class={styles.summary} role="status">{summary}</div>
       </form>
       <ModalFooter>
         {#if isEditMode && payload.onDelete}
@@ -378,12 +409,7 @@
           </Button>
         {/if}
         <Button variant="secondary" onclick={close}>Cancel</Button>
-        <Button
-          variant="primary"
-          icon="CHECK"
-          type="submit"
-          form="local-event-form"
-        >
+        <Button variant="primary" type="submit" form="local-event-form">
           {isEditMode ? 'Save Changes' : 'Add Event'}
         </Button>
       </ModalFooter>
