@@ -38,6 +38,7 @@ if (modalRootEl) {
       filterService: services.filterService,
       courseSelectionService: services.courseSelectionService,
       autoScheduleOrchestrator: services.autoScheduleOrchestrator,
+      degreeImportService: services.degreeImportService,
       getDepartments: () => appState.loadedDepartments,
     },
   });

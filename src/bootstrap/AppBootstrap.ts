@@ -84,7 +84,10 @@ export class AppBootstrap {
     // Uses its own storage-manager handle (degree data lives in localStorage,
     // independent of the schedule/IndexedDB collection).
     const degreeStorage = new TransactionalStorageManager();
-    const degreeImportService = new DegreeImportService(degreeStorage);
+    const degreeImportService = new DegreeImportService(
+      degreeStorage,
+      scheduleManagementService,
+    );
     degreeSheetService.init(degreeStorage, profileStateManager);
 
     return {

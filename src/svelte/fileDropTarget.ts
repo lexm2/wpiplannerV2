@@ -1,9 +1,9 @@
 import type { Action } from 'svelte/action';
 
-interface IcsDropOptions {
+interface FileDropOptions {
   /** True while a drag carrying files is over the node. */
   onActiveChange: (active: boolean) => void;
-  /** The calendar file dropped on the node (see pickCalendarFile). */
+  /** The file dropped on the node (see pickImportFile). */
   onFile: (file: File) => void;
 }
 
@@ -12,16 +12,18 @@ function carriesFiles(e: DragEvent): boolean {
 }
 
 /**
- * The file to import from a drop: the first .ics (or text/calendar) one, else
- * the first file, which the import then explains is not a calendar.
+ * The file to import from a drop: the first one of a kind the app reads, else
+ * the first file, which the import then explains it can't use.
  */
-function pickCalendarFile(
+function pickImportFile(
   files: FileList | readonly File[] | null | undefined,
 ): File | undefined {
   const list = Array.from(files ?? []);
   return (
-    list.find(f => /\.ics$/i.test(f.name) || /^text\/calendar/i.test(f.type)) ??
-    list[0]
+    list.find(
+      f =>
+        /\.(ics|xlsx|json)$/i.test(f.name) || /^text\/calendar/i.test(f.type),
+    ) ?? list[0]
   );
 }
 
@@ -65,15 +67,15 @@ function removeGuards(): void {
 }
 
 /**
- * Lets a calendar file be dropped on the node (pass no options to leave it
+ * Lets a file be dropped on the node (pass no options to leave it
  * inert). Also stops the browser from opening a file dropped anywhere else in
  * the window (Firefox would navigate to it and unload the app), except onto a
  * file input, which takes it itself, and shows a "not allowed" cursor there.
  */
-export const icsDropTarget: Action<HTMLElement, IcsDropOptions | undefined> = (
-  node,
-  options,
-) => {
+export const fileDropTarget: Action<
+  HTMLElement,
+  FileDropOptions | undefined
+> = (node, options) => {
   let opts = options;
   // dragenter/dragleave fire for every child crossed, so count them.
   let depth = 0;
@@ -104,7 +106,7 @@ export const icsDropTarget: Action<HTMLElement, IcsDropOptions | undefined> = (
     e.stopPropagation();
     depth = 0;
     setActive(false);
-    const file = pickCalendarFile(e.dataTransfer?.files);
+    const file = pickImportFile(e.dataTransfer?.files);
     if (file) opts.onFile(file);
   };
 

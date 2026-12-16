@@ -609,6 +609,39 @@ export class ScheduleManagementService {
   }
 
   /**
+   * Puts courses in the schedule of that name and year, making it when there
+   * is none. Courses already there are left as they are, picks included;
+   * `added` is the rest.
+   */
+  async addCoursesToNamed(
+    name: string,
+    year: number,
+    courses: SelectedCourse[],
+  ): Promise<
+    ScheduleOperationResult & { isNew: boolean; added: SelectedCourse[] }
+  > {
+    await this.ensureInitialized();
+    const existing = this.getAllSchedules().find(
+      s => s.name.trim() === name && s.year === year,
+    );
+    if (existing) {
+      const has = new Set(existing.selectedCourses.map(c => c.course.id));
+      const added = courses.filter(c => !has.has(c.course.id));
+      const merged = added.length
+        ? await this.mergeCoursesInto(existing.id, added)
+        : { success: true, schedule: existing };
+      return { ...merged, isNew: false, added };
+    }
+    const schedule = this.profileStateManager.createScheduleFrom({
+      name: this.generateUniqueScheduleName(name),
+      year,
+      selectedCourses: courses,
+      generatedSchedules: [],
+    });
+    return { success: true, schedule, isNew: true, added: courses };
+  }
+
+  /**
    * Append the courses the target does not already have. Courses it does have
    * keep their own section picks.
    */

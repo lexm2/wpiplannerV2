@@ -7,6 +7,10 @@
   import { triggerFileDownload } from '../../utils/download';
   import { logger } from '../../utils/logger';
   import { showAppError, uiState } from '../../services/ui/uiState.svelte';
+  import {
+    isWorkbook,
+    type DegreeImportService,
+  } from '../../services/degree/degreeImportService';
   import type { ScheduleManagementService } from '../../services/selection/ScheduleManagementService';
   import type { Schedule } from '../../types/schedule';
   import styles from '../../styles/components/schedule-picker-modal.module.css';
@@ -15,9 +19,11 @@
 
   let {
     scheduleManagementService,
+    degreeImportService,
     onRequestClose,
   }: {
     scheduleManagementService: ScheduleManagementService;
+    degreeImportService: DegreeImportService;
     onRequestClose: () => void;
   } = $props();
 
@@ -328,15 +334,22 @@
   let fileInput = $state<HTMLInputElement | null>(null);
   let pendingImport = $state<string | null>(null);
 
-  function importSchedule(scheduleId: string): void {
-    pendingImport = scheduleId;
-    fileInput?.click();
+  function chooseFile(target: string, accept: string): void {
+    pendingImport = target;
+    if (!fileInput) return;
+    // Set here, not bound: the dialog opens before Svelte would update it.
+    fileInput.accept = accept;
+    fileInput.click();
   }
 
-  // Creates a NEW schedule from the chosen file.
+  function importSchedule(scheduleId: string): void {
+    chooseFile(scheduleId, '.json');
+  }
+
+  // Creates a NEW schedule from the chosen file: a planner export, or the
+  // progress export from Workday.
   function importNew(): void {
-    pendingImport = 'new';
-    fileInput?.click();
+    chooseFile('new', '.json,.xlsx');
   }
 
   async function onFileChosen(): Promise<void> {
@@ -344,8 +357,14 @@
     const target = pendingImport;
     pendingImport = null;
     if (fileInput) fileInput.value = ''; // allow re-picking the same file
-    if (!file || !target) return;
+    if (file && target) await importInto(target, file);
+  }
 
+  async function importInto(target: string, file: File): Promise<void> {
+    if (target === 'new' && isWorkbook(file)) {
+      await degreeImportService.importFromFile(file);
+      return;
+    }
     try {
       const text = await file.text();
       const result =
@@ -405,6 +424,8 @@
   showHeader
   dialogClass="schedule-picker-modal-dialog"
   noTransform
+  onFileDrop={file => void importInto('new', file)}
+  fileDropLabel="Drop to import as a schedule"
   {onRequestClose}
 >
   <div class="modal-body schedule-picker-body">
@@ -631,11 +652,5 @@
   </div>
 
   <!-- Hidden but real, so a button can open it and tests can fill it. -->
-  <input
-    bind:this={fileInput}
-    type="file"
-    accept=".json"
-    hidden
-    onchange={onFileChosen}
-  />
+  <input bind:this={fileInput} type="file" hidden onchange={onFileChosen} />
 </Modal>

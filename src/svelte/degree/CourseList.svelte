@@ -81,6 +81,10 @@
         onclick={() => document.getElementById('degree-import-file')?.click()}
         >Choose the file</button
       >
+      <p>
+        You can also drop it anywhere on the page. Courses you're registered for
+        go in a schedule too.
+      </p>
       <p>The file is read in your browser and never uploaded.</p>
     </details>
   {/if}

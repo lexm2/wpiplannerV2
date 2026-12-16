@@ -1,6 +1,7 @@
 import type { Course, Section } from '../../types/types';
 import { openModal } from '../../services/ui/uiState.svelte';
 import type { LocalCalendarEvent, SelectedCourse } from '../../types/schedule';
+import type { WorkdayScheduleResult } from '../../services/degree/degreeImportService';
 import type { IcsImportResult } from '../../services/scheduling/weeklyEventDetection';
 
 /** `input: true` makes it a prompt, and onConfirm receives the entered value. */
@@ -79,6 +80,8 @@ class ModalState {
   confirm = $state.raw<ConfirmPayload | null>(null);
   localEvent = $state.raw<LocalEventPayload | null>(null);
   icsImport = $state.raw<IcsImportPayload | null>(null);
+  /** What the last Workday import did with each year the catalog covers. */
+  workdayImport = $state.raw<WorkdayScheduleResult[]>([]);
   autoScheduleIntro = $state.raw<AutoScheduleIntroPayload | null>(null);
   // Filter modal payload (mode + auto-schedule continuation). Set by the
   // trigger site before openModal('filter-modal' | 'auto-schedule-filter').

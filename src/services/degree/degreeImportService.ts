@@ -3,7 +3,30 @@ import { DEGREE_SCHEMA_VERSION, type StudentRecord } from '../../types/degree';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { degreeSheetService } from './degreeSheetService';
 import { logger } from '../../utils/logger';
-import { openModal } from '../ui/uiState.svelte';
+import { appState } from '../../core/state/appState.svelte';
+import { modalState } from '../../svelte/modals/modalState.svelte';
+import { yearLabel } from '../../utils/yearLabel';
+import type { ScheduleManagementService } from '../selection/ScheduleManagementService';
+import { openModal, showAppError, uiState } from '../ui/uiState.svelte';
+import { unpicked, workdayYears } from './workdaySchedule';
+
+/** What an import did with one academic year's courses. */
+export interface WorkdayScheduleResult {
+  year: number;
+  /** The schedule the courses are in; null when there were none to put in one. */
+  name: string | null;
+  isNew: boolean;
+  active: boolean;
+  added: number;
+  /** Of those added, how many still need their sections chosen. */
+  unpicked: number;
+  /** Codes the year's catalog doesn't have. */
+  missing: string[];
+}
+
+export function isWorkbook(file: File): boolean {
+  return /\.xlsx$/i.test(file.name) || /spreadsheetml/i.test(file.type);
+}
 
 /**
  * Lightweight structural guard for a persisted record. The stored blob is our
@@ -31,12 +54,16 @@ export function isValidStudentRecord(data: unknown): data is StudentRecord {
  * never weigh down the main planner bundle.
  */
 export class DegreeImportService {
-  constructor(private readonly storage: TransactionalStorageManager) {}
+  constructor(
+    private readonly storage: TransactionalStorageManager,
+    private readonly schedules: ScheduleManagementService,
+  ) {}
 
   /**
-   * Reads a Workday export into the degree state. The placement is
-   * best-effort, so the first import opens the caveat before the student reads
-   * anything into the result. A failure shows through degreeState.
+   * Reads a Workday export into the degree state, and the courses of the years
+   * the catalog covers into a schedule. The result opens in a modal, with the
+   * caveat that the sheet is filled best-effort. A failure shows on the Degree
+   * page through degreeState, and in the error banner from anywhere else.
    */
   async importFromFile(file: File): Promise<void> {
     const first = degreeState.record === null;
@@ -61,14 +88,72 @@ export class DegreeImportService {
       degreeState.record = record;
       degreeState.status = 'ready';
       this.storage.saveDegreeRecord(record);
-      if (first) openModal('degree-import-warning');
+      const results = await this.addToSchedules(record);
+      // A re-import on the Degree page that adds nothing shows on the sheet.
+      if (
+        first ||
+        uiState.currentPage !== 'degree' ||
+        results.some(y => y.added)
+      ) {
+        modalState.workdayImport = results;
+        openModal('degree-import-warning');
+      }
     } catch (error) {
       degreeState.status = 'error';
       degreeState.errorMessage =
         error instanceof Error
           ? error.message
           : 'Failed to read the file. Make sure it is an .xlsx export.';
+      if (uiState.currentPage !== 'degree')
+        showAppError(`Import failed: ${degreeState.errorMessage}`);
     }
+  }
+
+  /**
+   * One schedule a year, reused by the next import. The newest is opened, as
+   * after any schedule import, unless that would take the student's own
+   * courses off the sheet they are looking at.
+   */
+  private async addToSchedules(
+    record: StudentRecord,
+  ): Promise<WorkdayScheduleResult[]> {
+    const open =
+      uiState.currentPage !== 'degree' || appState.selectedCourses.length === 0;
+    const results: WorkdayScheduleResult[] = [];
+    const years = workdayYears(record, appState.loadedDepartments);
+    for (const { year, courses, missing } of years) {
+      const result: WorkdayScheduleResult = {
+        year,
+        name: null,
+        isNew: false,
+        active: false,
+        added: 0,
+        unpicked: 0,
+        missing,
+      };
+      results.push(result);
+      if (!courses.length) continue;
+      const saved = await this.schedules.addCoursesToNamed(
+        `Workday ${yearLabel(year)}`,
+        year,
+        courses,
+      );
+      if (!saved.success || !saved.schedule) {
+        showAppError(
+          `Your Workday courses could not be put in a schedule: ${saved.error ?? 'unknown error'}`,
+        );
+        continue;
+      }
+      const { schedule, added } = saved;
+      if (open && appState.activeSchedule?.id !== schedule.id)
+        await this.schedules.setActiveSchedule(schedule.id);
+      result.name = schedule.name;
+      result.isNew = saved.isNew;
+      result.active = appState.activeSchedule?.id === schedule.id;
+      result.added = added.length;
+      result.unpicked = unpicked(added);
+    }
+    return results;
   }
 
   /** Rehydrate a previously-imported record at startup; validates the schema. */

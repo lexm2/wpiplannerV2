@@ -661,7 +661,7 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   align-self: flex-end;
 }
 
-/* Shown while a calendar file is dragged over a modal that accepts one. */
+/* Shown while a file is dragged over a modal that accepts one. */
 .modal-dialog {
   position: relative;
 }
@@ -683,6 +683,32 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   font-weight: var(--font-weight-bold);
   text-align: center;
   padding: 1rem;
+}
+
+/* The same over the whole page, where any page takes a file. */
+.file-drop-overlay {
+  position: fixed;
+  inset: 0.5rem;
+  z-index: 1100; /* over the header */
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border: 3px dashed var(--color-primary);
+  border-radius: var(--effect-border-radius);
+  background: color-mix(in srgb, var(--color-background) 97%, transparent);
+  color: var(--color-text);
+  font-size: 1.25rem;
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  padding: 1rem;
+}
+
+.file-drop-overlay small {
+  font-size: 0.95rem;
+  font-weight: var(--font-weight-normal);
 }
 
 /* Add/Edit Event: the form's day pills, term toggles and start/end time row all

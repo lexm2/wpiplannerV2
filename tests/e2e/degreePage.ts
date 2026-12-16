@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
  * list with two others.
  */
 
-const DEGREE_FIXTURE = fileURLToPath(
+export const DEGREE_FIXTURE = fileURLToPath(
   new URL('../fixtures/academic-progress-sample.xlsx', import.meta.url),
 );
 
