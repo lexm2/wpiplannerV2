@@ -1,5 +1,5 @@
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import type { PageText, Word } from './types';
+import type { PageContent, Word } from './types';
 
 // pdfjs reports runs of text, not words. The parser needs word positions to
 // tell a hint from the Term column, so runs are split on whitespace and each
@@ -27,6 +27,34 @@ function splitRun(
   return words;
 }
 
+interface Annotation {
+  subtype: string;
+  fieldType?: string;
+  url?: string;
+  rect: [number, number, number, number];
+}
+
+function boxesOf(
+  annotations: Annotation[],
+  height: number,
+): Pick<PageContent, 'widgets' | 'links'> {
+  const round = (n: number): number => Math.round(n * 10) / 10;
+  const widgets: PageContent['widgets'] = [];
+  const links: PageContent['links'] = [];
+  for (const { subtype, fieldType, url, rect } of annotations) {
+    const box = {
+      x0: round(Math.min(rect[0], rect[2])),
+      x1: round(Math.max(rect[0], rect[2])),
+      y0: round(height - Math.max(rect[1], rect[3])),
+      y1: round(height - Math.min(rect[1], rect[3])),
+    };
+    if (subtype === 'Widget' && (fieldType === 'Tx' || fieldType === 'Btn'))
+      widgets.push({ check: fieldType === 'Btn', ...box });
+    else if (subtype === 'Link' && url) links.push({ url, ...box });
+  }
+  return { widgets, links };
+}
+
 interface Run {
   str: string;
   x: number;
@@ -35,14 +63,14 @@ interface Run {
   height: number;
 }
 
-export async function extractPages(pdf: Uint8Array): Promise<PageText[]> {
+export async function extractPages(pdf: Uint8Array): Promise<PageContent[]> {
   const task = getDocument({
     data: pdf,
     useSystemFonts: false,
     verbosity: 0,
   });
   const doc = await task.promise;
-  const pages: PageText[] = [];
+  const pages: PageContent[] = [];
   try {
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n);
@@ -83,7 +111,8 @@ export async function extractPages(pdf: Uint8Array): Promise<PageText[]> {
           height - r.baseline,
         ),
       );
-      pages.push({ width, height, words });
+      const { widgets, links } = boxesOf(await page.getAnnotations(), height);
+      pages.push({ width, height, words, widgets, links });
       page.cleanup();
     }
   } finally {

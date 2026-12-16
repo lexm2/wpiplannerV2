@@ -1,9 +1,10 @@
 /**
- * A WPI program tracking sheet (page 1 of the PDF) as structured data.
- * Produced by scripts/tracking-sheets and served from public/tracking-sheets.
+ * A WPI program tracking sheet: one page of WPI's PDF, published beside the
+ * app as `<id>.pdf`, and where its boxes are, as `<id>.json`. Produced by
+ * scripts/tracking-sheets and served from public/tracking-sheets.
  */
 
-/** Which courses may fill a slot or section; every field is optional because a sheet only sometimes says. */
+/** Which courses a box takes; every field is optional because a sheet only sometimes says. */
 export interface SlotAccepts {
   /** Exact course codes, e.g. "MA 2621". */
   courses?: string[];
@@ -15,79 +16,65 @@ export interface SlotAccepts {
   exclude?: string[];
 }
 
-export interface SheetText {
-  /** A "heading" is a short title line such as "Depth Component". */
-  type: 'text' | 'heading';
-  text: string;
-}
-
-export interface SheetSlot {
-  type: 'slot';
-  /** The number printed on the sheet ("22", "7.1"); null for unnumbered extra lines. */
-  n: string | null;
-  hint: string | null;
-  /** Term printed in the Term column of project slots ("A '29", "AY '29"). */
-  termHint: string | null;
-  /** 1/3 unit is 3 credits and 1/12 unit is 0.75, matching Workday. */
-  credits: number;
-  /** The units exactly as printed ("1/3"). */
-  unitsLabel: string;
-  accepts?: SlotAccepts;
-}
-
-export type SectionKind =
+/** The requirement a box belongs to, as far as Workday's categories can name it. */
+export type BoxKind =
   | 'hua'
   | 'wpe'
   | 'social_science'
   | 'iqp'
   | 'mqp'
   | 'free_electives'
-  | 'major'
-  | 'group';
+  | 'major';
 
-export interface SheetSection {
-  /** Unique within the sheet. */
-  id: string;
-  title: string;
-  /** The parenthetical after the title, as printed: "6/3 units". */
-  units: string | null;
-  kind: SectionKind;
+/** Left, top, width, height in PDF points, from the page's top left corner. */
+export type Rect = [number, number, number, number];
+
+/** The parts of a row a course writes itself into. */
+export type BoxPart = 'course' | 'title' | 'term' | 'grade';
+
+/** A place on the sheet for one course: a whole row, or a single box. */
+export interface SheetBox {
   /**
-   * Where the section sits on the PDF: the column it starts in, and the index
-   * into `content` where it carries on at the top of column 1. A record of the
-   * source only: the page lays sections out by its own width (sheetLayout.ts).
+   * What placements are saved under. Made of the section, the printed hint and
+   * a count, not the row number, so a renumbered sheet keeps its courses.
    */
-  column: 0 | 1;
-  splitAt?: number;
-  /** Id of the `group` section this one sits under. */
-  group?: string;
-  /** Numbered notes the header refers to: "(Notes 1, 2)". */
-  noteRefs?: number[];
-  content: Array<SheetText | SheetSlot>;
+  key: string;
+  /** What the row is called, for a reader who can't see the page. */
+  label: string;
+  /** Where each part is written. `course` is always there, see `blank`. */
+  parts: { course: Rect } & Partial<Record<BoxPart, Rect>>;
+  /**
+   * WPI printed no course box: `paper` is the empty paper beside what the row
+   * prints ("IQP"), and `tick` a printed course with nothing to fill in, which
+   * gets a check mark.
+   */
+  blank?: 'paper' | 'tick';
+  kind: BoxKind;
   accepts?: SlotAccepts;
 }
 
-export interface SheetNote {
-  /** The note's number, or null for the unnumbered lines at the top of the sheet. */
-  n: number | null;
-  text: string;
+/** A box that is not for a course: the name, the advisor, a y/n answer. */
+export interface SheetField {
+  key: string;
+  label: string;
+  rect: Rect;
+  type?: 'lines' | 'check';
 }
 
 export interface TrackingSheet {
   id: string;
-  program: string;
-  concentration: string | null;
-  classYear: number;
-  /** The sheet's title line, e.g. "COMPUTER SCIENCE MAJOR". */
-  title: string;
-  /** e.g. "Effective for students entering AY 2026-2027". */
-  effective: string | null;
-  source: { url: string; page: number };
-  notes: SheetNote[];
-  /** Places where the sheet disagrees with itself, e.g. a header promising 2/3 unit above three slots. */
-  warnings?: string[];
+  /**
+   * Changes whenever the PDF does. The page asks for `<id>.pdf?<pdf>`, so a
+   * browser never lays these boxes over an older copy it had cached.
+   */
+  pdf: string;
+  /** Page size in points. */
+  width: number;
+  height: number;
   /** In reading order: left column top to bottom, then right column. */
-  sections: SheetSection[];
+  boxes: SheetBox[];
+  fields: SheetField[];
+  links: { url: string; rect: Rect }[];
 }
 
 export interface TrackingSheetIndexEntry {
@@ -95,14 +82,14 @@ export interface TrackingSheetIndexEntry {
   program: string;
   concentration: string | null;
   classYear: number;
+  /** WPI's own copy, and the page of it the sheet is. */
   url: string;
   page: number;
-  status: 'ok' | 'unparsed';
-  reason?: string;
-  warnings?: string[];
+  /** Why the app has no copy of this sheet, when it has none. */
+  problem?: string;
 }
 
 export interface TrackingSheetIndex {
-  parserVersion: number;
+  version: number;
   sheets: TrackingSheetIndexEntry[];
 }

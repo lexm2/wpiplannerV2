@@ -9,18 +9,18 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'fs';
-import { dirname, join } from 'path';
+import { createHash } from 'crypto';
+import { dirname, join, parse } from 'path';
 import { fileURLToPath } from 'url';
 import type {
-  TrackingSheet,
   TrackingSheetIndex,
   TrackingSheetIndexEntry,
 } from '../../src/types/trackingSheet';
-import { withAccepts } from './accepts';
-import { extractPages } from './extractText';
+import { departmentNames, type DepartmentNames } from './accepts';
+import { extractPages } from './extractPages';
 import { INDEX_URL, parseIndexPage } from './indexPage';
-import type { SheetLink } from './indexPage';
-import { PARSER_VERSION, parseDocument } from './sheets';
+import { READER_VERSION, problemEntry, readDocument } from './sheets';
+import { slimPdf } from './slimPdf';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
@@ -55,11 +55,13 @@ async function fetchWithRetry(url: string): Promise<Response> {
   }
 }
 
-function loadDepartments(): Map<string, string> {
+function loadDepartments(): DepartmentNames {
   const data = JSON.parse(readFileSync(COURSE_DATA_PATH, 'utf-8')) as {
     departments: Array<{ abbreviation: string; name: string }>;
   };
-  return new Map(data.departments.map(d => [d.abbreviation, d.name]));
+  return departmentNames(
+    new Map(data.departments.map(d => [d.abbreviation, d.name])),
+  );
 }
 
 function loadIndex(): TrackingSheetIndex | null {
@@ -67,12 +69,10 @@ function loadIndex(): TrackingSheetIndex | null {
   return JSON.parse(readFileSync(INDEX_PATH, 'utf-8')) as TrackingSheetIndex;
 }
 
-const serialize = (value: unknown): string =>
-  `${JSON.stringify(value, null, 2)}\n`;
-
-function writeIfChanged(path: string, text: string): boolean {
-  if (existsSync(path) && readFileSync(path, 'utf-8') === text) return false;
-  writeFileSync(path, text);
+function writeIfChanged(path: string, data: string | Uint8Array): boolean {
+  const bytes = Buffer.from(data);
+  if (existsSync(path) && readFileSync(path).equals(bytes)) return false;
+  writeFileSync(path, bytes);
   return true;
 }
 
@@ -90,7 +90,7 @@ async function main(): Promise<void> {
   const force = process.argv.includes('--all');
   const departments = loadDepartments();
   const previous = loadIndex();
-  const reuse = previous !== null && previous.parserVersion === PARSER_VERSION;
+  const reuse = previous !== null && previous.version === READER_VERSION;
   const known = new Set(!force && reuse ? previous.sheets.map(s => s.url) : []);
 
   console.log('Fetching the tracking sheet list...');
@@ -102,48 +102,25 @@ async function main(): Promise<void> {
   const todo = links.filter(l => !known.has(l.url));
   console.log(`${links.length} sheets listed, ${todo.length} to download`);
 
+  mkdirSync(OUTPUT_DIR, { recursive: true });
+  // A sheet kept from a file of another version could not be read by the app.
   const entries = new Map<string, TrackingSheetIndexEntry>(
-    (previous?.sheets ?? []).map(e => [e.id, e]),
-  );
-  const sheets = new Map<string, TrackingSheet>();
-  for (const e of previous?.sheets ?? []) {
-    const file = join(OUTPUT_DIR, `${e.id}.json`);
-    if (e.status === 'ok' && existsSync(file)) {
-      sheets.set(
-        e.id,
-        JSON.parse(readFileSync(file, 'utf-8')) as TrackingSheet,
-      );
-    }
-  }
-  const before = new Map(
-    [...sheets].map(([id, sheet]) => [id, serialize(sheet)]),
+    (reuse ? previous.sheets : []).map(e => [e.id, e]),
   );
   const failures: string[] = [];
-
-  const drop = (link: SheetLink): void => {
-    for (const [id, e] of entries) {
-      if (e.program === link.program && e.classYear === link.classYear) {
-        entries.delete(id);
-        sheets.delete(id);
-      }
-    }
-  };
+  let changed = 0;
 
   for (const [i, link] of todo.entries()) {
-    const label = `${link.program} ${link.classYear}`;
+    const drop = (): void => {
+      for (const [id, e] of entries) {
+        if (e.program === link.program && e.classYear === link.classYear)
+          entries.delete(id);
+      }
+    };
     if (!/\.pdf$/i.test(new URL(link.url).pathname)) {
-      drop(link);
-      const id = `${label}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      entries.set(id, {
-        id,
-        program: link.program,
-        concentration: null,
-        classYear: link.classYear,
-        url: link.url,
-        page: 1,
-        status: 'unparsed',
-        reason: 'not a PDF',
-      });
+      drop();
+      const entry = problemEntry(link, 'not a PDF');
+      entries.set(entry.id, entry);
       continue;
     }
     try {
@@ -151,61 +128,59 @@ async function main(): Promise<void> {
       const bytes = new Uint8Array(
         await (await fetchWithRetry(link.url)).arrayBuffer(),
       );
-      const parsed = parseDocument(await extractPages(bytes), link);
-      drop(link);
-      for (const p of parsed) {
-        const entry: TrackingSheetIndexEntry = {
-          id: p.id,
-          program: p.program,
-          concentration: p.concentration,
-          classYear: p.classYear,
-          url: p.url,
-          page: p.page,
-          status: p.sheet ? 'ok' : 'unparsed',
-        };
-        if (p.reason) entry.reason = p.reason;
-        if (p.warnings) entry.warnings = p.warnings;
-        entries.set(p.id, entry);
-        if (p.sheet) sheets.set(p.id, withAccepts(p.sheet, departments));
+      // pdfjs takes over the buffer it is given.
+      const read = readDocument(
+        await extractPages(bytes.slice()),
+        link,
+        departments,
+      );
+      const files = await Promise.all(
+        read.map(async ({ entry, sheet }) => ({
+          entry,
+          sheet,
+          pdf: sheet ? await slimPdf(bytes, entry.page) : null,
+        })),
+      );
+      drop();
+      for (const { entry, sheet, pdf } of files) {
+        entries.set(entry.id, entry);
+        if (!sheet || !pdf) continue;
+        const { id, ...boxes } = sheet;
+        const version = createHash('sha256').update(pdf).digest('hex');
+        const json = JSON.stringify({ id, pdf: version.slice(0, 8), ...boxes });
+        const wrote = [
+          writeIfChanged(join(OUTPUT_DIR, `${id}.pdf`), pdf),
+          writeIfChanged(join(OUTPUT_DIR, `${id}.json`), `${json}\n`),
+        ];
+        if (wrote.includes(true)) changed++;
       }
     } catch (error) {
       // The old sheet stays; the next run tries this URL again.
       failures.push(
-        `${label}: ${error instanceof Error ? error.message : String(error)}`,
+        `${link.program} ${link.classYear}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
 
   const index: TrackingSheetIndex = {
-    parserVersion: PARSER_VERSION,
+    version: READER_VERSION,
     sheets: [...entries.values()].sort(entryOrder),
   };
-
-  mkdirSync(OUTPUT_DIR, { recursive: true });
-  const counts = { new: 0, updated: 0, unchanged: 0 };
-  for (const [id, sheet] of sheets) {
-    const text = serialize(sheet);
-    const old = before.get(id);
-    if (old === undefined) counts.new++;
-    else if (old !== text) counts.updated++;
-    else counts.unchanged++;
-    writeIfChanged(join(OUTPUT_DIR, `${id}.json`), text);
-  }
+  const published = new Set(
+    index.sheets.filter(s => !s.problem).map(s => s.id),
+  );
   for (const file of readdirSync(OUTPUT_DIR)) {
-    if (file === 'index.json' || !file.endsWith('.json')) continue;
-    if (!sheets.has(file.slice(0, -5))) unlinkSync(join(OUTPUT_DIR, file));
+    const { name, ext } = parse(file);
+    if (file !== 'index.json' && ext && !published.has(name))
+      unlinkSync(join(OUTPUT_DIR, file));
   }
-  writeIfChanged(INDEX_PATH, serialize(index));
+  writeIfChanged(INDEX_PATH, `${JSON.stringify(index, null, 2)}\n`);
 
-  const unparsed = index.sheets.filter(s => s.status === 'unparsed');
-  const warned = index.sheets.filter(s => s.warnings?.length);
+  const problems = index.sheets.filter(s => s.problem);
   const lines = [
-    `Tracking sheets: ${counts.new} new, ${counts.updated} updated, ${counts.unchanged} unchanged, ${unparsed.length} unparsed`,
-    ...unparsed.map(s => `  unparsed ${s.id}: ${s.reason} (${s.url})`),
-    ...(warned.length > 0
-      ? [`${warned.length} sheets disagree with themselves; see index.json`]
-      : []),
-    ...failures.map(f => `  download failed ${f}`),
+    `Tracking sheets: ${published.size} published, ${changed} new or changed, ${problems.length} not usable`,
+    ...problems.map(s => `  not usable ${s.id}: ${s.problem} (${s.url})`),
+    ...failures.map(f => `  failed ${f}`),
   ];
   console.log(lines.join('\n'));
 

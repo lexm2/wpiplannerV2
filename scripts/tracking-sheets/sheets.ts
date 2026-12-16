@@ -1,32 +1,26 @@
 import type {
-  SheetSection,
-  SheetSlot,
+  BoxKind,
+  Rect,
+  SheetBox,
+  SlotAccepts,
   TrackingSheet,
+  TrackingSheetIndexEntry,
 } from '../../src/types/trackingSheet';
+import {
+  acceptsFromHint,
+  acceptsFromNamedArea,
+  acceptsFromSection,
+  type DepartmentNames,
+} from './accepts';
+import { findBoxes, type FoundRow } from './findBoxes';
 import type { SheetLink } from './indexPage';
-import { isSheetPage, parseSheetPage } from './parseSheet';
-import type { SectionDraft } from './parseSheet';
+import { groupLines } from './lines';
+import { readSections, type Section } from './readSections';
 import { normalizeText, slugify } from './text';
-import type { PageText } from './types';
+import type { PageContent } from './types';
 
-/** Bump when parsing changes so every PDF is parsed again. */
-export const PARSER_VERSION = 4;
-
-/** Sheets total 15 units; a sheet that prints a slot twice runs a third over. */
-const TOTAL_TWELFTHS = 15 * 12;
-const TOTAL_SLACK_TWELFTHS = 12;
-
-export interface ParsedEntry {
-  id: string;
-  program: string;
-  concentration: string | null;
-  classYear: number;
-  url: string;
-  page: number;
-  sheet: TrackingSheet | null;
-  reason?: string;
-  warnings?: string[];
-}
+/** Bump when reading changes so every PDF is read again. */
+export const READER_VERSION = 5;
 
 /**
  * Sheet titles that name a program differently than WPI's index does. Anything
@@ -86,154 +80,199 @@ function concentrationOf(title: string): string | null {
   return titleCase(normalizeText(m[1]).replace(/\s*\([A-Z]+\)$/, ''));
 }
 
-const slotsOf = (s: SheetSection): SheetSlot[] =>
-  s.content.filter((c): c is SheetSlot => c.type === 'slot');
-
-const twelfthsOf = (slot: SheetSlot): number => slot.credits / 0.75;
-
-export interface Validation {
-  /** The page can't be trusted: the sheet is not emitted. */
-  errors: string[];
-  /** The sheet disagrees with itself (a header's units against its slots); it is emitted with the note. */
-  warnings: string[];
+function kindOf(title: string): BoxKind {
+  const t = title.toUpperCase();
+  if (/WELLNESS|PHYSICAL EDUCATION/.test(t)) return 'wpe';
+  if (/INTERACTIVE QUALIFYING|^IQP\b/.test(t)) return 'iqp';
+  if (/MAJOR QUALIFYING|^MQP\b/.test(t)) return 'mqp';
+  if (/^SOCIAL SCIENCES?$/.test(t)) return 'social_science';
+  if (/^(?:WPI )?FREE ELECTIVES?\b/.test(t)) return 'free_electives';
+  if (/^HUMANITIES (?:AND ARTS|REQ)/.test(t)) return 'hua';
+  return 'major';
 }
 
-export function validate(sections: SectionDraft[]): Validation {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  if (sections.length === 0) return { errors: ['no sections found'], warnings };
-
-  const numbered = sections.flatMap(slotsOf).filter(s => s.n !== null);
-  const ints = [...new Set(numbered.map(s => parseInt(s.n ?? '0', 10)))];
-  ints.sort((a, b) => a - b);
-  if (ints.length === 0 || !ints.every((n, i) => n === i + 1)) {
-    errors.push(`slot numbers are not 1..N: ${ints.join(',')}`);
-  }
-  const unitless = numbered.filter(s => s.credits === 0);
-  if (unitless.length > 0) {
-    errors.push(`slots without units: ${unitless.map(s => s.n).join(',')}`);
-  }
-  const total = numbered.reduce((t, x) => t + twelfthsOf(x), 0);
-  if (Math.abs(total - TOTAL_TWELFTHS) > TOTAL_SLACK_TWELFTHS) {
-    errors.push(`total is ${total / 12} units`);
-  }
-
-  for (const s of sections) {
-    // "5 units, includes MQP" counts a project that has its own section.
-    if (
-      s.kind === 'group' ||
-      s.twelfths === null ||
-      /includ/i.test(s.units ?? '')
-    ) {
-      continue;
-    }
-    const own = slotsOf(s).filter(x => x.n !== null);
-    if (own.length === 0) continue;
-    const sum = own.reduce((t, x) => t + twelfthsOf(x), 0);
-    if (sum !== s.twelfths) {
-      warnings.push(
-        `${s.title}: header says ${s.twelfths / 12} units, slots add up to ${sum / 12}`,
-      );
-    }
-  }
-  for (const g of sections.filter(s => s.kind === 'group')) {
-    const kids = sections.filter(s => s.group === g.id);
-    const sum = kids.reduce((t, k) => t + (k.twelfths ?? 0), 0);
-    if (kids.length === 0 || sum !== g.twelfths) {
-      warnings.push(
-        `${g.title}: header says ${(g.twelfths ?? 0) / 12} units, its sections add up to ${sum / 12}`,
-      );
-    }
-  }
-  return { errors, warnings };
+/**
+ * "MQP" or "IQP" when that is all a row prints, optionally after a department
+ * ("AE MQP"). Such a row holds a project whatever section it is in: Computer
+ * Science prints its MQP rows inside the COMPUTER SCIENCE section.
+ */
+function projectRow(text: string): BoxKind | null {
+  const m = /^(?:[A-Z]{2,4} )?(MQP|IQP)$/.exec(text.toUpperCase());
+  return m ? (m[1] === 'MQP' ? 'mqp' : 'iqp') : null;
 }
 
-export function sheetTotalUnits(sheet: TrackingSheet): number {
-  return (
-    sheet.sections
-      .flatMap(slotsOf)
-      .filter(s => s.n !== null)
-      .reduce((t, x) => t + twelfthsOf(x), 0) / 12
-  );
+const hundredth = (n: number): number => Math.round(n * 100) / 100;
+const rect = (a: { x0: number; x1: number; y0: number; y1: number }): Rect => [
+  hundredth(a.x0),
+  hundredth(a.y0),
+  hundredth(a.x1 - a.x0),
+  hundredth(a.y1 - a.y0),
+];
+
+/** Adds "/2", "/3" where a key repeats, so the first keeps its plain name. */
+function counter(): (base: string) => string {
+  const used = new Map<string, number>();
+  return base => {
+    const n = (used.get(base) ?? 0) + 1;
+    used.set(base, n);
+    return `${base}/${n}`;
+  };
 }
 
-/** Every tracking-sheet page of one PDF, as parsed sheets or reasons they could not be. */
-export function parseDocument(
-  pages: PageText[],
+/** A page's boxes, and the title it prints. */
+export function readSheet(
+  page: PageContent,
+  departments: DepartmentNames,
+): { title: string; sheet: Omit<TrackingSheet, 'id' | 'pdf'> } {
+  const found = findBoxes(page);
+  const { title, sections, notes } = readSections(page, found);
+  const noteText = notes.map(n => n.text).join(' ');
+  const firstHua = sections.find(s => kindOf(s.title) === 'hua');
+
+  const sectionOf = (row: FoundRow): Section | undefined =>
+    sections.findLast(
+      s => s.column < row.column || (s.column === row.column && s.y < row.y1),
+    );
+  const sectionKind = (s: Section): BoxKind => {
+    const kind = kindOf(s.title);
+    // Only the first is WPI's requirement; the Humanities major repeats the title.
+    return kind === 'hua' && s !== firstHua ? 'major' : kind;
+  };
+
+  const boxKey = counter();
+  const boxes = found.rows.map((row): SheetBox => {
+    const section = found.layout === 'grid' ? undefined : sectionOf(row);
+    const project = projectRow(row.text);
+    const kind =
+      project ?? (section ? sectionKind(section) : kindOf(row.text));
+    const own =
+      project || !row.text
+        ? undefined
+        : row.blank === 'tick' || section
+          ? (acceptsFromHint(row.text, departments.codes) ??
+            acceptsFromNamedArea(row.text, noteText, departments.codes))
+          : undefined;
+    const accepts: SlotAccepts | undefined = project
+      ? undefined
+      : (own ??
+        (section && acceptsFromSection(section, notes, departments)) ??
+        (kind === 'wpe' ? { departments: ['WPE'] } : undefined));
+    const name = section ? normalizeText(section.title) : '';
+    const { course, title: titleBox, term, grade } = row.parts;
+    return {
+      key: boxKey(
+        [name, row.text].map(slugify).filter(Boolean).join('/') || 'box',
+      ),
+      label: [row.n ? `Row ${row.n}` : '', name, row.text]
+        .filter(Boolean)
+        .join(', '),
+      parts: {
+        course: rect(course),
+        ...(titleBox ? { title: rect(titleBox) } : {}),
+        ...(term ? { term: rect(term) } : {}),
+        ...(grade ? { grade: rect(grade) } : {}),
+      },
+      ...(row.blank ? { blank: row.blank } : {}),
+      kind,
+      ...(accepts ? { accepts } : {}),
+    };
+  });
+
+  const fieldKey = counter();
+  return {
+    title,
+    sheet: {
+      width: page.width,
+      height: page.height,
+      boxes,
+      fields: found.fields.map(f => ({
+        key: fieldKey(slugify(f.label.replace(/^(Class Year).*/, '$1'))),
+        label: f.label,
+        rect: rect(f.area),
+        ...(f.type ? { type: f.type } : {}),
+      })),
+      links: page.links.map(l => ({ url: l.url, rect: rect(l) })),
+    },
+  };
+}
+
+/** Fewer boxes than this is a form or a term plan, not a checklist. */
+const FEWEST_BOXES = 30;
+
+function isTrackingSheet(page: PageContent): boolean {
+  const text = groupLines(page.words.filter(w => w.y1 < 110))
+    .map(l => l.text)
+    .join(' ');
+  if (/Program Tracking Sheet/i.test(text)) return true;
+  // One sheet (Policy Studies 2028) lost its title but keeps the form fields
+  // and rules block that no template or checklist page has.
+  const all = page.words.map(w => w.t).join(' ');
+  return /Residency Req/.test(all) && /Class Year:/.test(all);
+}
+
+/** The pages that are tracking sheets; departments with their own design put it first. */
+function sheetPages(pages: readonly PageContent[]): number[] {
+  const titled = pages.flatMap((p, i) => (isTrackingSheet(p) ? [i] : []));
+  if (titled.length) return titled;
+  return pages[0]?.widgets.length >= FEWEST_BOXES ? [0] : [];
+}
+
+export interface ReadEntry {
+  entry: TrackingSheetIndexEntry;
+  sheet: Omit<TrackingSheet, 'pdf'> | null;
+}
+
+/** An index entry for a sheet the app can't show, and why. */
+export function problemEntry(
+  { program, classYear, url }: SheetLink,
+  problem: string,
+): TrackingSheetIndexEntry {
+  return {
+    id: slugify(`${program} ${classYear}`),
+    program,
+    concentration: null,
+    classYear,
+    url,
+    page: 1,
+    problem,
+  };
+}
+
+/** Every tracking sheet of one PDF; its concentrations are separate pages. */
+export function readDocument(
+  pages: readonly PageContent[],
   link: SheetLink,
-): ParsedEntry[] {
-  const entries: ParsedEntry[] = [];
+  departments: DepartmentNames,
+): ReadEntry[] {
+  const { program, classYear, url } = link;
   const taken = new Set<string>();
-
-  const make = (page: number, concentration: string | null): ParsedEntry => {
+  const entries = sheetPages(pages).map((i): ReadEntry => {
+    const { title, sheet } = readSheet(pages[i], departments);
+    const concentration = concentrationOf(title);
     const base = slugify(
-      [link.program, concentration, link.classYear].filter(Boolean).join(' '),
+      [program, concentration, classYear].filter(Boolean).join(' '),
     );
     let id = base;
     for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
     taken.add(id);
-    return {
+    const entry: TrackingSheetIndexEntry = {
       id,
-      program: link.program,
+      program,
       concentration,
-      classYear: link.classYear,
-      url: link.url,
-      page,
-      sheet: null,
+      classYear,
+      url,
+      page: i + 1,
     };
-  };
-
-  pages.forEach((pageText, i) => {
-    if (!isSheetPage(pageText)) return;
-    let parsed;
-    try {
-      parsed = parseSheetPage(pageText);
-    } catch (error) {
-      const entry = make(i + 1, null);
-      entry.reason = `parser error: ${error instanceof Error ? error.message : String(error)}`;
-      entries.push(entry);
-      return;
-    }
-    const concentration = concentrationOf(parsed.title);
-    const entry = make(i + 1, concentration);
-    if (!titleMatchesProgram(link.program, parsed.title)) {
-      entry.reason = `index links a sheet titled "${parsed.title}"`;
-      entries.push(entry);
-      return;
-    }
-    const { errors, warnings } = validate(parsed.sections);
-    const problems = [...parsed.problems, ...errors];
-    if (problems.length > 0) {
-      entry.reason = problems.join('; ');
-      entries.push(entry);
-      return;
-    }
-    if (warnings.length > 0) entry.warnings = warnings;
-    entry.sheet = {
-      id: entry.id,
-      program: link.program,
-      concentration,
-      classYear: link.classYear,
-      title: parsed.title,
-      effective: parsed.effective,
-      source: { url: link.url, page: i + 1 },
-      notes: parsed.notes,
-      ...(warnings.length > 0 ? { warnings } : {}),
-      sections: parsed.sections.map(withoutDraftFields),
-    };
-    entries.push(entry);
+    const problem = !titleMatchesProgram(program, title)
+      ? `index links a sheet titled "${title}"`
+      : sheet.boxes.length < FEWEST_BOXES
+        ? `only ${sheet.boxes.length} course boxes found`
+        : null;
+    return problem
+      ? { entry: { ...entry, problem }, sheet: null }
+      : { entry, sheet: { id, ...sheet } };
   });
-
-  if (entries.length === 0) {
-    const entry = make(1, null);
-    entry.reason = 'no "Program Tracking Sheet" page in the PDF';
-    entries.push(entry);
-  }
-  return entries;
-}
-
-function withoutDraftFields(d: SectionDraft): SheetSection {
-  const { twelfths: _twelfths, ...section } = d;
-  void _twelfths;
-  return section;
+  return entries.length
+    ? entries
+    : [{ entry: problemEntry(link, 'no tracking sheet page'), sheet: null }];
 }

@@ -1,10 +1,5 @@
-import type {
-  SheetSection,
-  SheetSlot,
-  SheetText,
-  SlotAccepts,
-  TrackingSheet,
-} from '../../src/types/trackingSheet';
+import type { SlotAccepts } from '../../src/types/trackingSheet';
+import type { Section, SheetTexts } from './readSections';
 
 type Departments = ReadonlySet<string>;
 
@@ -232,58 +227,47 @@ export function acceptsFromNote(
   return merge(parts);
 }
 
-const isSlot = (c: SheetText | SheetSlot): c is SheetSlot => c.type === 'slot';
+/** The departments of the catalog, as the sheets refer to them. */
+export interface DepartmentNames {
+  codes: Departments;
+  /** "COMPUTER SCIENCE" to "CS". */
+  byName: ReadonlyMap<string, string>;
+}
+
+export function departmentNames(
+  names: ReadonlyMap<string, string>,
+): DepartmentNames {
+  const byName = new Map<string, string>();
+  for (const [code, name] of names) {
+    // "OTHER" on a sheet means any other course, not the catalog's catch-all.
+    if (name !== 'Other') byName.set(comparable(name), code);
+  }
+  return { codes: new Set(names.keys()), byName };
+}
 
 /**
- * Fills in `accepts` where the sheet is explicit: slot hints, then section
- * text, then the notes a header refers to, then a title that is exactly a
- * department's name ("COMPUTER SCIENCE").
+ * What a section takes where the sheet is explicit: its own text, then the
+ * notes its header refers to, then a title that is exactly a department's
+ * name. undefined when none of them says what is allowed.
  */
-export function withAccepts(
-  sheet: TrackingSheet,
-  departmentNames: ReadonlyMap<string, string>,
-): TrackingSheet {
-  const departments = new Set(departmentNames.keys());
-  const byName = new Map<string, string>();
-  for (const [abbreviation, name] of departmentNames) {
-    // "OTHER" on a sheet means any other course, not the catalog's catch-all.
-    if (name === 'Other') continue;
-    byName.set(comparable(name), abbreviation);
+export function acceptsFromSection(
+  section: Section,
+  notes: SheetTexts['notes'],
+  departments: DepartmentNames,
+): SlotAccepts | undefined {
+  let accepts = acceptsFromSectionText(section.texts, departments.codes);
+  // Exclusions alone ("Excluding CS 2022") don't say what is allowed.
+  const allows = (): boolean => !!(accepts?.departments || accepts?.courses);
+  if (!allows())
+    accepts = merge([
+      accepts,
+      ...notes
+        .filter(n => n.n !== null && section.noteRefs.includes(n.n))
+        .map(n => acceptsFromNote(n.text, departments.codes)),
+    ]);
+  if (!allows() && !/^SOCIAL SCIENCES?$/.test(section.title)) {
+    const own = departments.byName.get(comparable(section.title));
+    if (own) accepts = merge([accepts, { departments: [own] }]);
   }
-  const notes = sheet.notes.map(n => n.text).join(' ');
-  const sections = sheet.sections.map((section): SheetSection => {
-    const texts = section.content
-      .filter((c): c is SheetText => c.type === 'text')
-      .map(c => c.text);
-    const content = section.content.map(c => {
-      if (!isSlot(c) || !c.hint) return c;
-      const accepts =
-        acceptsFromHint(c.hint, departments) ??
-        acceptsFromNamedArea(c.hint, notes, departments);
-      return accepts ? { ...c, accepts } : c;
-    });
-    let accepts = acceptsFromSectionText(texts, departments);
-    // Exclusions alone ("Excluding CS 2022") don't say what is allowed.
-    const allows = (): boolean => !!(accepts?.departments || accepts?.courses);
-    if (!allows() && section.noteRefs) {
-      accepts = merge([
-        accepts,
-        ...sheet.notes
-          .filter(n => n.n !== null && section.noteRefs?.includes(n.n))
-          .map(n => acceptsFromNote(n.text, departments)),
-      ]);
-    }
-    if (
-      !allows() &&
-      section.kind !== 'group' &&
-      section.kind !== 'social_science'
-    ) {
-      const own = byName.get(comparable(section.title));
-      if (own) accepts = merge([accepts, { departments: [own] }]);
-    }
-    const { accepts: _old, ...rest } = section;
-    void _old;
-    return accepts ? { ...rest, content, accepts } : { ...rest, content };
-  });
-  return { ...sheet, sections };
+  return allows() ? accepts : undefined;
 }
