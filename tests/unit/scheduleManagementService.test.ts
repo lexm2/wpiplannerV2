@@ -2,31 +2,17 @@
  * ScheduleManagementService's name policy: rename rejects a clash, create and
  * duplicate uniquify, and all three trim and compare the same way.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
+import { describe, it, expect, beforeEach } from 'vitest';
+import type { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
 import { ScheduleManagementService } from '../../src/services/selection/ScheduleManagementService';
 import { appState } from '../../src/core/state/appState.svelte';
-import type { TransactionalStorageManager } from '../../src/core/storage/TransactionalStorageManager';
-
-const ok = { success: true };
+import { fakeStorage, makeProfileStateManager } from './profileStateFixtures';
 
 function makeService(): {
   sms: ScheduleManagementService;
   psm: ProfileStateManager;
 } {
-  const storage = {
-    saveSchedule: vi.fn(() => Promise.resolve(ok)),
-    deleteSchedule: vi.fn(() => Promise.resolve(ok)),
-    saveActiveScheduleId: vi.fn(() => ok),
-    savePreferences: vi.fn(() => ok),
-    clearAllDataComplete: vi.fn(() => Promise.resolve(ok)),
-    subscribe: vi.fn(() => () => undefined),
-  } as unknown as TransactionalStorageManager;
-  // The constructor is private (getInstance() is the app's way in).
-  const Ctor = ProfileStateManager as unknown as new (
-    s: TransactionalStorageManager,
-  ) => ProfileStateManager;
-  const psm = new Ctor(storage);
+  const psm = makeProfileStateManager(fakeStorage().storage);
   return { sms: new ScheduleManagementService(psm), psm };
 }
 
