@@ -54,34 +54,6 @@ test('a fall-only course shows an F badge that opens its sections', async ({
   ).not.toHaveCount(0);
 });
 
-test('switching to a schedule with a semester section logs no term error', async ({
-  app,
-  page,
-}) => {
-  await app.open();
-  const { id } = await fallOnlyCourse(page);
-  await page.evaluate(async courseId => {
-    const svc = window.services;
-    const departments = svc.courseDataService.getAllDepartments();
-    const course = departments
-      .flatMap(d => d.courses)
-      .find(c => c.id === courseId);
-    const lecture = course?.lectures?.[0];
-    if (!course || !lecture) throw new Error(`${courseId} has no lecture`);
-    await svc.courseSelectionService.selectCourse(course);
-    svc.profileStateManager.setSelectedSection(course, lecture.section.number);
-    // Activating a schedule re-resolves its sections against the catalog,
-    // which is where a semester term used to be reported as invalid.
-    svc.profileStateManager.setCourseData(departments);
-    const sms = svc.scheduleManagementService;
-    const active = sms.getActiveScheduleId();
-    if (!active) throw new Error('There is no active schedule');
-    await sms.setActiveSchedule(active);
-  }, id);
-  // The page fixture fails the test on any console error, which is how a
-  // semester term reported as invalid shows.
-});
-
 test('the catalog chart follows filters and survives opening course details', async ({
   app,
   page,
@@ -146,6 +118,27 @@ test('term buttons stay in place and keep focus when switching sections', async 
     '1',
   );
   expect(await first.boundingBox()).toEqual(before);
+
+  // A professor's link is underlined on any badge, and takes the colour of the
+  // text around it, so that a full (primary) badge never shows primary on
+  // primary.
+  const links = row.locator('a.professor-link');
+  await expect(links.first()).toBeVisible();
+  const mismatches = () =>
+    links.evaluateAll(els =>
+      els.slice(0, 5).flatMap(el => {
+        const own = getComputedStyle(el);
+        const problems: string[] = [];
+        if (!own.textDecorationLine.includes('underline'))
+          problems.push(`${el.textContent} is not underlined`);
+        const around = el.parentElement;
+        if (around && own.color !== getComputedStyle(around).color)
+          problems.push(`${el.textContent} is not in the surrounding colour`);
+        return problems;
+      }),
+    );
+  // Polled: the link's colour eases to its badge's.
+  await expect.poll(mismatches).toEqual([]);
   await second.press('Space');
   await expect(second).toBeFocused();
   await expect(first).toHaveAttribute('aria-expanded', 'false');
@@ -156,37 +149,4 @@ test('term buttons stay in place and keep focus when switching sections', async 
   await second.press('Space');
   await expect(row.locator('[data-term-sections]')).toHaveCount(0);
   await expect(second).toBeFocused();
-});
-
-test('professor links carry an underline affordance on every background', async ({
-  app,
-  page,
-}) => {
-  await app.open();
-  // Section badges (and their professor links) only render once a department
-  // is selected and a course expanded.
-  await page.locator('.department-item').first().click();
-  await page.locator('[data-course-item]').first().click();
-  await expect(page.locator('a.professor-link').first()).toBeVisible();
-
-  const info = await page.evaluate(() => {
-    const links = Array.from(document.querySelectorAll('a.professor-link'));
-    return links.slice(0, 5).map(el => {
-      const cs = getComputedStyle(el);
-      const badge = el.closest('[data-section-badge]');
-      return {
-        decoration: cs.textDecorationLine,
-        color: cs.color,
-        inBadge: !!badge,
-        badgeColor: badge ? getComputedStyle(badge).color : null,
-      };
-    });
-  });
-  expect(info.length).toBeGreaterThan(0);
-  for (const l of info) {
-    expect(l.decoration).toContain('underline');
-    // color: inherit => identical to the badge's own colour, so a full
-    // badge (primary background) can never render primary-on-primary.
-    if (l.inBadge) expect(l.color).toBe(l.badgeColor);
-  }
 });

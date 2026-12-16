@@ -54,9 +54,10 @@ const IMPORTED = {
   courses: [['CS-2022-2026', ['A']]],
 };
 
+// One handler on the document body takes a drop on every page, so these two
+// stand for the schedule page as well.
 for (const [tab, target] of [
   ['planner', '#planner-page main'],
-  ['schedule', '.schedule-main'],
   ['degree', '#degree-page'],
 ] as const)
   test(

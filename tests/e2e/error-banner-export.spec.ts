@@ -60,54 +60,55 @@ async function failStartup(page: Page, degreeRecord?: string): Promise<void> {
   }, degreeRecord);
 }
 
-test('exports a backup from the boot-failure banner without losing its other actions', async ({
-  app,
-  page,
-}) => {
-  const downloads: Download[] = [];
-  page.on('download', d => downloads.push(d));
+test(
+  'exports a backup from the boot-failure banner without losing its other actions',
+  { tag: '@quick' },
+  async ({ app, page }) => {
+    const downloads: Download[] = [];
+    page.on('download', d => downloads.push(d));
 
-  await failStartup(page, DEGREE_RECORD);
-  await app.open();
+    await failStartup(page, DEGREE_RECORD);
+    await app.open();
 
-  const banner = page.locator('.error-banner');
-  await expect(banner).toBeVisible();
+    const banner = page.locator('.error-banner');
+    await expect(banner).toBeVisible();
 
-  // Export was added, nothing was removed: all three actions still offered.
-  await expect(page.locator('#error-export-data-btn')).toBeVisible();
-  await expect(page.locator('#error-clear-data-btn')).toBeVisible();
-  await expect(banner.getByRole('button', { name: 'Dismiss' })).toBeVisible();
+    // Export was added, nothing was removed: all three actions still offered.
+    await expect(page.locator('#error-export-data-btn')).toBeVisible();
+    await expect(page.locator('#error-clear-data-btn')).toBeVisible();
+    await expect(banner.getByRole('button', { name: 'Dismiss' })).toBeVisible();
 
-  await page.click('#error-export-data-btn');
+    await page.click('#error-export-data-btn');
 
-  // One file per store the clear would destroy: schedules + degree record.
-  await expect.poll(() => downloads.length).toBe(2);
+    // One file per store the clear would destroy: schedules + degree record.
+    await expect.poll(() => downloads.length).toBe(2);
 
-  const [schedulesDl, degreeDl] = downloads;
-  expect(schedulesDl.suggestedFilename()).toMatch(
-    /^wpi-schedules-\d{4}-\d{2}-\d{2}\.json$/,
-  );
-  expect(degreeDl.suggestedFilename()).toMatch(
-    /^wpi-degree-\d{4}-\d{2}-\d{2}\.json$/,
-  );
+    const [schedulesDl, degreeDl] = downloads;
+    expect(schedulesDl.suggestedFilename()).toMatch(
+      /^wpi-schedules-\d{4}-\d{2}-\d{2}\.json$/,
+    );
+    expect(degreeDl.suggestedFilename()).toMatch(
+      /^wpi-degree-\d{4}-\d{2}-\d{2}\.json$/,
+    );
 
-  // The schedules file is the real v4 export, not an empty shell - the whole
-  // point is that it can be imported back after the clear.
-  const schedulesPath = await schedulesDl.path();
-  const schedules = JSON.parse(await readFile(schedulesPath, 'utf-8')) as {
-    v: string;
-    s: unknown[];
-  };
-  expect(schedules.v).toMatch(/^4\./);
-  expect(schedules.s.length).toBeGreaterThan(0);
+    // The schedules file is the real v4 export, not an empty shell - the whole
+    // point is that it can be imported back after the clear.
+    const schedulesPath = await schedulesDl.path();
+    const schedules = JSON.parse(await readFile(schedulesPath, 'utf-8')) as {
+      v: string;
+      s: unknown[];
+    };
+    expect(schedules.v).toMatch(/^4\./);
+    expect(schedules.s.length).toBeGreaterThan(0);
 
-  // The degree record is backed up verbatim.
-  const degreePath = await degreeDl.path();
-  expect(await readFile(degreePath, 'utf-8')).toBe(DEGREE_RECORD);
+    // The degree record is backed up verbatim.
+    const degreePath = await degreeDl.path();
+    expect(await readFile(degreePath, 'utf-8')).toBe(DEGREE_RECORD);
 
-  // Exporting is non-destructive: the banner and its clear action survive.
-  await expect(page.locator('#error-clear-data-btn')).toBeVisible();
-});
+    // Exporting is non-destructive: the banner and its clear action survive.
+    await expect(page.locator('#error-clear-data-btn')).toBeVisible();
+  },
+);
 
 test('with no degree record, exports schedules alone, and Clear Data & Reload asks first', async ({
   app,

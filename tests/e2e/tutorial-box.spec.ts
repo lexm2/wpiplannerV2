@@ -86,6 +86,13 @@ test.describe('where the box sits', () => {
     await expect.poll(() => coveredInWindow(page)).toEqual([]);
     await app.settled(); // done scaling in
 
+    // A finger drags it too, but only if the header opts out of panning the
+    // page.
+    await expect(box.locator('[data-tutorial-find]').locator('..')).toHaveCSS(
+      'touch-action',
+      'none',
+    );
+
     // Drag it over New Schedule, which this step doesn't point at.
     const header = await box.locator('[class*="title"]').first().boundingBox();
     const button = await page.locator('#new-schedule-btn').boundingBox();
@@ -123,16 +130,4 @@ test.describe('where the box sits', () => {
     await page.waitForTimeout(800);
     expect(await box.boundingBox()).toEqual(before);
   });
-});
-
-// The test above drags the box with a mouse; a finger needs this as well.
-test('tutorial box header is set up for touch dragging', async ({
-  app,
-  page,
-}) => {
-  // The first visit starts the welcome tutorial.
-  await app.open({ firstVisit: true });
-  const header = page.locator('[data-tutorial-find]').locator('..');
-  // Required, or touch pans the page instead of dragging the box.
-  await expect(header).toHaveCSS('touch-action', 'none');
 });

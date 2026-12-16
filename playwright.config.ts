@@ -29,7 +29,7 @@ export default defineConfig({
   // would otherwise set the wall time on its own.
   fullyParallel: true,
   // Half the cores, and two on CI's small runners: enough for every Firefox,
-  // the dev server and the timed tutorial steps to keep pace.
+  // the preview server and the timed tutorial steps to keep pace.
   workers: process.env.CI ? 2 : '50%',
   // tutorial-highlight is timing-sensitive and occasionally flakes on CI.
   // Locally, let the failure surface.
