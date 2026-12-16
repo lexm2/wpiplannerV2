@@ -15,10 +15,14 @@ export function hasRule(accepts: SlotAccepts | undefined): boolean {
 
 const keyOf = (c: { dept: string; number: string }) => `${c.dept} ${c.number}`;
 
-/** The leading digits of a course number, or null for one without ("ELEC"). */
+/**
+ * A course number on the four-digit scale sheets print minimums in, or null
+ * for one without digits ("ELEC"). Graduate and experimental numbers have
+ * three: CS 534 is above every 4000-level course, and CS 210X is a 2000.
+ */
 function levelOf(number: string): number | null {
   const m = /^\d+/.exec(number);
-  return m ? parseInt(m[0], 10) : null;
+  return m ? parseInt(m[0].padEnd(4, '0'), 10) : null;
 }
 
 /** How a course matched: by name, by department and level, or by department alone. */
@@ -61,6 +65,8 @@ const TIER_RANK: Record<FitTier, number> = {
 export interface SlotFit {
   rank: number;
   level: number;
+  /** Courses the rule names besides those of its level. */
+  extras: number;
 }
 
 /**
@@ -69,7 +75,9 @@ export interface SlotFit {
  * rule. Among level fits the higher minimum comes first, because a 4000-level
  * course fits "CS 2000 or higher" too but only the 4000-level slot needs it;
  * filling the general one first would leave the sheet asking for an advanced
- * course Workday says is done. Takes the tier from {@link fitTier} so the
+ * course Workday says is done. Of two with one minimum, the rule that names
+ * extra courses comes last: "Any CS" is the only row for CS 1101, and CS 2102
+ * has others. Takes the tier from {@link fitTier} so the
  * caller runs it once.
  */
 export function slotFit(
@@ -80,14 +88,15 @@ export function slotFit(
     return {
       rank: TIER_RANK[tier],
       level: tier === 'level' ? (accepts?.minLevel ?? 0) : 0,
+      extras: tier === 'level' ? (accepts?.courses?.length ?? 0) : 0,
     };
   }
-  return { rank: hasRule(accepts) ? 4 : 3, level: 0 };
+  return { rank: hasRule(accepts) ? 4 : 3, level: 0, extras: 0 };
 }
 
 /** Negative when `a` is the better slot. */
 export function compareSlotFit(a: SlotFit, b: SlotFit): number {
-  return a.rank - b.rank || b.level - a.level;
+  return a.rank - b.rank || b.level - a.level || a.extras - b.extras;
 }
 
 /**

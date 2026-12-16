@@ -80,12 +80,23 @@ describe('Computer Science 2030', () => {
         ['CS 2102', 'CS 2103', 'CS 210X'],
       ],
     });
-    expect(boxOf(csSheet, CS.anyCs).accepts?.departments).toEqual(['CS']);
+    // Note 1a: at the 1000 level, only the two it names.
+    expect(boxOf(csSheet, CS.anyCs).accepts).toMatchObject({
+      courses: ['CS 1101', 'CS 1102'],
+      departments: ['CS'],
+      minLevel: 2000,
+    });
     expect(boxOf(csSheet, CS.probability).accepts).toEqual({
       courses: ['MA 2621', 'MA 2631'],
     });
     // Printed as an area; the courses come from Note 1.
     expect(boxOf(csSheet, CS.systems).accepts?.courses).toContain('CS 3013');
+  });
+
+  it('keeps the parts of the sheet apart', () => {
+    const { section } = boxOf(csSheet, CS.cs2000(1));
+    expect(boxOf(csSheet, CS.cs4000(2)).section).toBe(section);
+    expect(boxOf(csSheet, CS.probability).section).not.toBe(section);
   });
 
   it('says how directly each row states its rule', () => {

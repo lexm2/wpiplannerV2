@@ -239,6 +239,7 @@ function toySheet(rules: SlotAccepts[]): TrackingSheet {
     ...csSheet,
     boxes: rules.map((accepts, i) => ({
       key: `${i + 1}`,
+      section: 'major',
       label: `${i + 1}`,
       parts: { course: [0, i * 10, 10, 10] },
       kind: 'major',

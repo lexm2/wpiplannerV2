@@ -14,13 +14,7 @@ import type {
   SheetBox,
   TrackingSheet,
 } from '../../../types/trackingSheet';
-import {
-  compareSlotFit,
-  fitTier,
-  hasRule,
-  slotFit,
-  type SlotFit,
-} from './sheetAccepts';
+import { compareSlotFit, fitTier, hasRule, slotFit } from './sheetAccepts';
 import type { SheetEntry } from './sheetEntries';
 import { hasWriting } from './writing';
 
@@ -49,36 +43,57 @@ const KIND_FOR_CATEGORY: Partial<Record<RequirementCategory, BoxKind>> = {
   major_specific: 'major',
 };
 
+/** The boxes with no course and no writing in them, in sheet order. */
+export function openBoxes(
+  sheet: TrackingSheet,
+  placed: Readonly<Record<string, SheetEntry>>,
+  written: Record<string, string>,
+): SheetBox[] {
+  return sheet.boxes.filter(b => !placed[b.key] && !hasWriting(b, written));
+}
+
+/** The boxes' keys, the one that suits the course best first; ties keep their order. */
+export function rankBoxes(
+  entry: SheetEntry,
+  boxes: readonly SheetBox[],
+): string[] {
+  return boxes
+    .map(({ key, accepts }) => ({
+      key,
+      fit: slotFit(fitTier(entry.codes, accepts), accepts),
+    }))
+    .sort((a, b) => compareSlotFit(a.fit, b.fit))
+    .map(b => b.key);
+}
+
 /** The boxes Workday's evidence allows for a course, best fit first. */
 function candidateBoxes(
   entry: SheetEntry,
   boxes: readonly SheetBox[],
 ): string[] {
   const kinds = new Set(entry.categories.map(c => KIND_FOR_CATEGORY[c]));
-  const ranked: { key: string; fit: SlotFit; order: number }[] = [];
   if (!kinds.size) return [];
-  boxes.forEach(({ key, kind, accepts, blank }, order) => {
+  const allowed = boxes.filter(({ kind, accepts, blank }) => {
     const tier = fitTier(entry.codes, accepts);
     // A course printed on the sheet by name is that course wherever Workday
     // counts it: BME prints MA 1021 under its own math heading.
     const printed = blank === 'tick' && tier === 'course';
-    if (!printed && !kinds.has(kind)) return;
+    if (!printed && !kinds.has(kind)) return false;
     // A major row that prints no rule could be anything, so it is left to the
     // student; a gen-ed row without one takes Workday's word.
-    if (tier === null && (kind === 'major' || hasRule(accepts))) return;
-    ranked.push({ key, fit: slotFit(tier, accepts), order });
+    return tier !== null || (kind !== 'major' && !hasRule(accepts));
   });
-  ranked.sort((a, b) => compareSlotFit(a.fit, b.fit) || a.order - b.order);
-  return ranked.map(r => r.key);
+  return rankBoxes(entry, allowed);
 }
 
 /**
- * Maximum matching of entries to boxes (Kuhn's augmenting paths). A free box
+ * Maximum matching of entries to their candidate boxes (Kuhn's augmenting
+ * paths). The entry with the fewest goes first, so one with a single way in is
+ * not crowded out; ties keep the map's order. A free box
  * is taken in preference order before any placed entry is asked to move, so
  * an entry only leaves its best box when that is the way to seat another.
  */
 export function matchEntries(
-  order: readonly SheetEntry[],
   candidates: ReadonlyMap<SheetEntry, string[]>,
 ): Map<string, SheetEntry> {
   const owner = new Map<string, SheetEntry>();
@@ -103,6 +118,9 @@ export function matchEntries(
     return false;
   };
 
+  const order = [...candidates.keys()].sort(
+    (a, b) => candidates.get(a)!.length - candidates.get(b)!.length,
+  );
   for (const entry of order) augment(entry, new Set());
   return owner;
 }
@@ -135,9 +153,7 @@ export function fillSheet(
   placements: Record<string, string>,
   written: Record<string, string> = {},
 ): SheetFill {
-  const free = new Set(
-    sheet.boxes.filter(b => !hasWriting(b, written)).map(b => b.key),
-  );
+  const free = new Set(openBoxes(sheet, {}, written).map(b => b.key));
   const placed: Record<string, SheetEntry> = {};
   const waiting: SheetEntry[] = [];
 
@@ -152,15 +168,9 @@ export function fillSheet(
     else if (entry.source !== 'schedule') waiting.push(entry);
   }
 
-  const open = sheet.boxes.filter(b => free.has(b.key));
+  const open = openBoxes(sheet, placed, written);
   const candidates = new Map(waiting.map(e => [e, candidateBoxes(e, open)]));
-  // Most constrained first, so an entry with one way in is not crowded out;
-  // transcript order breaks ties.
-  const order = [...waiting].sort(
-    (a, b) => candidates.get(a)!.length - candidates.get(b)!.length,
-  );
-  for (const [key, entry] of matchEntries(order, candidates))
-    placed[key] = entry;
+  for (const [key, entry] of matchEntries(candidates)) placed[key] = entry;
 
   const seated = new Set(Object.values(placed));
   return { placed, list: entries.filter(e => !seated.has(e)) };
@@ -176,12 +186,6 @@ export function firstBoxFor(
   written: Record<string, string>,
   entry: SheetEntry,
 ): string | null {
-  const ranked = sheet.boxes
-    .filter(b => !fill.placed[b.key] && !hasWriting(b, written))
-    .map(b => ({
-      key: b.key,
-      fit: slotFit(fitTier(entry.codes, b.accepts), b.accepts),
-    }))
-    .sort((a, b) => compareSlotFit(a.fit, b.fit));
-  return ranked[0]?.key ?? sheet.boxes[0]?.key ?? null;
+  const [best] = rankBoxes(entry, openBoxes(sheet, fill.placed, written));
+  return best ?? sheet.boxes[0]?.key ?? null;
 }

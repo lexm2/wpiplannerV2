@@ -36,6 +36,9 @@ describe('fitTier', () => {
     expect(fitTier(['CS 2102'], rule)).toBe('level');
     expect(fitTier(['CS 1101'], rule)).toBeNull();
     expect(fitTier(['CS ELEC'], rule)).toBeNull();
+    expect(fitTier(['CS 534'], rule)).toBe('level');
+    expect(fitTier(['CS 210X'], rule)).toBe('level');
+    expect(fitTier(['CS 210X'], { ...rule, minLevel: 4000 })).toBeNull();
     expect(fitTier(['CS 1101'], { departments: ['CS'] })).toBe('department');
     expect(fitTier(['MA 2201', 'CS 2022'], rule)).toBe('level');
   });
@@ -57,6 +60,11 @@ it('ranks a named fit, then the higher level, then a department, then no rule', 
     slotFit(null, { departments: ['MA'] }),
     slotFit(null, undefined),
     slotFit('department', { departments: ['CS'] }),
+    slotFit('level', {
+      courses: ['CS 1101'],
+      departments: ['CS'],
+      minLevel: 2000,
+    }),
     slotFit('level', { departments: ['CS'], minLevel: 2000 }),
     slotFit('level', { departments: ['CS'], minLevel: 4000 }),
     slotFit('course', { courses: ['CS 3013'] }),

@@ -50,6 +50,11 @@ export interface SheetBox {
    * a count, not the row number, so a renumbered sheet keeps its courses.
    */
   key: string;
+  /**
+   * The part of the sheet it is in, the same for every box of that part. Only
+   * for comparing: the Humanities major's section has WPI's own title.
+   */
+  section: string;
   /** What the row is called, for a reader who can't see the page. */
   label: string;
   /** Where each part is written. `course` is always there, see `blank`. */

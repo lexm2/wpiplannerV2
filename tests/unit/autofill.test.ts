@@ -72,6 +72,10 @@ describe('what autofill is sure of', () => {
     });
   });
 
+  it('places an introductory course the note names in "Any CS"', () => {
+    expect(placesFor(['CS 1101'])).toEqual({ 'CS 1101': CS.anyCs });
+  });
+
   it('places an area course, social science and wellness', () => {
     expect(
       placesFor([

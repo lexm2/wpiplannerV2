@@ -9,20 +9,18 @@
  */
 import type { SheetBox, TrackingSheet } from '../../../types/trackingSheet';
 import { candidateCodes } from '../catalogLookup';
-import { matchEntries, type SheetFill } from './fillSheet';
-import { compareSlotFit, fitTier, hasRule, slotFit } from './sheetAccepts';
+import {
+  matchEntries,
+  openBoxes,
+  rankBoxes,
+  type SheetFill,
+} from './fillSheet';
+import { fitTier, hasRule } from './sheetAccepts';
 import type { SheetEntry } from './sheetEntries';
-import { hasWriting, writtenKey } from './writing';
+import { writtenKey } from './writing';
 
 /** One row holds a 1/3 unit course. */
 const ROW_CREDITS = 3;
-
-/**
- * The part of the sheet a box is in. Keys start with the section's title, and
- * the kind tells the Humanities major's section from WPI's own of that name.
- */
-const sectionOf = (box: SheetBox): string =>
-  `${box.kind} ${box.key.split('/')[0]}`;
 
 /** Rows for anything, or for projects, which are never a certain home. */
 const isOpenEnded = ({ kind }: SheetBox): boolean =>
@@ -30,15 +28,6 @@ const isOpenEnded = ({ kind }: SheetBox): boolean =>
 
 const numbersOf = (entry: SheetEntry): string[] =>
   entry.codes.flatMap(candidateCodes).map(c => c.number);
-
-const printsNumberOf = (box: SheetBox, entry: SheetEntry): boolean =>
-  numbersOf(entry).some(n => new RegExp(`\\b${n}\\b`).test(box.label));
-
-/** Whether the row names the course itself, rather than through a note. */
-const printsCourse = (box: SheetBox, entry: SheetEntry): boolean =>
-  box.rule === 'row' &&
-  fitTier(entry.codes, box.accepts) === 'course' &&
-  printsNumberOf(box, entry);
 
 /** Whether another course on the page already uses up a "only one of" rule. */
 function isSpent(
@@ -55,17 +44,30 @@ function isSpent(
   );
 }
 
-/** Whether the course surely counts in a row that takes a whole department. */
-function fitsDepartmentRow(
+/**
+ * Whether the sheets leave no doubt about a wellness course. They don't say
+ * which ones count, and Workday doesn't count them all (WPE 1601, the Insight
+ * Program). The 1600s and 1700s are the well-being ones; the rest are sports
+ * and fitness.
+ */
+const isSport = (entry: SheetEntry): boolean =>
+  numbersOf(entry).every(n => !/^1[67]/.test(n));
+
+/** Whether it fills a row; graduate and special-topic numbers have rules of their own. */
+const isFullUndergraduate = (entry: SheetEntry): boolean =>
+  entry.credits === ROW_CREDITS &&
+  numbersOf(entry).every(n => /^[1-4]\d{3}$/.test(n));
+
+/** Whether the row alone settles that the course counts in it. */
+function isCertain(
   box: SheetBox,
   entry: SheetEntry,
   everyCourse: readonly SheetEntry[],
 ): boolean {
-  if (box.rule !== 'row' && box.rule !== 'list') return false;
-  // The sheets don't say which wellness courses count, and Workday doesn't
-  // count them all (WPE 1601, the Insight Program). The 1600s and 1700s are
-  // the well-being ones; the rest are sports and fitness.
-  if (box.kind === 'wpe') return numbersOf(entry).every(n => !/^1[67]/.test(n));
+  const tier = fitTier(entry.codes, box.accepts);
+  if (tier === null || !box.rule || box.rule === 'section') return false;
+  if (tier === 'course') return true;
+  if (box.kind === 'wpe') return isSport(entry);
   // Under its other code a cross-listed class may count for something else:
   // CS 3043 is in Social Science only as SS 3043.
   if (
@@ -73,21 +75,11 @@ function fitsDepartmentRow(
     entry.codes.some(c => fitTier([c], box.accepts) === null)
   )
     return false;
-  if (entry.credits !== ROW_CREDITS) return false;
-  // Graduate and special-topic numbers follow rules of their own.
-  const numbers = numbersOf(entry);
-  if (!numbers.every(n => /^[1-4]\d{3}$/.test(n))) return false;
-  // "Any CS - 1101/1102 recommended": a note there bars the other
-  // introductory courses, so a 1000-level course has to be one it prints.
-  const anyLevel = box.rule === 'row' && box.accepts?.minLevel === undefined;
-  if (
-    anyLevel &&
-    numbers.some(n => n.startsWith('1')) &&
-    !printsNumberOf(box, entry)
-  )
-    return false;
-  return !isSpent(box, entry, everyCourse);
+  return isFullUndergraduate(entry) && !isSpent(box, entry, everyCourse);
 }
+
+const inOneSection = (boxes: readonly SheetBox[]): boolean =>
+  new Set(boxes.map(b => b.section)).size === 1;
 
 /** Every box, filled ones included, that is certainly right for the course. */
 function certainBoxes(
@@ -96,23 +88,20 @@ function certainBoxes(
   everyCourse: readonly SheetEntry[],
 ): SheetBox[] {
   const boxes = sheet.boxes.filter(b => !isOpenEnded(b));
-  const sections = (of: SheetBox[]) => new Set(of.map(sectionOf));
-
-  const printed = boxes.filter(b => printsCourse(b, entry));
-  if (sections(printed).size > 1) return [];
-
   const fitting = boxes.filter(b => fitTier(entry.codes, b.accepts) !== null);
-  const onlyWellness =
-    fitting.length > 0 && fitting.every(b => b.kind === 'wpe');
-  const unknown = boxes.some(b => !b.rule || !hasRule(b.accepts));
-  if (sections(fitting).size !== 1 || (unknown && !onlyWellness))
-    return printed;
-
-  return fitting.filter(b =>
-    fitTier(entry.codes, b.accepts) === 'course'
-      ? b.rule === 'area' || b.rule === 'list' || printsCourse(b, entry)
-      : fitsDepartmentRow(b, entry, everyCourse),
+  if (inOneSection(fitting)) {
+    // A row with no known rule might want the course too, unless it is a
+    // wellness course, which nothing else takes.
+    const nothingElseTakesIt =
+      fitting.every(b => b.kind === 'wpe') ||
+      boxes.every(b => b.rule && hasRule(b.accepts));
+    if (nothingElseTakesIt)
+      return fitting.filter(b => isCertain(b, entry, everyCourse));
+  }
+  const printed = fitting.filter(
+    b => b.rule === 'row' && fitTier(entry.codes, b.accepts) === 'course',
   );
+  return inOneSection(printed) ? printed : [];
 }
 
 /**
@@ -147,7 +136,7 @@ export function autofill(
   const typed = sheet.boxes.map(b =>
     compact(written[writtenKey(b.key, 'course')] ?? ''),
   );
-  const order = new Map(sheet.boxes.map((b, i) => [b.key, i]));
+  const open = new Set(openBoxes(sheet, fill.placed, written));
 
   const candidates = new Map<SheetEntry, string[]>();
   for (const entry of fill.list) {
@@ -155,26 +144,13 @@ export function autofill(
     // The student already wrote it in by hand.
     if (entry.codes.some(c => typed.some(t => t.includes(compact(c)))))
       continue;
-    const open = certainBoxes(sheet, entry, everyCourse)
-      .filter(b => !fill.placed[b.key] && !hasWriting(b, written))
-      .map(b => ({
-        key: b.key,
-        fit: slotFit(fitTier(entry.codes, b.accepts), b.accepts),
-      }))
-      .sort(
-        (a, b) =>
-          compareSlotFit(a.fit, b.fit) || order.get(a.key)! - order.get(b.key)!,
-      )
-      .map(b => b.key);
-    if (open.length) candidates.set(entry, open);
+    const boxes = certainBoxes(sheet, entry, everyCourse).filter(b =>
+      open.has(b),
+    );
+    if (boxes.length) candidates.set(entry, rankBoxes(entry, boxes));
   }
 
-  const owner = matchEntries(
-    [...candidates.keys()].sort(
-      (a, b) => candidates.get(a)!.length - candidates.get(b)!.length,
-    ),
-    candidates,
-  );
+  const owner = matchEntries(candidates);
   const unsure = contested(candidates, owner);
   return Object.fromEntries(
     [...owner]

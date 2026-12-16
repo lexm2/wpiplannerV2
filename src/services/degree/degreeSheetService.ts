@@ -152,6 +152,9 @@ class DegreeSheetService {
     const boxes = autofill(sheet, fill, written);
     const placed = Object.keys(boxes).length;
     if (placed) this.mark(sheet.id, placeAll(placements, fill, boxes), written);
+    // The status line talks about these first.
+    degreeState.hold(null);
+    degreeState.focusBox(null);
     degreeState.reportAutofill(placed);
   }
 

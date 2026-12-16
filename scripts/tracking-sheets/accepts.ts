@@ -1,4 +1,8 @@
-import type { SlotAccepts } from '../../src/types/trackingSheet';
+import type {
+  BoxKind,
+  RuleSource,
+  SlotAccepts,
+} from '../../src/types/trackingSheet';
 import type { Section, SheetTexts } from './readSections';
 
 type Departments = ReadonlySet<string>;
@@ -234,6 +238,24 @@ export function acceptsFromNote(
   return merge(parts);
 }
 
+/**
+ * "Only CS 1101, CS 1102 and computer science courses at the 2000-level or
+ * higher will count": the courses named, and the level the rest start at.
+ */
+function levelFromNote(
+  note: string,
+  departments: Departments,
+): Required<Pick<SlotAccepts, 'courses' | 'minLevel'>> | undefined {
+  const m =
+    /\bonly (.*?) and [^.]*?\bcourses at the (\d000)-level or higher will count\b/i.exec(
+      note,
+    );
+  const courses = m ? scanCodes(m[1], departments) : [];
+  return m && courses.length > 0
+    ? { courses, minLevel: Number(m[2]) }
+    : undefined;
+}
+
 /** The departments of the catalog, as the sheets refer to them. */
 export interface DepartmentNames {
   codes: Departments;
@@ -257,28 +279,35 @@ const notesOf = (section: Section, notes: SheetTexts['notes']) =>
 
 /**
  * A row's own department rule, less what its section rules out. "CS 2000 or
- * higher" reads as if CS 2119 counted; only the section's note says otherwise.
+ * higher" reads as if CS 2119 counted, and "Any CS" as if CS 1004 did; only
+ * the section's note says otherwise.
  */
-export function withSectionLimits(
+function withSectionLimits(
   accepts: SlotAccepts,
   section: Section,
   notes: SheetTexts['notes'],
   departments: Departments,
 ): SlotAccepts {
   if (!accepts.departments) return accepts;
+  const own = notesOf(section, notes);
   const limits = merge([
     acceptsFromSectionText(section.texts, departments),
-    ...notesOf(section, notes).map(n => acceptsFromNote(n.text, departments)),
+    ...own.map(n => acceptsFromNote(n.text, departments)),
   ]);
+  const level =
+    accepts.minLevel === undefined
+      ? own.map(n => levelFromNote(n.text, departments)).find(Boolean)
+      : undefined;
   return {
     ...accepts,
+    ...level,
     ...(limits?.exclude ? { exclude: limits.exclude } : {}),
     ...(limits?.onlyOneOf ? { onlyOneOf: limits.onlyOneOf } : {}),
   };
 }
 
 /** True when all a section says is which departments count. */
-export function onlyListsDepartments(section: Section): boolean {
+function onlyListsDepartments(section: Section): boolean {
   return (
     section.noteRefs.length === 0 &&
     section.texts.length === 1 &&
@@ -293,7 +322,7 @@ export function onlyListsDepartments(section: Section): boolean {
  * notes its header refers to, then a title that is exactly a department's
  * name. undefined when none of them says what is allowed.
  */
-export function acceptsFromSection(
+function acceptsFromSection(
   section: Section,
   notes: SheetTexts['notes'],
   departments: DepartmentNames,
@@ -313,4 +342,43 @@ export function acceptsFromSection(
     if (own) accepts = merge([accepts, { departments: [own] }]);
   }
   return allows() ? accepts : undefined;
+}
+
+/**
+ * What a row takes, and how directly the sheet says so. `row.blank` is set
+ * when WPI printed no course box; such a row outside any section says what it
+ * takes only if it prints a course to tick.
+ */
+export function readRule(
+  row: { text: string; blank?: 'paper' | 'tick' },
+  kind: BoxKind,
+  section: Section | undefined,
+  notes: SheetTexts['notes'],
+  departments: DepartmentNames,
+): { accepts?: SlotAccepts; rule?: RuleSource } {
+  if (row.text && (section || row.blank === 'tick')) {
+    const printed = acceptsFromHint(row.text, departments.codes);
+    if (printed) {
+      const accepts = section
+        ? withSectionLimits(printed, section, notes, departments.codes)
+        : printed;
+      return { accepts, rule: 'row' };
+    }
+    const area = acceptsFromNamedArea(
+      row.text,
+      notes.map(n => n.text).join(' '),
+      departments.codes,
+    );
+    if (area) return { accepts: area, rule: 'area' };
+  }
+
+  const listed = section && acceptsFromSection(section, notes, departments);
+  if (kind === 'wpe')
+    return { accepts: listed ?? { departments: ['WPE'] }, rule: 'list' };
+  if (!section || !listed) return {};
+  // The row prints something of its own that could not be read.
+  if (row.text) return { accepts: listed };
+  const isWholeRule =
+    kind === 'social_science' || onlyListsDepartments(section);
+  return { accepts: listed, rule: isWholeRule ? 'list' : 'section' };
 }

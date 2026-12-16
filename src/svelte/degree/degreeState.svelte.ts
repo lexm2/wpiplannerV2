@@ -152,26 +152,16 @@ class DegreeState {
 
   private autofillReport = $state.raw<{
     placed: number;
-    config: DegreeSheetConfig;
-    entries: SheetEntry[];
+    fill: SheetFill | null;
   } | null>(null);
 
   /** How many courses the last autofill placed, until the sheet or the courses change. */
   autofilled = $derived.by<number | null>(() =>
-    this.autofillReport?.config === this.config &&
-    this.autofillReport.entries === this.entries
-      ? this.autofillReport.placed
-      : null,
+    this.autofillReport?.fill === this.fill ? this.autofillReport.placed : null,
   );
 
   reportAutofill(placed: number): void {
-    this.hold(null);
-    this.focusBox(null);
-    this.autofillReport = {
-      placed,
-      config: this.config,
-      entries: this.entries,
-    };
+    this.autofillReport = { placed, fill: this.fill };
   }
 
   private focusKey = $state.raw<string | null>(null);
