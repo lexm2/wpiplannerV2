@@ -773,11 +773,7 @@ html.is-course-dragging * {
 
 /* ---- Post-import experimental-feature warning ---- */
 
-/* .modal-body is a row flexbox (confirm dialog's icon + text); this one is
-   stacked prose. */
 .degree-warning-dialog .modal-body {
-  flex-direction: column;
-  align-items: stretch;
   gap: var(--space-3);
   color: var(--color-text);
   line-height: 1.5;

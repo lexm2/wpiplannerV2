@@ -1,11 +1,12 @@
 <script lang="ts">
+  import ModalFooter from '../modals/ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
   import { appState } from '../../core/state/appState.svelte';
   import {
     FILTER_WINDOW_TITLES,
     type FilterMode,
   } from '../modals/modalState.svelte';
-  import CloseButton from '../ui/CloseButton.svelte';
+  import ModalHeader from '../modals/ModalHeader.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { CourseSelectionService } from '../../services/selection/CourseSelectionService';
   import type { AutoScheduleOrchestrator } from '../../services/scheduling/AutoScheduleOrchestrator';
@@ -167,14 +168,7 @@
   {/key}
 {/snippet}
 
-<div class="modal-header">
-  <h3 class="modal-title">
-    {title}
-    <span class="filter-count">{filterCount > 0 ? `(${filterCount})` : ''}</span
-    >
-  </h3>
-  <CloseButton onclick={requestClose} />
-</div>
+<ModalHeader {title} count={filterCount} onClose={requestClose} />
 
 <div class="modal-body filter-modal-body">
   <div class="filter-sections">
@@ -201,7 +195,7 @@
   </div>
 </div>
 
-<div class="modal-footer">
+<ModalFooter>
   <div class="filter-preview" role="status">
     <span>{previewText}</span>
   </div>
@@ -211,4 +205,4 @@
       >{primaryLabel}</Button
     >
   </div>
-</div>
+</ModalFooter>

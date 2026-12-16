@@ -1,5 +1,6 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import SegmentButton from '../ui/SegmentButton.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { Course } from '../../types/types';
   import type { AcademicYearFilterCriteria } from '../../types/filters';
@@ -34,22 +35,17 @@
 </script>
 
 {#if years.length > 1}
-  <FilterSection title="Academic Year">
+  <ModalSection title="Academic Year">
     <div class="filter-segmented-control">
-      <button
-        class="segmented-btn"
-        class:active={currentYear === 'all'}
-        aria-pressed={currentYear === 'all'}
-        onclick={() => setYear('all')}>All</button
+      <SegmentButton
+        selected={currentYear === 'all'}
+        onclick={() => setYear('all')}>All</SegmentButton
       >
       {#each years as y (y)}
-        <button
-          class="segmented-btn"
-          class:active={currentYear === y}
-          aria-pressed={currentYear === y}
-          onclick={() => setYear(y)}>{y}-{y + 1}</button
+        <SegmentButton selected={currentYear === y} onclick={() => setYear(y)}
+          >{y}-{y + 1}</SegmentButton
         >
       {/each}
     </div>
-  </FilterSection>
+  </ModalSection>
 {/if}

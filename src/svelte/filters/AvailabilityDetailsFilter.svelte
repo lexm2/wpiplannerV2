@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import TextField from '../ui/TextField.svelte';
   import FilterToggle from './FilterToggle.svelte';
   import type { FilterMode } from '../modals/modalState.svelte';
@@ -59,7 +59,7 @@
   }
 </script>
 
-<FilterSection title="Availability details">
+<ModalSection title="Availability details">
   {#if showCalendarToggle}
     {#if isAuto}
       <FilterToggle
@@ -104,4 +104,4 @@
       oninput={e => onMinSeats((e.currentTarget as HTMLInputElement).value)}
     />
   </div>
-</FilterSection>
+</ModalSection>

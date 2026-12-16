@@ -1,6 +1,7 @@
 <script lang="ts">
+  import ModalFooter from './ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
-  import TermBadge from '../ui/TermBadge.svelte';
+  import EventSummary from '../ui/EventSummary.svelte';
   import Modal from './Modal.svelte';
   import { appState } from '../../core/state/appState.svelte';
   import { localEventService } from '../../services/scheduling/localEventService';
@@ -110,47 +111,37 @@
                 checked={ticked.has(event.id)}
                 onchange={() => toggle(event.id)}
               />
-              <div class={eventRows['row-main']}>
-                <span class={eventRows['row-title']}>
-                  {event.title}
-                  {#if oneTime}<span class={eventRows.tag}>One-time</span>{/if}
-                </span>
-                {#if event.description}
-                  <span class={styles.description}>{event.description}</span>
-                {/if}
-                <span class={eventRows['row-meta']}>
-                  <span>{whenLabel(event)}</span>
-                  <span>{timeRangeLabel(event.startTime, event.endTime)}</span>
-                  {#if !oneTime}
-                    <span class={eventRows.badges}>
-                      {#each event.terms ?? [] as t (t)}
-                        <TermBadge term={t} />
-                      {/each}
-                    </span>
-                  {/if}
-                </span>
+              <EventSummary
+                title={event.title}
+                description={event.description}
+                when={whenLabel(event)}
+                time={timeRangeLabel(event.startTime, event.endTime)}
+                terms={oneTime ? undefined : event.terms}
+              >
+                {#snippet tags()}{#if oneTime}<span class={eventRows.tag}
+                      >One-time</span
+                    >{/if}{/snippet}
                 {#if oneTime}
                   <span class={styles.note}>
                     Not drawn on the weekly grids; included when you export to a
                     calendar.
                   </span>
                 {/if}
-              </div>
-              <button
-                type="button"
+              </EventSummary>
+              <Button
                 class={styles['edit-btn']}
                 aria-label="Edit {event.title}"
                 onclick={() => localEventService.openEditModal(event.id)}
               >
                 Edit
-              </button>
+              </Button>
             </li>
           {/each}
         </ul>
       {/if}
     </div>
-    <div class="modal-footer">
+    <ModalFooter>
       <Button variant="secondary" onclick={close}>Done</Button>
-    </div>
+    </ModalFooter>
   {/snippet}
 </Modal>

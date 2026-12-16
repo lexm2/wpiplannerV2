@@ -27,7 +27,7 @@ export function timeRangeLabel(start: SimpleTime, end: SimpleTime): string {
 }
 
 /** "Wed, Nov 11, 2026" from an ISO "YYYY-MM-DD" date. */
-function dateLabel(iso: string | undefined): string {
+export function dateLabel(iso: string | undefined): string {
   if (!iso) return '';
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-US', {

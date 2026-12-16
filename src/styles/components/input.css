@@ -186,10 +186,7 @@
   cursor: not-allowed;
 }
 
-/* Filter-panel recipe. .filter-section is transparent, so these fields sit
-   directly on the dialog's --color-surface; filling them with it too keeps them
-   flush and border-defined rather than recessed, which is how .filter-search
-   and .filter-range-input input read before they moved onto this component. */
+/* Panel fields share the surface of the surrounding dialog section. */
 .field--panel .field-shell {
   background: var(--color-surface);
   padding: var(--space-2);

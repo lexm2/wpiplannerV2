@@ -15,13 +15,19 @@
   transition: var(--effect-transition);
 }
 
+.btn-compact {
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
+}
+
 .btn-primary,
 .btn.active {
   background: var(--color-primary);
   color: var(--color-text-inverse);
 }
 
-.btn-primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled):where(:not([aria-pressed='true'])) {
   background: var(--color-primary-hover);
 }
 

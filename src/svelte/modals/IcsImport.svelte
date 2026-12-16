@@ -1,6 +1,7 @@
 <script lang="ts">
+  import ModalFooter from './ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
-  import TermBadge from '../ui/TermBadge.svelte';
+  import EventSummary from '../ui/EventSummary.svelte';
   import { untrack } from 'svelte';
   import Modal from './Modal.svelte';
   import { modalState } from './modalState.svelte';
@@ -351,17 +352,9 @@
             <div class={styles['select-row']}>
               <span>{selected.length} of {addable.length} selected</span>
               <span>
-                <button
-                  type="button"
-                  class={styles['link-btn']}
-                  onclick={() => setAll(true)}>Select all</button
-                >
-                &middot;
-                <button
-                  type="button"
-                  class={styles['link-btn']}
-                  onclick={() => setAll(false)}>None</button
-                >
+                <Button compact onclick={() => setAll(true)}>Select all</Button>
+
+                <Button compact onclick={() => setAll(false)}>None</Button>
               </span>
             </div>
           {/if}
@@ -380,11 +373,14 @@
                     disabled={added}
                     onchange={() => toggle(row.key)}
                   />
-                  <span class={eventRows['row-main']}>
-                    <span class={eventRows['row-title']}>
-                      {c.title}
-                      {#if c.location}<span class={styles.location}
-                          >{c.location}</span
+                  <EventSummary
+                    title={c.title}
+                    when={daysLabel(c.days)}
+                    time={timeRangeLabel(c.startTime, c.endTime)}
+                    terms={c.terms}
+                  >
+                    {#snippet tags()}{#if c.location}<span
+                          class={styles.location}>{c.location}</span
                         >{/if}
                       {#if added}<span class={eventRows.tag}>Already added</span
                         >{/if}
@@ -394,16 +390,7 @@
                       {#if row.course && !added}<span class={eventRows.tag}
                           >Looks like a course</span
                         >{/if}
-                    </span>
-                    <span class={eventRows['row-meta']}>
-                      <span>{daysLabel(c.days)}</span>
-                      <span>{timeRangeLabel(c.startTime, c.endTime)}</span>
-                      <span class={eventRows.badges}>
-                        {#each c.terms as t (t)}
-                          <TermBadge term={t} />
-                        {/each}
-                      </span>
-                    </span>
+                    {/snippet}
                     <span class={styles.coverage}>{coverageText(c)}</span>
                     {#if row.course && !added}
                       <span class={styles.coverage}>
@@ -411,7 +398,7 @@
                         sections. You can still import it here.
                       </span>
                     {/if}
-                  </span>
+                  </EventSummary>
                 </label>
               </li>
             {/each}
@@ -432,8 +419,7 @@
         {/if}
       {/if}
     </div>
-    <div class="modal-footer">
-      <Button variant="secondary" onclick={close}>Cancel</Button>
+    <ModalFooter onCancel={close}>
       {#if payload.status === 'ready'}
         <Button
           variant={candidates.length > 0 ? 'secondary' : 'primary'}
@@ -459,6 +445,6 @@
           </Button>
         {/if}
       {/if}
-    </div>
+    </ModalFooter>
   {/snippet}
 </Modal>

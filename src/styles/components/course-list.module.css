@@ -12,10 +12,33 @@
   margin: 0;
 }
 
-.results-heading span {
+.results-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
   font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
+}
+
+.results-heading button svg {
+  display: block;
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.results-heading [data-ascending='true'] {
+  transform: scaleY(-1);
+}
+
+.results-heading button:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .course-list {

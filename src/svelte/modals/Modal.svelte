@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import CloseButton from '../ui/CloseButton.svelte';
+  import ModalHeader from './ModalHeader.svelte';
   import { trapFocus } from './trapFocus';
   import { uiState } from '../../services/ui/uiState.svelte';
   import { fade } from 'svelte/transition';
@@ -10,7 +10,6 @@
   let {
     typeId,
     title,
-    header,
     showHeader = false,
     extraClass,
     dialogClass,
@@ -21,12 +20,7 @@
     children,
   }: {
     typeId: string;
-    title?: string;
-    /**
-     * Custom header content (receives the close function). Overrides the default
-     * title+close header. For modals with tabs/extra controls in the header.
-     */
-    header?: Snippet<[() => void]>;
+    title: string;
     /** Render the built-in `title` + close-button header inside the content. */
     showHeader?: boolean;
     /** Extra class(es) on the backdrop, e.g. 'filter-modal' for width/scoping. */
@@ -117,13 +111,8 @@
       </div>
     {/if}
     <div class="modal-content">
-      {#if header}
-        {@render header(onRequestClose)}
-      {:else if showHeader}
-        <div class="modal-header">
-          <h2 class="modal-title">{title}</h2>
-          <CloseButton onclick={onRequestClose} />
-        </div>
+      {#if showHeader}
+        <ModalHeader {title} onClose={onRequestClose} />
       {/if}
       {@render children(onRequestClose)}
     </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
+  import SegmentButton from '../ui/SegmentButton.svelte';
   import { untrack } from 'svelte';
   import { TimeUtils } from '../../utils/timeUtils';
   import type { TimeGridMode, TimeWindow } from '../../types/filters';
@@ -286,19 +288,13 @@
 <div class={styles.wrap}>
   <div class={styles.toolbar}>
     <div class="filter-segmented-control">
-      <button
-        type="button"
-        class="segmented-btn"
-        class:active={gridMode === 'only'}
-        aria-pressed={gridMode === 'only'}
-        onclick={() => setMode('only')}>Only these times</button
+      <SegmentButton
+        selected={gridMode === 'only'}
+        onclick={() => setMode('only')}>Only these times</SegmentButton
       >
-      <button
-        type="button"
-        class="segmented-btn"
-        class:active={gridMode === 'avoid'}
-        aria-pressed={gridMode === 'avoid'}
-        onclick={() => setMode('avoid')}>Avoid these times</button
+      <SegmentButton
+        selected={gridMode === 'avoid'}
+        onclick={() => setMode('avoid')}>Avoid these times</SegmentButton
       >
     </div>
   </div>
@@ -398,11 +394,11 @@
     <span class={styles.summaryText} aria-live="polite">{summary}</span>
     <!-- Always shown (disabled while empty), so the row keeps its height and
          the grid does not shift when the first cell is painted. -->
-    <button
-      type="button"
-      class="filter-clear-btn {styles.summaryClear}"
+    <Button
+      compact
+      class={styles.summaryClear}
       disabled={previewWindows.length === 0}
-      onclick={clearAll}>Clear</button
+      onclick={clearAll}>Clear</Button
     >
   </div>
 

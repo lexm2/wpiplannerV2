@@ -397,3 +397,42 @@ test('add event day pills show which days are selected', async ({
   await modal.getByRole('button', { name: 'Add Event' }).click();
   await expect(modal.getByText('Pick at least one day.')).toBeVisible();
 });
+
+test('adding an event suggests an end time and keeps manual choices across repeat modes', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await openSchedule(page);
+  await openManager(page);
+  await manager(page).getByRole('button', { name: 'Add event' }).click();
+  const form = editor(page);
+  const submit = form.getByRole('button', { name: 'Add Event' });
+  await submit.click();
+  await expect(form.locator('#event-title')).toBeFocused();
+  await form.locator('#event-title').fill('Advising');
+  const start = form.locator('#event-start');
+  const end = form.locator('#event-end');
+  await start.fill('13:15');
+  await expect(end).toHaveValue('14:15');
+  await end.fill('15:00');
+  await start.fill('13:30');
+  await expect(end).toHaveValue('15:00');
+  await form.getByRole('button', { name: 'Thursday' }).click();
+  const summary = form.getByRole('status');
+  await expect(summary).toContainText('Mon, Thu');
+  await expect(summary).toContainText('1h 30m');
+  await form.getByRole('button', { name: 'One-time' }).click();
+  await form.locator('#event-date').fill('2026-11-11');
+  await expect(summary).toContainText('Wed, Nov 11, 2026');
+  await form.getByRole('button', { name: 'Recurring' }).click();
+  await expect(summary).toContainText('Mon, Thu');
+  await form.getByRole('button', { name: 'One-time' }).click();
+  await form.getByRole('button', { name: 'Add description' }).click();
+  await expect(form.locator('#event-description')).toBeFocused();
+  await form.locator('#event-description').fill('Office 302');
+  await submit.click();
+  await expect(form).toHaveCount(0);
+  await expect(eventRows(page)).toContainText('Office 302');
+  await expect(eventRows(page)).toContainText('Wed, Nov 11, 2026');
+});
