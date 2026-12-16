@@ -1,6 +1,9 @@
 import { test, expect, type Page } from './fixtures';
 import { waitForTutorialState } from './tutorialExpect';
 
+// Each test walks every tutorial step, which takes longer than the shared limit.
+test.describe.configure({ timeout: 120_000 });
+
 /**
  * Guards every tutorial step's "Find Element" target, and that arriving at a
  * step puts the app in the state the step requires.

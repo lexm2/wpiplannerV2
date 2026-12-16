@@ -18,11 +18,13 @@ export default defineConfig({
   // Underscore-prefixed specs are gitignored local scratch files.
   testIgnore: '**/_*.spec.ts',
   grep: full ? undefined : /@quick/,
-  timeout: 120_000,
-  // Whole spec files run side by side, each file's tests in order. Spreading
-  // single tests over the workers too loaded the machine enough that tutorial
-  // starts and filter-panel clicks timed out.
-  fullyParallel: false,
+  // A test that needs longer sets its own (the tutorial walks do). Short
+  // limits make a hung step fail within seconds: a single click that never
+  // lands would otherwise sit out the whole test timeout.
+  timeout: 45_000,
+  // Single tests are spread over the workers, not whole files: one long file
+  // would otherwise set the wall time on its own.
+  fullyParallel: true,
   // Half the cores, and two on CI's small runners: enough for every Firefox,
   // the dev server and the timed tutorial steps to keep pace.
   workers: process.env.CI ? 2 : '50%',
@@ -33,6 +35,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}/wpiplannerV2/`,
     headless: true,
+    actionTimeout: 10_000,
   },
   projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }],
   webServer: {

@@ -1,6 +1,9 @@
 import { test, expect, type Page } from './fixtures';
 import { waitForTutorialState } from './tutorialExpect';
 
+// Each test walks every tutorial step, which takes longer than the shared limit.
+test.describe.configure({ timeout: 120_000 });
+
 /**
  * Walks all four tutorials the way a user does - by really clicking the element
  * each step points at (Next, on a reading step) - and asserts every step
