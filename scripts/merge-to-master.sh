@@ -25,9 +25,9 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
-# Master gets exactly this tree, so the full suite runs on it first. It starts
-# a server of its own: whatever already answers on the default port may be
-# another checkout.
+# Master gets exactly this tree, so the full suite runs on it first. It builds
+# the tree and serves that build on a port of its own, so no other checkout's
+# server can be the one under test.
 echo "Running the full e2e suite on Development..."
 if ! E2E_PORT="${E2E_PORT:-3197}" bun run test:e2e:full; then
   echo "[ERROR] e2e tests failed. Nothing was merged."

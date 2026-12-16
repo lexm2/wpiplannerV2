@@ -1,4 +1,4 @@
-import { expect, appModuleUrl, type Page } from './fixtures';
+import { expect, type Page } from './fixtures';
 import {
   DEFAULT_RANKING_PREFERENCES,
   type RankingPreferences,
@@ -50,62 +50,49 @@ const canonical = (value: unknown): string =>
 
 /** Everything that differs, in words; empty when the app is as required. */
 async function appMismatches(page: Page): Promise<string[]> {
-  const stateUrl = await appModuleUrl(
-    page,
-    '/src/core/state/appState.svelte.ts',
-  );
-  const listUrl = await appModuleUrl(
-    page,
-    '/src/svelte/courseListState.svelte.ts',
-  );
-  const read = await page.evaluate(
-    async ([appStateUrl, courseListUrl]) => {
-      const { appState } = await import(appStateUrl);
-      const { courseListState } = await import(courseListUrl);
-      const services = window.services;
-      if (!services.tutorial) throw new Error('The tutorial is not set up');
-      const required: RequiredState | null =
-        services.tutorial.service.getRequiredState();
-      if (!required) return null;
+  const read = await page.evaluate(() => {
+    const services = window.services;
+    if (!services.tutorial) throw new Error('The tutorial is not set up');
+    const required: RequiredState | null =
+      services.tutorial.service.getRequiredState();
+    if (!required) return null;
 
-      const courses: Record<string, Picks> = {};
-      for (const sc of services.courseSelectionService.getSelectedCourses()) {
-        courses[sc.course.id] = {
-          lecture: sc.selected.lecture?.number,
-          discussion: sc.selected.discussion?.number,
-          lab: sc.selected.lab?.number,
-        };
-      }
-      const wizardStep = [...document.querySelectorAll('[data-step]')].find(
-        el => el.tagName !== 'BUTTON',
-      );
-      const status = document.querySelector('.schedule-result-status');
-      const actual: Actual = {
-        page: document.querySelector('#schedule-tab.active')
-          ? 'schedule'
-          : document.querySelector('#planner-tab.active')
-            ? 'planner'
-            : 'other',
-        courses,
-        filters: services.filterService.getActiveFilters().map(f => ({
-          id: f.id,
-          criteria: JSON.parse(JSON.stringify(f.criteria)),
-        })),
-        modals: [...document.querySelectorAll('[data-modal-type]')]
-          .map(el => el.getAttribute('data-modal-type') ?? '')
-          .filter(type => !type.startsWith('drawer-')),
-        wizard: {
-          open: !!wizardStep,
-          step: wizardStep?.getAttribute('data-step') ?? null,
-        },
-        ranking: JSON.parse(JSON.stringify(appState.rankingPreferences)),
-        viewing: courseListState.selectedCourseId,
-        generated: !!status && !(status as HTMLElement).hidden,
+    const courses: Record<string, Picks> = {};
+    for (const sc of services.courseSelectionService.getSelectedCourses()) {
+      courses[sc.course.id] = {
+        lecture: sc.selected.lecture?.number,
+        discussion: sc.selected.discussion?.number,
+        lab: sc.selected.lab?.number,
       };
-      return { required, actual };
-    },
-    [stateUrl, listUrl],
-  );
+    }
+    const wizardStep = [...document.querySelectorAll('[data-step]')].find(
+      el => el.tagName !== 'BUTTON',
+    );
+    const status = document.querySelector('.schedule-result-status');
+    const actual: Actual = {
+      page: document.querySelector('#schedule-tab.active')
+        ? 'schedule'
+        : document.querySelector('#planner-tab.active')
+          ? 'planner'
+          : 'other',
+      courses,
+      filters: services.filterService.getActiveFilters().map(f => ({
+        id: f.id,
+        criteria: JSON.parse(JSON.stringify(f.criteria)),
+      })),
+      modals: [...document.querySelectorAll('[data-modal-type]')]
+        .map(el => el.getAttribute('data-modal-type') ?? '')
+        .filter(type => !type.startsWith('drawer-')),
+      wizard: {
+        open: !!wizardStep,
+        step: wizardStep?.getAttribute('data-step') ?? null,
+      },
+      ranking: JSON.parse(JSON.stringify(window.appView.ranking)),
+      viewing: window.appView.viewedCourseId,
+      generated: !!status && !(status as HTMLElement).hidden,
+    };
+    return { required, actual };
+  });
   if (!read) return [];
   const { required, actual } = read;
   const out: string[] = [];

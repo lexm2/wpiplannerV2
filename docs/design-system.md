@@ -88,6 +88,6 @@ Use `--motion-feedback` (120 ms) for hover and press, `--motion-standard` (200 m
 1. Add a representative state to the gallery when introducing a reusable component. Keep the example independent of live course data.
 2. Check all four themes, keyboard focus, disabled and selected states, and reduced motion. Test the 320 px layout, a desktop layout and a resized sidebar. Verify that a long name wraps and an empty value has a meaningful fallback.
 3. Check the actual workflow in Classes, Schedule or Degree. Verify that dialog focus returns to its trigger and an icon-only action has an accessible name.
-4. Run `bun run check`, `bun run build` and `bun run test:e2e:full design-system`. Include the affected workflow specs. Keep [the gallery tests](../tests/e2e/design-system.spec.ts) aligned with the public control behavior.
+4. Run `bun run check`, `bun run build` and `bun run test:e2e:full design-system`, which builds the gallery into its own test bundle. Include the affected workflow specs. Keep [the gallery tests](../tests/e2e/design-system.spec.ts) aligned with the public control behavior.
 
 The approach draws on [Atlassian design tokens](https://atlassian.design/foundations/tokens/), [Carbon product typography](https://carbondesignsystem.com/elements/typography/overview/) and [Fluent 2 spacing](https://fluent2.microsoft.design/layout). The implementation uses the planner's existing Svelte, CSS, fonts and icon assets.

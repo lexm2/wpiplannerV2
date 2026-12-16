@@ -78,8 +78,9 @@ jobs:
       - name: Install Firefox
         run: bunx playwright install --with-deps firefox
 
-      # playwright.config.ts's webServer spawns its own vite on :3000. Course
-      # data and the degree fixture are committed, so no live WPI fetch happens.
+      # playwright.config.ts's webServer builds the app in development mode and
+      # serves it on :3100. Course data and the degree fixture are committed, so
+      # no live WPI fetch happens.
       - name: Run the full e2e suite
         if: github.event_name == 'pull_request' && github.base_ref == 'master'
         run: bun run test:e2e:full

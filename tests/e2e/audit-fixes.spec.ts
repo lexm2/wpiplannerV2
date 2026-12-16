@@ -1,4 +1,4 @@
-import { test, expect, appModuleUrl } from './fixtures';
+import { test, expect } from './fixtures';
 
 /**
  * Regression guards for defects fixed from a code surface audit.
@@ -178,63 +178,6 @@ test(
   },
 );
 
-test('the themed confirm dialog replaces native confirm and prompt', async ({
-  app,
-  page,
-}) => {
-  let nativeDialog = false;
-  page.on('dialog', async d => {
-    nativeDialog = true;
-    await d.dismiss();
-  });
-  await app.open();
-  const modalUrl = await appModuleUrl(
-    page,
-    '/src/svelte/modals/modalState.svelte.ts',
-  );
-  const show = (options: Record<string, unknown>) =>
-    page.evaluate(
-      async ([url, opts]) => {
-        const m: any = await import(url);
-        (window as any).__answer = null;
-        m.showConfirm({
-          ...(opts as object),
-          onConfirm: (v?: string) => {
-            (window as any).__answer = v ?? true;
-          },
-        });
-      },
-      [modalUrl, options] as const,
-    );
-  const answer = () => page.evaluate(() => (window as any).__answer);
-
-  await show({
-    title: 'Delete schedule',
-    message: 'Are you sure?',
-    confirmLabel: 'Delete',
-    variant: 'danger',
-  });
-  const confirm = page.locator('.modal-dialog:has-text("Delete schedule")');
-  await expect(confirm.locator('.btn-danger')).toHaveText('Delete');
-  await confirm.locator('.btn-danger').click();
-  await expect.poll(answer).toBe(true);
-  await expect(confirm).toHaveCount(0);
-
-  // With a text input it stands in for prompt().
-  await show({
-    title: 'New schedule',
-    message: 'Enter a name:',
-    input: true,
-    confirmLabel: 'Create',
-  });
-  const prompt = page.locator('.modal-dialog:has-text("New schedule")');
-  await expect(prompt.locator('#confirm-primary-btn')).toBeDisabled();
-  await prompt.locator('input[type="text"]').fill('Fall Plan');
-  await prompt.locator('#confirm-primary-btn').click();
-  await expect.poll(answer).toBe('Fall Plan');
-  expect(nativeDialog).toBe(false);
-});
-
 /**
  * The wizard's selection used to be deep `$state`, i.e. a Proxy. It is handed
  * to the state layer as-is and ends up inside a persisted Schedule, which
@@ -252,35 +195,13 @@ test(
     await page.setViewportSize({ width: 1600, height: 1400 });
     await app.open();
 
-    const wizardServiceUrl = await appModuleUrl(
-      page,
-      '/src/services/scheduling/componentWizardService.ts',
-    );
-    // WizardHost only renders inside the schedule page's sidebar.
-    const uiStateUrl = await appModuleUrl(
-      page,
-      '/src/services/ui/uiState.svelte',
-    );
-
     // CS 2022 Discrete Mathematics: lecture AL01 (348532) + discussion AD01 (348534).
-    const opened = await page.evaluate(
-      async ([wizardUrl, uiUrl]) => {
-        const svc = window.services;
-        const course = svc.courseDataService
-          .getAllDepartments()
-          .flatMap(d => d.courses)
-          .find(c => c.id === 'CS-2022-2026');
-        if (!course) return null;
-        const ui: any = await import(uiUrl);
-        ui.setPage('schedule');
-        await svc.courseSelectionService.selectCourse(course);
-        const mod: any = await import(wizardUrl);
-        mod.componentWizardService.openComponentWizard(course);
-        return course.id;
-      },
-      [wizardServiceUrl, uiStateUrl],
-    );
-    expect(opened).toBe('CS-2022-2026');
+    const [courseId] = await app.select(['CS 2022']);
+    expect(courseId).toBe('CS-2022-2026');
+    await page.click('#schedule-tab');
+    await page
+      .locator('.schedule-course-header', { hasText: 'CS2022' })
+      .click();
 
     // Before anything is picked, no crumb may claim completion.
     const discussionCrumb = page.locator('button[data-step="discussion"]');

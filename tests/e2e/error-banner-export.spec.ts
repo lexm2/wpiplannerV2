@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
  * exactly the situation that shows it: a boot failure caused by saved data,
  * where the Schedule Picker (the app's only other export route) may be
  * unreachable. Such a failure has no natural trigger any more (saved data is
- * validated as it loads), so the tests raise the banner the way startApp does.
+ * validated as it loads), so the tests make startup itself throw.
  *
  * A failed catalog download is a different banner: it blames the network, and
  * offers Retry rather than a wipe.
@@ -25,44 +25,39 @@ test.use({
     /state_proxy_equality_mismatch|Failed to load course data|Failed to initialize application|Invalid JSON data structure/,
 });
 
-/** The banner startApp raises when a step that reads saved data throws. */
-async function raiseSavedDataFailure(
-  page: Page,
-  degreeRecord?: string,
-): Promise<void> {
-  // Stored after startup: a loaded record is validated, and this fake one is
-  // only there so the second (degree) download path is exercised too.
-  if (degreeRecord) {
-    await page.evaluate(
-      record => localStorage.setItem('wpi-planner-degree-record', record),
-      degreeRecord,
-    );
-  }
-  await page.evaluate(async () => {
-    // A variable specifier: the page's dev server resolves it, not tsc.
-    const module = '/wpiplannerV2/src/services/ui/uiState.svelte.ts';
-    const { showAppError } = (await import(module)) as {
-      showAppError: (message: string, actions: object) => void;
-    };
-    const schedules = (
-      window as unknown as {
-        services: {
-          scheduleManagementService: {
-            clearAllSchedules: () => Promise<void>;
-            exportAllSchedules: () => Promise<{
-              success: boolean;
-              data?: string;
-              error?: string;
-            }>;
-          };
+/**
+ * Makes startup fail the way a bad saved record would: the first theme change,
+ * which runs after the saved data has loaded, throws. `window.services` is
+ * assigned before startApp runs, so a setter on it is the one place to reach
+ * the theme manager first. The degree record is stored by the same failure,
+ * so the second download path is exercised.
+ */
+async function failStartup(page: Page, degreeRecord?: string): Promise<void> {
+  await page.addInitScript(record => {
+    let services: Window['services'] | undefined;
+    Object.defineProperty(window, 'services', {
+      configurable: true,
+      get: () => services,
+      set(value: Window['services']) {
+        services = value;
+        const { themeManager } = value;
+        const setTheme = themeManager.setTheme.bind(themeManager);
+        let failed = false;
+        themeManager.setTheme = (...args) => {
+          if (!failed) {
+            failed = true;
+            // Stored only now: startup validates a degree record as it loads
+            // and drops this fake one.
+            if (record) {
+              localStorage.setItem('wpi-planner-degree-record', record);
+            }
+            throw new Error('Forced failure after the saved data loaded');
+          }
+          return setTheme(...args);
         };
-      }
-    ).services.scheduleManagementService;
-    showAppError('Failed to initialize application.', {
-      onClearData: () => schedules.clearAllSchedules(),
-      onExportData: () => schedules.exportAllSchedules(),
+      },
     });
-  });
+  }, degreeRecord);
 }
 
 test('exports a backup from the boot-failure banner without losing its other actions', async ({
@@ -72,8 +67,8 @@ test('exports a backup from the boot-failure banner without losing its other act
   const downloads: Download[] = [];
   page.on('download', d => downloads.push(d));
 
+  await failStartup(page, DEGREE_RECORD);
   await app.open();
-  await raiseSavedDataFailure(page, DEGREE_RECORD);
 
   const banner = page.locator('.error-banner');
   await expect(banner).toBeVisible();
@@ -121,8 +116,8 @@ test('with no degree record, exports schedules alone, and Clear Data & Reload as
   const downloads: Download[] = [];
   page.on('download', d => downloads.push(d));
 
+  await failStartup(page);
   await app.open();
-  await raiseSavedDataFailure(page);
   await page.click('#error-export-data-btn');
 
   await expect.poll(() => downloads.length).toBe(1);
@@ -138,14 +133,7 @@ test('with no degree record, exports schedules alone, and Clear Data & Reload as
 
   // Declining destroyed nothing.
   const rows = await page.evaluate(
-    () =>
-      (
-        window as unknown as {
-          services: {
-            profileStateManager: { getAllSchedules(): unknown[] };
-          };
-        }
-      ).services.profileStateManager.getAllSchedules().length,
+    () => window.services.profileStateManager.getAllSchedules().length,
   );
   expect(rows).toBeGreaterThan(0);
 });

@@ -6,6 +6,8 @@ import { DeviceDetection } from './utils/deviceDetection';
 import { AppBootstrap } from './bootstrap/AppBootstrap';
 import { setupTutorial } from './services/tutorial/setupTutorial';
 import { appState } from './core/state/appState.svelte';
+import { courseListState } from './svelte/courseListState.svelte';
+import type { RankingPreferences } from './services/scheduling/rankingPreferences';
 import type { ServiceContainer } from './bootstrap/ServiceContainer';
 
 DeviceDetection.initialize();
@@ -52,9 +54,22 @@ declare global {
     services: ServiceContainer;
     /** Settles when startup is over, so tests need not guess from the data. */
     appReady: Promise<void>;
+    /** What the screen is showing that no service owns, read-only. */
+    appView: {
+      readonly ranking: RankingPreferences;
+      readonly viewedCourseId: string | null;
+    };
   }
 }
 window.services = services;
+window.appView = {
+  get ranking() {
+    return appState.rankingPreferences;
+  },
+  get viewedCourseId() {
+    return courseListState.selectedCourseId;
+  },
+};
 
 // Async startup (data load, theme, auto-scheduler wiring, welcome tutorial).
 // Runs after the shell is mounted + the tutorial is wired, so the welcome
