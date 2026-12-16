@@ -95,6 +95,11 @@
     );
   });
 
+  /** Move one screen, with overlap so no part of a magnified sheet is skipped. */
+  export function pan(direction: -1 | 1): void {
+    if (pane) pane.scrollBy({ left: direction * pane.clientWidth * 0.9 });
+  }
+
   // Zooming keeps the middle of what is on screen in the middle.
   let lastScale = untrack(() => sheetZoom.scale);
   $effect(() => {

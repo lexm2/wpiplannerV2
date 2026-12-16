@@ -18,6 +18,7 @@
   let { degreeImportService }: { degreeImportService: DegreeImportService } =
     $props();
 
+  let pdf = $state<PdfSheet>();
   const view = $derived(degreeState.view);
   // Not view.sheet: view is a new object after every placement, and whatever
   // follows it would draw the PDF again each time.
@@ -62,10 +63,10 @@
   </SidePanel>
 {/if}
 <div class="degree-main">
-  <SheetBar {degreeImportService} />
+  <SheetBar {degreeImportService} onPan={direction => pdf?.pan(direction)} />
   {#if sheet}
     <SheetStatus {sheet} />
-    <PdfSheet {sheet} />
+    <PdfSheet {sheet} bind:this={pdf} />
     {#if listStacked.current}
       <section
         class="degree-list degree-list-strip"
@@ -93,6 +94,7 @@
 {#if dragged}
   <div
     class="course-ghost is-{dragged.source}"
+    class:touch-ghost={courseDrag.touch}
     aria-hidden="true"
     style:left="{courseDrag.x}px"
     style:top="{courseDrag.y}px"

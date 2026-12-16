@@ -16,8 +16,8 @@ import {
  * a box on the sheet is a few millimetres tall, so a tile carried over it would
  * hide what it is being dropped on.
  *
- * Mouse and pen only - on touch a press stays available for scrolling, so a
- * tap on the course and another on its box is the way there (placing.ts).
+ * A touch across the course strip scrolls it. A touch moving up onto the
+ * sheet, or starting on an already placed course, drags. Taps still pick up.
  */
 class CourseDragState {
   /** The course being dragged, or null when idle. */
@@ -26,6 +26,7 @@ class CourseDragState {
   target = $state.raw<string | null>(null);
   x = $state(0);
   y = $state(0);
+  touch = $state(false);
 }
 
 export const courseDrag = new CourseDragState();
@@ -69,7 +70,46 @@ export function draggableCourse(node: HTMLElement, entryKey: string) {
   let startY = 0;
   let pointerId: number | null = null;
   let dragging = false;
+  let trackingTouch = false;
   const root = document.documentElement;
+
+  // Touch events stay addressed to the original course even as the finger
+  // crosses into another scroller. Leave a sideways swipe to the browser.
+  function onTouchStart(e: TouchEvent): void {
+    if (e.touches.length !== 1 || courseDrag.entryKey) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    trackingTouch = true;
+    node.addEventListener('touchend', onTouchEnd);
+    node.addEventListener('touchcancel', end);
+    window.addEventListener('touchstart', cancelMultiTouch, { passive: true });
+  }
+
+  function cancelMultiTouch(e: TouchEvent): void {
+    if (e.touches.length > 1) end();
+  }
+
+  function onTouchMove(e: TouchEvent): void {
+    if (!trackingTouch) return;
+    if (e.touches.length !== 1 || !e.cancelable) return end();
+    const { clientX: x, clientY: y } = e.touches[0];
+    if (!dragging) {
+      const dx = Math.abs(x - startX);
+      const dy = Math.abs(y - startY);
+      if (Math.max(dx, dy) < 8) return;
+      if (node.closest('.degree-list-strip') && dx > dy) return end();
+      if (node.closest('.side-panel') && dy > dx) return end();
+      courseDrag.touch = true;
+    }
+    e.preventDefault();
+    move(x, y);
+  }
+
+  function onTouchEnd(e: TouchEvent): void {
+    if (dragging && e.cancelable) e.preventDefault();
+    const touch = e.changedTouches[0];
+    drop(touch.clientX, touch.clientY);
+  }
 
   function onPointerDown(e: PointerEvent): void {
     if (e.button !== 0 || e.pointerType === 'touch') return;
@@ -103,10 +143,14 @@ export function draggableCourse(node: HTMLElement, entryKey: string) {
     )
       return;
     e.preventDefault();
-    courseDrag.x = e.clientX;
-    courseDrag.y = e.clientY;
+    move(e.clientX, e.clientY);
+  }
+
+  function move(x: number, y: number): void {
+    courseDrag.x = x;
+    courseDrag.y = y;
     if (!dragging) begin();
-    updateDragPointer(e.clientX, e.clientY);
+    updateDragPointer(x, y);
     retarget();
   }
 
@@ -116,7 +160,11 @@ export function draggableCourse(node: HTMLElement, entryKey: string) {
   }
 
   function onPointerUp(e: PointerEvent): void {
-    const target = dragging ? targetAt(e.clientX, e.clientY) : null;
+    drop(e.clientX, e.clientY);
+  }
+
+  function drop(x: number, y: number): void {
+    const target = dragging ? targetAt(x, y) : null;
     if (dragging) swallowClick();
     end();
     if (target) degreeSheetService.move(current, target);
@@ -132,14 +180,21 @@ export function draggableCourse(node: HTMLElement, entryKey: string) {
   }
 
   function end(): void {
+    trackingTouch = false;
+    node.removeEventListener('touchend', onTouchEnd);
+    node.removeEventListener('touchcancel', end);
+    window.removeEventListener('touchstart', cancelMultiTouch);
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointercancel', end);
     window.removeEventListener('keydown', onKeydown);
+    const captured = pointerId;
+    pointerId = null;
     if (!dragging) return;
+    courseDrag.touch = false;
     dragging = false;
     try {
-      if (pointerId !== null) root.releasePointerCapture(pointerId);
+      if (captured !== null) root.releasePointerCapture(captured);
     } catch {
       /* already released */
     }
@@ -149,6 +204,8 @@ export function draggableCourse(node: HTMLElement, entryKey: string) {
     courseDrag.target = null;
   }
 
+  node.addEventListener('touchstart', onTouchStart, { passive: true });
+  node.addEventListener('touchmove', onTouchMove, { passive: false });
   node.addEventListener('pointerdown', onPointerDown);
 
   return {
@@ -157,6 +214,8 @@ export function draggableCourse(node: HTMLElement, entryKey: string) {
     },
     destroy() {
       end();
+      node.removeEventListener('touchstart', onTouchStart);
+      node.removeEventListener('touchmove', onTouchMove);
       node.removeEventListener('pointerdown', onPointerDown);
     },
   };

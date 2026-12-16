@@ -3,6 +3,7 @@
   import { LIST } from '../../services/degree/sheet/fillSheet';
   import { degreeSheetService } from '../../services/degree/degreeSheetService';
   import { statusWords } from '../../services/degree/sheet/writing';
+  import { listStacked } from '../phoneLayout.svelte';
   import Button from '../ui/Button.svelte';
   import { courseDrag, draggableCourse } from './courseDrag.svelte';
   import { degreeState } from './degreeState.svelte';
@@ -40,22 +41,34 @@
   }
 </script>
 
-<div
-  class="degree-pane degree-list-inner"
-  class:is-target={courseDrag.target === LIST}
->
+{#snippet controls()}
   <h2 class="degree-list-title">
-    To place <span class="degree-list-count">{courses.length}</span>
+    {listStacked.current ? 'Courses to place' : 'To place'}
+    <span class="degree-list-count">{courses.length}</span>
   </h2>
   {#if scheduled.length}
     <div class="degree-autofill" bind:this={autofillButton}>
       <Button
+        compact={listStacked.current}
+        variant={listStacked.current ? 'quiet' : 'secondary'}
         icon="WAND"
         title="Place the scheduled courses that have one certain spot on the sheet"
         onclick={autofill}>Autofill</Button
       >
     </div>
   {/if}
+{/snippet}
+
+{#if listStacked.current}
+  <div class="degree-tray-header">
+    {@render controls()}
+  </div>
+{/if}
+<div
+  class="degree-pane degree-list-inner"
+  class:is-target={courseDrag.target === LIST}
+>
+  {#if !listStacked.current}{@render controls()}{/if}
   {#each groups as group (group.id)}
     <section class="degree-list-group" aria-labelledby="degree-list-{group.id}">
       <h3 class="degree-list-group-title" id="degree-list-{group.id}">

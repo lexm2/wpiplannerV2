@@ -12,11 +12,18 @@
   import { menuKeys, refocusAfter } from './focusHelpers';
   import { degreeState } from './degreeState.svelte';
   import { sheetZoom } from './sheetZoom.svelte';
+  import { listStacked, phoneLayout } from '../phoneLayout.svelte';
+  import IconButton from '../ui/IconButton.svelte';
   import Button from '../ui/Button.svelte';
   import SheetPicker from './SheetPicker.svelte';
 
-  let { degreeImportService }: { degreeImportService: DegreeImportService } =
-    $props();
+  let {
+    degreeImportService,
+    onPan,
+  }: {
+    degreeImportService: DegreeImportService;
+    onPan: (direction: -1 | 1) => void;
+  } = $props();
 
   const sheet = $derived(degreeState.activeSheet);
   const record = $derived(degreeState.record);
@@ -115,13 +122,21 @@
 <header class="sheet-bar">
   <SheetPicker />
   <div class="sheet-bar-actions">
-    {#if !record}
-      <Button
-        class="sheet-import"
-        disabled={parsing}
-        title="Fill in the courses you have completed from your Workday progress"
-        onclick={() => fileInput?.click()}>Import from Workday</Button
-      >
+    {#if !record && !phoneLayout.current}
+      {#if listStacked.current}
+        <IconButton
+          icon="FILE_UPLOAD"
+          label="Import from Workday"
+          disabled={parsing}
+          onclick={() => fileInput?.click()}
+        />
+      {:else}
+        <Button
+          disabled={parsing}
+          title="Fill in the courses you have completed from your Workday progress"
+          onclick={() => fileInput?.click()}>Import from Workday</Button
+        >
+      {/if}
     {/if}
     {#if sheet}
       <div class="sheet-zoom" role="group" aria-label="Zoom">
@@ -150,14 +165,43 @@
           >{@html getInlineSVG('PLUS', 'sheet-bar-icon')}</button
         >
       </div>
-      <Button
-        variant="primary"
-        icon="DOWNLOAD"
-        class="sheet-download"
-        disabled={downloading}
-        onclick={download}
-        >{downloading ? 'Making PDF...' : 'Download PDF'}</Button
-      >
+      {#if phoneLayout.current}
+        <div
+          class="sheet-zoom sheet-pan"
+          role="group"
+          aria-label="Move across sheet"
+        >
+          <button
+            type="button"
+            aria-label="Show left side"
+            onclick={() => onPan(-1)}
+            >{@html getInlineSVG('CHEVRON_LEFT', 'sheet-bar-icon')}</button
+          >
+          <button
+            type="button"
+            aria-label="Show right side"
+            onclick={() => onPan(1)}
+            >{@html getInlineSVG('CHEVRON_RIGHT', 'sheet-bar-icon')}</button
+          >
+        </div>
+      {/if}
+      {#if listStacked.current}
+        <IconButton
+          icon="DOWNLOAD"
+          label={downloading ? 'Making PDF...' : 'Download PDF'}
+          disabled={downloading}
+          onclick={download}
+        />
+      {:else}
+        <Button
+          variant="primary"
+          icon="DOWNLOAD"
+          class="sheet-download"
+          disabled={downloading}
+          onclick={download}
+          >{downloading ? 'Making PDF...' : 'Download PDF'}</Button
+        >
+      {/if}
     {/if}
     <div class="sheet-more">
       <button

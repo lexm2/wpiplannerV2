@@ -2,6 +2,9 @@
   import { degreePlanService } from '../../services/degree/degreePlanService';
   import type { TrackingSheet } from '../../types/trackingSheet';
   import { degreeState } from './degreeState.svelte';
+  import { courseDrag } from './courseDrag.svelte';
+  import { LIST } from '../../services/degree/sheet/fillSheet';
+  import { listStacked } from '../phoneLayout.svelte';
   import { cancelHold, takeOff } from './placing';
 
   /**
@@ -12,6 +15,9 @@
   let { sheet }: { sheet: TrackingSheet } = $props();
 
   const held = $derived(degreeState.held);
+  const destination = $derived(
+    courseDrag.target && sheet.boxes.find(b => b.key === courseDrag.target),
+  );
   const onSheet = $derived(!!held && degreeState.boxOf.has(held.key));
   const box = $derived(degreeState.focusedBox);
 
@@ -30,13 +36,25 @@
 
 <div class="sheet-status" class:is-holding={held}>
   <p class="sheet-status-text" role="status">
-    {#if held}
+    {#if courseDrag.entryKey}
+      {#if courseDrag.target === LIST}
+        Release to return to the list
+      {:else if destination}
+        <strong>Drop here</strong> {destination.label}
+      {:else}
+        Drag over a box to place the course
+      {/if}
+    {:else if held}
       <strong>{held.code}</strong>
-      {onSheet ? 'Choose the box to move it to.' : 'Choose a box for it.'}
+      {#if !listStacked.current}{onSheet
+          ? 'Choose the box to move it to.'
+          : 'Choose a box for it.'}{:else if !onSheet}Tap a box to place it.{/if}
     {:else if box}
       {box.label}
     {:else if autofilled}
       {autofilled}
+    {:else if listStacked.current}
+      Drag a course to a box, or tap a course then a box.
     {:else}
       Drag a course onto any box, or select the course and then the box. You can
       also type in the boxes.
