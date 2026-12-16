@@ -58,6 +58,9 @@
     align-items: center;
     gap: var(--space-1);
     padding: 2px var(--space-2);
+    /* Takes back the padding's height, so selecting a card doesn't push down
+       what's below. */
+    margin-block: -2px;
     color: var(--color-text-inverse);
     background: var(--color-primary);
     border-radius: var(--radius-small);
