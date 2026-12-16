@@ -3,7 +3,8 @@ name: CI
 # Gates code changes before they can reach master. The deploy pipeline
 # (update-course-data.yml) carries its own lighter gate — typecheck + unit tests
 # only — because it runs on a schedule and must not download a browser or be
-# blocked by an e2e flake. The full suite lives here instead.
+# blocked by an e2e flake. The e2e suite lives here instead: the quick set on
+# ordinary pushes, the full suite on pull requests into master.
 on:
   pull_request:
   push:
@@ -79,5 +80,10 @@ jobs:
 
       # playwright.config.ts's webServer spawns its own vite on :3000. Course
       # data and the degree fixture are committed, so no live WPI fetch happens.
-      - name: Run e2e tests
+      - name: Run the full e2e suite
+        if: github.event_name == 'pull_request' && github.base_ref == 'master'
         run: bun run test:e2e
+
+      - name: Run the quick e2e set
+        if: github.event_name != 'pull_request' || github.base_ref != 'master'
+        run: bun run test:e2e:quick
