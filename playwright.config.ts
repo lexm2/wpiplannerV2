@@ -14,11 +14,13 @@ export default defineConfig({
   // Underscore-prefixed specs are gitignored local scratch files.
   testIgnore: '**/_*.spec.ts',
   timeout: 120_000,
+  // Whole spec files run side by side, each file's tests in order. Spreading
+  // single tests over the workers too loaded the machine enough that tutorial
+  // starts and filter-panel clicks timed out.
   fullyParallel: false,
-  // fullyParallel:false only serialises within a file, so one worker is what
-  // stops spec files racing each other on the shared dev server. The timed
-  // tutorial-highlight steps fail under that contention.
-  workers: 1,
+  // Half the cores, and two on CI's small runners: enough for every Firefox,
+  // the dev server and the timed tutorial steps to keep pace.
+  workers: process.env.CI ? 2 : '50%',
   // tutorial-highlight is timing-sensitive and occasionally flakes on CI.
   // Locally, let the failure surface.
   retries: process.env.CI ? 1 : 0,
