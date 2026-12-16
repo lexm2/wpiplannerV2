@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import DualRangeSlider from './DualRangeSlider.svelte';
   import Field from '../ui/Field.svelte';
-  import FilterSection from './FilterSection.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { RMPRatingFilterCriteria } from '../../types/filters';
 
@@ -86,7 +86,7 @@
   onDestroy(flush);
 </script>
 
-<FilterSection title="Rate My Professor">
+<ModalSection title="Rate My Professor">
   <div class="filter-slider-container">
     <Field
       group
@@ -166,4 +166,4 @@
   <div class="filter-hint">
     <small>Note: Filters are off when at default ranges.</small>
   </div>
-</FilterSection>
+</ModalSection>

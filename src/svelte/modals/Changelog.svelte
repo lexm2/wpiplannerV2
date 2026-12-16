@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ModalFooter from './ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
   import Modal from './Modal.svelte';
   import changelogMarkdown from '../../../CHANGELOG.md?raw';
@@ -94,8 +95,8 @@
         {/each}
       {/if}
     </div>
-    <div class="modal-footer">
+    <ModalFooter>
       <Button variant="primary" onclick={close}>Got it</Button>
-    </div>
+    </ModalFooter>
   {/snippet}
 </Modal>

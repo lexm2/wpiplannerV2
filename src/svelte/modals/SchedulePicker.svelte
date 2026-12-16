@@ -1,10 +1,11 @@
 <script lang="ts">
+  import ModalFooter from './ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
   import { tick } from 'svelte';
   import Modal from './Modal.svelte';
   import { showConfirm } from './modalState.svelte';
   import { appState } from '../../core/state/appState.svelte';
-  import { getInlineSVG } from '../../utils/iconPaths';
+  import IconButton from '../ui/IconButton.svelte';
   import { triggerFileDownload } from '../../utils/download';
   import { logger } from '../../utils/logger';
   import { showAppError, uiState } from '../../services/ui/uiState.svelte';
@@ -502,42 +503,42 @@
               <div class="schedule-item-actions copy-hint">Copying from</div>
             {:else if copySource}
               <div class="schedule-item-actions">
-                <button
-                  class="btn-link copy-hint copy-target-btn"
+                <Button
+                  variant="quiet"
+                  class="copy-hint copy-target-btn"
                   aria-label="Copy here: {schedule.name}"
-                  onclick={() => void copyInto(schedule.id)}>Copy here</button
+                  onclick={() => void copyInto(schedule.id)}>Copy here</Button
                 >
               </div>
             {:else}
               <div class="schedule-item-actions">
-                <button
-                  class="btn-link inline-action-btn"
+                <Button
+                  variant="quiet"
+                  class="inline-action-btn"
                   aria-label="Rename {schedule.name}"
                   onclick={() =>
                     void menuAction('rename', () => startEdit(schedule))}
-                  >Rename</button
+                  >Rename</Button
                 >
-                <button
-                  class="btn-link inline-action-btn"
+                <Button
+                  variant="quiet"
+                  class="inline-action-btn"
                   aria-label="Duplicate {schedule.name}"
                   onclick={() =>
                     void menuAction('duplicate', () =>
                       duplicateSchedule(schedule),
-                    )}>Duplicate</button
+                    )}>Duplicate</Button
                 >
-                <button
-                  class="btn-link {styles['menuBtn']}"
+                <IconButton
+                  icon="DOTS_VERTICAL"
+                  class={styles.menuBtn}
                   title="More options"
-                  aria-label="More options for {schedule.name}"
+                  label="More options for {schedule.name}"
                   aria-haspopup="menu"
                   aria-expanded={openMenuId === schedule.id}
                   onkeydown={e => onMenuButtonKeydown(e, schedule.id)}
                   onclick={e => toggleMenu(e, schedule.id)}
-                  >{@html getInlineSVG(
-                    'DOTS_VERTICAL',
-                    styles['menuIcon'],
-                  )}</button
-                >
+                />
               </div>
             {/if}
 
@@ -617,27 +618,27 @@
     </div>
     <!-- Outside the scrolling list, so they stay in reach however many
          schedules there are. -->
-    <div class="schedule-list-actions">
-      <Button
-        icon="CALENDAR_PLUS"
-        variant="primary"
-        id="new-schedule-btn"
-        onclick={createNewSchedule}>New Schedule</Button
-      >
-      <Button
-        icon="CALENDAR_DOWN"
-        variant="secondary"
-        id="import-schedule-btn"
-        onclick={importNew}>Import</Button
-      >
-      <Button
-        icon="CALENDAR_UP"
-        variant="secondary"
-        id="export-all-schedules-btn"
-        onclick={exportAllSchedules}>Export All</Button
-      >
-    </div>
   </div>
+  <ModalFooter class="schedule-list-actions">
+    <Button
+      icon="CALENDAR_PLUS"
+      variant="primary"
+      id="new-schedule-btn"
+      onclick={createNewSchedule}>New Schedule</Button
+    >
+    <Button
+      icon="CALENDAR_DOWN"
+      variant="secondary"
+      id="import-schedule-btn"
+      onclick={importNew}>Import</Button
+    >
+    <Button
+      icon="CALENDAR_UP"
+      variant="secondary"
+      id="export-all-schedules-btn"
+      onclick={exportAllSchedules}>Export All</Button
+    >
+  </ModalFooter>
 
   <!-- Hidden but real, so a button can open it and tests can fill it. -->
   <input bind:this={fileInput} type="file" hidden onchange={onFileChosen} />

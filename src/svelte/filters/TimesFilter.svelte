@@ -1,6 +1,6 @@
 <script lang="ts">
   import Button from '../ui/Button.svelte';
-  import FilterSection from './FilterSection.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import { openModal } from '../../services/ui/uiState.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { TimesFilterCriteria } from '../../types/filters';
@@ -22,10 +22,10 @@
   }
 </script>
 
-<FilterSection title="Times">
+<ModalSection title="Times">
   {#snippet actions()}
     {#if criteria}
-      <button class="filter-clear-btn" onclick={clear}>Clear</button>
+      <Button compact onclick={clear}>Clear</Button>
     {/if}
   {/snippet}
 
@@ -37,4 +37,4 @@
       onclick={() => openModal('time-grid')}>Edit times…</Button
     >
   </div>
-</FilterSection>
+</ModalSection>

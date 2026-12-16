@@ -1,5 +1,6 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import Button from '../ui/Button.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import { appState } from '../../core/state/appState.svelte';
   import { autoScheduleService } from '../../services/scheduling/autoScheduleService';
   import {
@@ -232,10 +233,10 @@
   </select>
 {/snippet}
 
-<FilterSection title="Schedule Preferences">
+<ModalSection title="Schedule Preferences">
   {#snippet actions()}
     {#if !isDefault}
-      <button class="filter-clear-btn" onclick={reset}>Reset</button>
+      <Button compact onclick={reset}>Reset</Button>
     {/if}
   {/snippet}
 
@@ -382,4 +383,4 @@
       </div>
     {/each}
   </div>
-</FilterSection>
+</ModalSection>

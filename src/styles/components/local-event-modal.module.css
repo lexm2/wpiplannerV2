@@ -1,196 +1,141 @@
-.local-event-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-/* .modal-body sets `align-items: flex-start`, so every child shrinks to its
-   intrinsic width - an input's default ~20 characters inside a 600px modal.
-   Only the fields stretch; the pill rows are meant to hug their content. */
-.local-event-form > :global(.field) {
-  align-self: stretch;
-}
-
-/* The event-type and time rows are Fields, so the rule above matches them
-   too. Both selectors are (0,2,0); this one is later, so it wins. */
-.local-event-form > .hug {
-  align-self: flex-start;
-  /* Hug the content, but never outgrow the dialog: at 320px the time row's two
-     inputs ran 12px past it. */
-  max-width: 100%;
-}
-
-.event-type-selector {
-  display: flex;
-  gap: var(--space-3);
-  width: 100%;
-}
-
-.event-type-option {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-background);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-control);
-  cursor: pointer;
-  transition: var(--effect-transition);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.event-type-option:hover {
-  border-color: var(--color-primary);
-  background: var(--color-surface);
-}
-
-.event-type-option.selected {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-
-.event-type-option :global(.type-icon) {
-  width: 20px;
-  height: 20px;
-}
-
-.local-event-form[data-type='one-time'] .recurring-fields {
-  display: none;
-}
-
-.local-event-form[data-type='recurring'] .one-time-fields {
-  display: none;
-}
-
-.one-time-fields,
-.recurring-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.day-selector {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-:global(.field--error) .day-selector {
-  padding: var(--space-1);
-  border: 1px solid var(--color-danger, #ef4444);
-  border-radius: var(--radius-control);
-}
-
-.day-pill {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-background);
-  color: var(--color-text);
+.form :global(.field-label) {
   font-weight: var(--font-weight-bold);
-  font-size: var(--font-size-detail);
-  cursor: pointer;
-  transition: var(--effect-transition);
-  user-select: none;
 }
 
-.day-pill:hover {
-  border-color: var(--color-primary);
-  background: var(--color-surface);
-}
-
-.day-pill.selected {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-
-.event-term-checkboxes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-:global(.field--error) .event-term-checkboxes {
-  padding: var(--space-1);
-  border: 1px solid var(--color-danger, #ef4444);
-  border-radius: var(--radius-control);
-}
-
-.event-term-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  cursor: pointer;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  transition: var(--effect-transition);
-}
-
-.event-term-label:hover {
-  border-color: var(--color-primary);
-  background: var(--color-surface);
-}
-
-.event-term-text {
-  font-size: var(--font-size-card);
-  font-weight: normal;
-  color: var(--color-text);
-  user-select: none;
-}
-
-.time-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.form-group-time {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* A time input has an intrinsic width; let it follow its cell instead. */
-.form-group-time :global(input) {
+.form :global(.field-control) {
   width: 100%;
-  min-width: 0;
+  font-size: var(--font-size-card);
 }
 
-.time-separator {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-body);
-  padding-top: var(--space-1);
-  user-select: none;
+.form :global(.field-shell) {
+  min-height: 2.625rem;
 }
 
-.type-hint {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-secondary);
+.times,
+.days,
+.form .terms {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.times {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.days {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.days :global(button) {
+  padding-inline: var(--space-1);
+  min-height: 2.5rem;
+  font-size: var(--font-size-card);
+}
+
+.form .terms {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (min-width: 600px) {
+  .times {
+    gap: var(--space-6);
+  }
+
+  .days,
+  .form .terms {
+    gap: var(--space-4);
+  }
+}
+
+.form .terms :global(.filter-term-label) {
+  justify-content: center;
+  padding-inline: var(--space-1);
+  position: relative;
+  min-height: 2.5rem;
+}
+
+.form .terms :global(input) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.form .terms :global(label:has(:focus-visible)) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.form .terms :global(label:has(:checked)) {
+  border-color: var(--color-primary);
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 12%,
+    var(--color-surface)
+  );
+}
+
+.form .terms :global(label:has(:checked) span) {
+  color: var(--color-text);
+}
+
+.form .terms :global(label:has(:checked) span)::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  margin-right: 2px;
+  background: currentColor;
+  mask: url('../../assets/icons/check.svg') center / contain no-repeat;
+}
+
+.form .description {
+  align-self: flex-start;
+  padding-inline: var(--space-1);
+  font-size: var(--font-size-detail);
+}
+
+.summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3);
+  background: var(--color-background);
+  border-radius: var(--radius-card);
   font-size: var(--font-size-detail);
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Delete sits at the start of the footer, away from Cancel and Save. */
+.summary :global(svg) {
+  display: block;
+  width: var(--icon-medium);
+  height: var(--icon-medium);
+  color: var(--color-text-secondary);
+}
+
 .footer-start {
   margin-right: auto;
 }
 
-@media (max-width: 600px) {
-  .footer-start {
-    margin-right: 0;
+@media (max-width: 400px) {
+  .times :global(.field-shell) {
+    padding-inline: var(--space-1);
+  }
+
+  .form .terms {
+    gap: var(--space-1);
+  }
+
+  .form .terms :global(.filter-term-label) {
+    padding-inline: 0;
+  }
+
+  .form .terms :global(.filter-term-text) {
+    white-space: nowrap;
+    font-size: var(--font-size-caption);
   }
 }

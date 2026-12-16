@@ -1,5 +1,6 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import Button from '../ui/Button.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import TextField from '../ui/TextField.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { CreditRangeFilterCriteria } from '../../types/filters';
@@ -59,7 +60,7 @@
   ];
 </script>
 
-<FilterSection title="Credit Hours">
+<ModalSection title="Credit Hours">
   <div class="filter-range-container">
     <div class="filter-range-inputs">
       <TextField
@@ -89,12 +90,13 @@
     </div>
     <div class="filter-quick-select" role="group" aria-label="Credit presets">
       {#each QUICK as q (q.label)}
-        <button
-          class="filter-quick-btn"
-          aria-pressed={minCredits === q.min && maxCredits === q.max}
-          onclick={() => update(q.min, q.max)}>{q.label}</button
+        {@const selected = minCredits === q.min && maxCredits === q.max}
+        <Button
+          variant={selected ? 'primary' : 'secondary'}
+          aria-pressed={selected}
+          onclick={() => update(q.min, q.max)}>{q.label}</Button
         >
       {/each}
     </div>
   </div>
-</FilterSection>
+</ModalSection>
