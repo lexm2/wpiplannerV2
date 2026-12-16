@@ -1,11 +1,12 @@
 /**
- * ProfileStateManager's save path, against a fake storage manager: save()
- * rewrites only the schedules whose object changed since their last
- * successful write.
+ * ProfileStateManager against a fake storage manager: save() rewrites only the
+ * schedules whose object changed since their last successful write, and a
+ * saved selection resolves against the catalog without complaint.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
 import { appState } from '../../src/core/state/appState.svelte';
+import type { Course, Department } from '../../src/types/types';
 import { fakeStorage, makeProfileStateManager } from './profileStateFixtures';
 
 async function settled(psm: ProfileStateManager): Promise<void> {
@@ -79,5 +80,33 @@ describe('ProfileStateManager save', () => {
     psm.save();
     await settled(psm);
     expect(writes).toEqual([b.id]);
+  });
+});
+
+describe('ProfileStateManager catalog resolution', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('logs no error when a saved semester (F) section is resolved again', () => {
+    const lecture = { crn: 5201, number: 'F01', computedTerm: 'F' };
+    const course = {
+      id: 'HI-1100-2026',
+      departmentAbbr: 'HI',
+      number: '1100',
+      lectures: [
+        { section: lecture, compatibleDiscussions: [], compatibleLabs: [] },
+      ],
+    } as unknown as Course;
+    const psm = makeProfileStateManager(fakeStorage().storage);
+    psm.setActiveSchedule(psm.createSchedule('A').id);
+    psm.selectCourse(course);
+    psm.setSelectedSection(course, lecture.number);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    psm.setCourseData([
+      { abbreviation: 'HI', courses: [course] },
+    ] as unknown as Department[]);
+
+    expect(logged).not.toHaveBeenCalled();
+    expect(psm.getSelectedCourse(course)?.selected.lecture?.crn).toBe(5201);
   });
 });
