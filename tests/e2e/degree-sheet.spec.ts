@@ -32,9 +32,9 @@ test('fills in the Workday courses, leaves the rest on the list, and keeps both'
   page,
 }) => {
   await openSheet(app, page, ['CS 3733', 'MA 2071']);
-  const picker = page.locator('.sheet-picker select');
-  await expect(picker.first()).toHaveValue('Computer Science');
-  await expect(picker.last()).toHaveValue('2029');
+  const picker = page.locator('.sheet-picker .picker-trigger');
+  await expect(picker.first()).toHaveText('Computer Science');
+  await expect(picker.last()).toHaveText('2029');
   await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
   await expect(placed(page, BOX.systems)).toContainText('CS 3013');
   await expect(page.locator('.sheet-course')).toHaveCount(2);
@@ -265,8 +265,8 @@ test('shows a sheet without an import, and follows the record after one', async 
   await app.select(['CS 3733']);
   await page.click('#degree-tab');
   await sheetShown(page);
-  const picker = page.locator('.sheet-picker select');
-  await expect(picker.first()).toHaveValue('Computer Science');
+  const picker = page.locator('.sheet-picker .picker-trigger');
+  await expect(picker.first()).toHaveText('Computer Science');
   await drag(page, tile(page, 'CS 3733'), box(page, BOX.free));
   await expect(placed(page, BOX.free)).toContainText('CS 3733');
   // Still there after a reload, though no sheet was ever chosen.
@@ -275,7 +275,7 @@ test('shows a sheet without an import, and follows the record after one', async 
   await expect(placed(page, BOX.free)).toContainText('CS 3733');
 
   await importRecord(page);
-  await expect(picker.last()).toHaveValue('2029');
+  await expect(picker.last()).toHaveText('2029');
   await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
 });
 
@@ -286,11 +286,19 @@ test('picks a sheet by hand, and a first import replaces it', async ({
   await app.open();
   await app.select(['CS 3733']);
   await page.click('#degree-tab');
-  const picker = page.locator('.sheet-picker select');
-  await picker.first().selectOption('Computer Science');
+  const picker = page.locator('.sheet-picker .picker-trigger');
+  await picker.first().click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Computer Science', exact: true })
+    .click();
   await sheetShown(page);
-  await picker.last().selectOption('2030');
-  await expect(picker.last()).toHaveValue('2030');
+  await picker.last().click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '2030', exact: true })
+    .click();
+  await expect(picker.last()).toHaveText('2030');
   await sheetShown(page);
   // Nothing is filled in without a record; the schedule waits on the list.
   await expect(page.locator('.sheet-course')).toHaveCount(0);
@@ -298,16 +306,21 @@ test('picks a sheet by hand, and a first import replaces it', async ({
 
   await importRecord(page);
   await expect(page.locator('.sheet-course').first()).toBeVisible();
-  await expect(picker.last()).toHaveValue('2029');
+  await expect(picker.last()).toHaveText('2029');
 });
 
 test('switching sheets quickly ends on the last one', async ({ app, page }) => {
   await openSheet(app, page);
-  const year = page.locator('.sheet-picker select').last();
-  for (const y of ['2027', '2028', '2030', '2026', '2029'])
-    await year.selectOption(y);
+  const year = page.locator('.sheet-picker .picker-trigger').last();
+  for (const y of ['2027', '2028', '2030', '2026', '2029']) {
+    await year.click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: y, exact: true })
+      .click();
+  }
   await sheetShown(page);
-  await expect(year).toHaveValue('2029');
+  await expect(year).toHaveText('2029');
   await expect(page.locator('.sheet-failed')).toHaveCount(0);
   await expect(page.locator('.sheet-picture canvas')).toHaveCount(1);
 });

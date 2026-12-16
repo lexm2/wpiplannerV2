@@ -75,7 +75,7 @@ function canStart(e: TouchEvent): boolean {
   const target = e.target as Element | null;
   if (
     target?.closest(
-      'input, textarea, select, [contenteditable], .degree-pane [data-entry-key]',
+      'input, textarea, select, dialog, [contenteditable], .degree-pane [data-entry-key]',
     )
   )
     return false;

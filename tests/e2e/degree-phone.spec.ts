@@ -154,7 +154,9 @@ test('keeps the sheet usable when the phone rotates to landscape', async ({
 test('keeps the Degree toolbar on one row at 692px wide', async ({ page }) => {
   await page.setViewportSize({ width: 692, height: 800 });
   await expect(page.locator('.sheet-pan')).toHaveCount(0);
-  const program = await center(page.locator('.sheet-picker-program select'));
+  const program = await center(
+    page.locator('.sheet-picker-program .picker-trigger'),
+  );
   const download = await center(
     page.getByRole('button', { name: 'Download PDF' }),
   );
@@ -162,4 +164,61 @@ test('keeps the Degree toolbar on one row at 692px wide', async ({ page }) => {
   expect((await page.locator('.sheet-bar').boundingBox())!.height).toBeLessThan(
     60,
   );
+});
+
+test('searches programs and picks a concentration on a narrow phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const program = page.getByRole('button', {
+    name: 'Program, Computer Science',
+  });
+  await program.tap();
+  const picker = page.getByRole('dialog', { name: 'Program' });
+  await expect(
+    picker.getByRole('heading', { name: 'C', exact: true }),
+  ).toBeVisible();
+  const search = picker.getByRole('searchbox');
+  await search.fill('xyz');
+  await expect(picker.getByRole('status')).toContainText('No matches');
+  await search.fill('busin');
+  const business = picker.getByRole('button', {
+    name: 'Business',
+    exact: true,
+  });
+  expect((await business.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  await business.tap();
+  const concentration = page.getByRole('button', { name: /^Concentration,/ });
+  await concentration.tap();
+  await page
+    .getByRole('button', { name: 'General Business', exact: true })
+    .tap();
+  await expect(concentration).toHaveText('General Business');
+  await expect(
+    page.getByRole('button', { name: 'Class of, 2029' }),
+  ).toBeInViewport();
+  expect(
+    await page
+      .locator('.sheet-picker')
+      .evaluate(el => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+});
+
+test('dismisses the picker without changing the sheet and supports keyboard selection', async ({
+  page,
+}) => {
+  const program = page.getByRole('button', {
+    name: 'Program, Computer Science',
+  });
+  await program.tap();
+  await page.touchscreen.tap(120, 100);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await program.tap();
+  await page.keyboard.press('Escape');
+  await expect(program).toBeFocused();
+  const year = page.locator('.sheet-picker-year button.picker-trigger');
+  await year.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(year).toHaveText('2028');
 });

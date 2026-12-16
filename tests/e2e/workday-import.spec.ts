@@ -111,9 +111,13 @@ test('an import from another page opens the sheet its file calls for', async ({
   await app.open();
   await page.click('#degree-tab');
   await sheetShown(page);
-  const year = page.locator('.sheet-picker select').last();
-  await year.selectOption('2027');
-  await expect(year).toHaveValue('2027');
+  const year = page.locator('.sheet-picker .picker-trigger').last();
+  await year.click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '2027', exact: true })
+    .click();
+  await expect(year).toHaveText('2027');
 
   // Reloaded, so the list of sheets isn't there until the import asks for it.
   await app.reload();
@@ -125,10 +129,14 @@ test('an import from another page opens the sheet its file calls for', async ({
   await page.getByRole('button', { name: 'Got it' }).click();
   await page.click('#degree-tab');
   await sheetShown(page);
-  await expect(year).toHaveValue('2029');
+  await expect(year).toHaveText('2029');
 
   // A sheet picked after an import outlasts importing the same file again.
-  await year.selectOption('2027');
+  await year.click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '2027', exact: true })
+    .click();
   await page.click('#planner-tab');
   await dropFile(page, '#planner-page main');
   await expect(result(page)).toContainText('class of 2027, which you picked');

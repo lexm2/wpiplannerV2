@@ -1,4 +1,5 @@
 <script lang="ts">
+  import OptionPicker from '../ui/OptionPicker.svelte';
   import type { TrackingSheetIndexEntry } from '../../types/trackingSheet';
   import { closestSheet } from '../../services/degree/sheet/sheetSelection';
   import { degreeState } from './degreeState.svelte';
@@ -57,44 +58,40 @@
   </p>
 {:else if degreeState.index}
   <div class="sheet-picker">
-    <label class="sheet-picker-field sheet-picker-program">
+    <div class="sheet-picker-field sheet-picker-program">
       <span>Program</span>
-      <select
-        value={current?.program ?? ''}
-        onchange={e => change({ program: e.currentTarget.value })}
-      >
-        {#if !current}<option value="" disabled>Choose a program</option>{/if}
-        {#each programs as name (name)}
-          <option value={name}>{name}</option>
-        {/each}
-      </select>
-    </label>
+      <OptionPicker
+        label="Program"
+        value={current?.program}
+        placeholder="Choose a program"
+        options={programs}
+        search="Search programs"
+        section={name => name[0]}
+        onchange={program => change({ program })}
+      />
+    </div>
     {#if current && concentrations.length > 1}
-      <label class="sheet-picker-field sheet-picker-concentration">
+      <div class="sheet-picker-field sheet-picker-concentration">
         <span>Concentration</span>
-        <select
-          value={current.concentration ?? ''}
-          onchange={e =>
-            change({ concentration: e.currentTarget.value || null })}
-        >
-          {#each concentrations as name (name ?? '')}
-            <option value={name ?? ''}>{name ?? 'None'}</option>
-          {/each}
-        </select>
-      </label>
+        <OptionPicker
+          label="Concentration"
+          value={current.concentration ?? 'None'}
+          options={concentrations.map(name => name ?? 'None')}
+          onchange={name =>
+            change({ concentration: name === 'None' ? null : name })}
+        />
+      </div>
     {/if}
     {#if current}
-      <label class="sheet-picker-field">
+      <div class="sheet-picker-field sheet-picker-year">
         <span>Class of</span>
-        <select
-          value={current.classYear}
-          onchange={e => change({ classYear: Number(e.currentTarget.value) })}
-        >
-          {#each years as year (year)}
-            <option value={year}>{year}</option>
-          {/each}
-        </select>
-      </label>
+        <OptionPicker
+          label="Class of"
+          value={String(current.classYear)}
+          options={years.map(String)}
+          onchange={year => change({ classYear: Number(year) })}
+        />
+      </div>
     {/if}
   </div>
 {:else}
