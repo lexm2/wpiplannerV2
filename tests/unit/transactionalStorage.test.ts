@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 /**
  * The localStorage half of TransactionalStorageManager.
  * Schedules live in IndexedDB and need a real IDB, so they are not covered here.

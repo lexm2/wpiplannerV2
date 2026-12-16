@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 /**
  * DebouncedOperation settles every promise it hands out: a call superseded by
  * a newer one, or dropped by cancel(), rejects with CancellationError.
