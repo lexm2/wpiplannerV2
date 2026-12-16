@@ -101,7 +101,6 @@ function requirementsFor(courses: AppliedCourse[]): Requirement[] {
     creditsRequired: null,
     creditsRemaining: null,
     coursesRemaining: null,
-    appliedCourses: courses.filter(c => c.satisfies.includes(rawName)),
   }));
 }
 
@@ -117,7 +116,6 @@ export function record(
     importedAt: '2026-01-01T00:00:00.000Z',
     requirements: requirementsFor(courses),
     courses,
-    credits: { earned: 0, inProgress: 0, transfer: 0, required: null },
     ...extra,
   };
 }

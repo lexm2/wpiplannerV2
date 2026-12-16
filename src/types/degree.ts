@@ -58,14 +58,6 @@ export interface Requirement {
   creditsRequired: number | null;
   creditsRemaining: number | null;
   coursesRemaining: number | null;
-  appliedCourses: AppliedCourse[];
-}
-
-export interface CreditTotals {
-  earned: number;
-  inProgress: number;
-  transfer: number;
-  required: number | null;
 }
 
 export interface StudentRecord {
@@ -76,7 +68,6 @@ export interface StudentRecord {
   importedAt: string; // ISO timestamp
   requirements: Requirement[];
   courses: AppliedCourse[]; // deduped master list
-  credits: CreditTotals;
 }
 
 export const DEGREE_SCHEMA_VERSION = 1 as const;

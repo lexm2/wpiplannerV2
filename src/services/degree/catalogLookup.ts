@@ -21,6 +21,15 @@ export function academicYearForPeriod(
 }
 
 /**
+ * Whether a transcript line's code can be a course's: it opens with a
+ * department in capitals. Other lines have reached the Degree page as courses,
+ * one of them called "Graded". A missing number is let through, since projects
+ * may be registered without one ("CS MQP").
+ */
+export const isCourseCode = (code: string): boolean =>
+  /^[A-Z]{2,}(?![a-z])/.test(code.trim());
+
+/**
  * Candidate {dept, number} pairs parsed from a course code, handling cross-listed
  * codes ("CS 2022/ MA 2201") and both spaced ("CS 3013") and unspaced ("CS3013") forms.
  */

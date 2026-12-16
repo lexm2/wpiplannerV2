@@ -8,6 +8,7 @@ import { modalState } from '../../svelte/modals/modalState.svelte';
 import { yearLabel } from '../../utils/yearLabel';
 import type { ScheduleManagementService } from '../selection/ScheduleManagementService';
 import { openModal, showAppError, uiState } from '../ui/uiState.svelte';
+import { isCourseCode } from './catalogLookup';
 import { unpicked, workdayYears } from './workdaySchedule';
 
 /** What an import did with one academic year's courses. */
@@ -41,9 +42,7 @@ export function isValidStudentRecord(data: unknown): data is StudentRecord {
     typeof r.major === 'string' &&
     typeof r.degree === 'string' &&
     Array.isArray(r.requirements) &&
-    Array.isArray(r.courses) &&
-    typeof r.credits === 'object' &&
-    r.credits !== null
+    Array.isArray(r.courses)
   );
 }
 
@@ -161,7 +160,12 @@ export class DegreeImportService {
     const result = this.storage.loadDegreeRecord();
     if (!result.valid || !result.data) return;
     if (isValidStudentRecord(result.data)) {
-      degreeState.record = result.data;
+      // Records saved before the parser skipped lines that name no course
+      // still hold them.
+      degreeState.record = {
+        ...result.data,
+        courses: result.data.courses.filter(c => isCourseCode(c.code)),
+      };
       degreeState.status = 'ready';
     } else {
       // Stale/incompatible schema - drop it rather than crash.

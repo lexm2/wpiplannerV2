@@ -76,6 +76,19 @@ describe('parseCourseString', () => {
       title: 'Discrete Mathematics',
     });
   });
+
+  it.each(['Graded - Lecture', 'Graded', 'Lecture', 'Graded (In Progress)'])(
+    'takes no course from %j',
+    line => {
+      expect(parseCourseString(line, null, 3, null)).toBeNull();
+    },
+  );
+
+  it('keeps a registration with no course number', () => {
+    expect(
+      parseCourseString('CS MQP - Major Qualifying Project', null, 3, null),
+    ).toMatchObject({ code: 'CS MQP' });
+  });
 });
 
 describe('parseAcademicPeriod', () => {
@@ -176,7 +189,6 @@ describe('parseAcademicProgress', () => {
     const total = record.requirements.find(r => r.category === 'total_credits');
     expect(total?.creditsRequired).toBe(135);
     expect(total?.creditsRemaining).toBe(35.25);
-    expect(record.credits.required).toBe(135);
   });
 
   it('deduplicates a course and records every requirement it satisfies', () => {
@@ -192,9 +204,26 @@ describe('parseAcademicProgress', () => {
   it('flags transfer credit and a semester-long (null-term) activity', () => {
     const record = parseFixture();
     expect(record.courses.some(c => c.isTransfer)).toBe(true);
-    expect(record.credits.transfer).toBeGreaterThan(0);
     const wpe = record.courses.find(c => c.department === 'WPE');
     expect(wpe?.period?.term).toBeNull();
+  });
+
+  it('leaves lines that name no course out of the courses', () => {
+    const row = (course: string) => [
+      'WPI Total Credits Required - Undergraduate - 135 Credits',
+      'In Progress',
+      'None',
+      course,
+      '2025 Fall A Term',
+      '3',
+      'A',
+    ];
+    const record = parseAcademicProgress([
+      ['Requirement'],
+      row('CS 1102 - Accelerated Introduction To Program Design'),
+      row('Graded - Lecture'),
+    ]);
+    expect(record.courses.map(c => c.code)).toEqual(['CS 1102']);
   });
 
   it('classifies the unused-courses bucket so the UI can hide it', () => {
