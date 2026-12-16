@@ -15,12 +15,31 @@ export interface Move {
 }
 
 /**
+ * Everything on the sheet written down where it stands, the courses Workday
+ * placed included. Without that, taking one course out of a row would let
+ * the fill move others into it.
+ */
+function asItStands(placements: Placements, fill: SheetFill): Placements {
+  const next: Placements = { ...placements };
+  for (const entry of fill.list)
+    if (entry.source === 'schedule') delete next[entry.key];
+    else next[entry.key] = LIST;
+  for (const [box, entry] of Object.entries(fill.placed)) next[entry.key] = box;
+  return next;
+}
+
+/** Placements once listed courses go in empty boxes, given as entry -> box. */
+export function placeAll(
+  placements: Placements,
+  fill: SheetFill,
+  boxes: Placements,
+): Placements {
+  return { ...asItStands(placements, fill), ...boxes };
+}
+
+/**
  * Placements after a move. A filled box swaps: its course takes the mover's
  * old box, or the list if the mover came from there.
- *
- * Everything on the sheet is written down where it stands first, the courses
- * Workday placed included. Without that, taking one course out of a row would
- * let auto-fill move others into it.
  */
 export function applyMove(
   placements: Placements,
@@ -28,12 +47,7 @@ export function applyMove(
   { entryKey, from, to }: Move,
 ): Placements {
   if (to === (from ?? LIST)) return placements;
-  const next: Placements = { ...placements };
-  for (const entry of fill.list)
-    if (entry.source === 'schedule') delete next[entry.key];
-    else next[entry.key] = LIST;
-  for (const [box, entry] of Object.entries(fill.placed)) next[entry.key] = box;
-
+  const next = asItStands(placements, fill);
   const occupant = to === LIST ? undefined : fill.placed[to];
   if (occupant) next[occupant.key] = from ?? LIST;
   next[entryKey] = to;

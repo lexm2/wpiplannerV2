@@ -100,6 +100,14 @@
   color: var(--color-text-secondary);
 }
 
+.degree-autofill {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.degree-autofill .btn {
+  width: 100%;
+}
+
 .degree-list-group {
   display: flex;
   flex-direction: column;
@@ -678,6 +686,12 @@ html.is-course-dragging * {
   background: none;
   font-size: var(--font-size-detail);
   white-space: nowrap;
+}
+
+.degree-list-strip .degree-autofill {
+  flex: none;
+  align-self: center;
+  padding: 0;
 }
 
 .degree-list-strip .degree-list-group {

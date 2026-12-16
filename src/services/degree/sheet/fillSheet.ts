@@ -77,7 +77,7 @@ function candidateBoxes(
  * is taken in preference order before any placed entry is asked to move, so
  * an entry only leaves its best box when that is the way to seat another.
  */
-function matchEntries(
+export function matchEntries(
   order: readonly SheetEntry[],
   candidates: ReadonlyMap<SheetEntry, string[]>,
 ): Map<string, SheetEntry> {

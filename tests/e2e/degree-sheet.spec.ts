@@ -91,6 +91,35 @@ test(
   },
 );
 
+test(
+  'autofill places the scheduled courses it is sure of, as one undo step',
+  { tag: '@quick' },
+  async ({ page }) => {
+    // CS 1004 does not count for the major, so it has no certain box.
+    await openSheet(page, ['CS 3733', 'CS 4241', 'CS 1004']);
+    const button = page.getByRole('button', { name: 'Autofill' });
+    await button.click();
+    await expect(placed(page, BOX.design)).toContainText('CS 3733');
+    await expect(placed(page, BOX.cs4000)).toContainText('CS 4241');
+    await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
+    await expect(tile(page, 'CS 1004')).toBeVisible();
+    const status = page.locator('.sheet-status-text');
+    await expect(status).toHaveText(
+      `Placed 2 courses, ${UNPLACED + 1} left for you to place.`,
+    );
+
+    await button.click();
+    await expect(status).toContainText('No course on the list has one certain');
+
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await page.keyboard.press('Control+z');
+    await expect(tile(page, 'CS 3733')).toBeVisible();
+    await expect(tile(page, 'CS 4241')).toBeVisible();
+    await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+    await expect(status).toContainText('Drag a course');
+  },
+);
+
 test('a drag can be called off, undone, and swapped with what it lands on', async ({
   page,
 }) => {

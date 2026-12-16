@@ -3,7 +3,8 @@ import type { TransactionalStorageManager } from '../../core/storage/Transaction
 import type { DegreeSheetConfig } from '../../types/degree';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { logger } from '../../utils/logger';
-import { applyMove } from './sheet/placement';
+import { autofill } from './sheet/autofill';
+import { applyMove, placeAll } from './sheet/placement';
 import { withoutWriting } from './sheet/writing';
 import { readSheetConfig } from './sheet/sheetConfig';
 import { trackingSheetService } from './trackingSheetService';
@@ -139,6 +140,19 @@ class DegreeSheetService {
       applyMove(placements, fill, { entryKey, from, to }),
       box ? withoutWriting(box, written) : written,
     );
+  }
+
+  /**
+   * Put every scheduled course with a certain home in its box, as one undo
+   * step, and leave word of how it went. The rest stay on the list.
+   */
+  autofill(): void {
+    const { activeSheet: sheet, fill, placements, written } = degreeState;
+    if (!sheet || !fill) return;
+    const boxes = autofill(sheet, fill, written);
+    const placed = Object.keys(boxes).length;
+    if (placed) this.mark(sheet.id, placeAll(placements, fill, boxes), written);
+    degreeState.reportAutofill(placed);
   }
 
   /** Save what the student typed, under a writtenKey() or a field's key. */

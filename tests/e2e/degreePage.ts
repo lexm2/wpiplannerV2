@@ -36,6 +36,7 @@ export const BOX = {
   theory: 'computer-science/theory-and-languages/1',
   design: 'computer-science/design/1',
   socialImps: 'computer-science/social-imps/1',
+  cs4000: 'computer-science/cs-4000-or-higher/1',
   mqp: 'computer-science/mqp/1',
   science: 'basic-science-and-or-engineering-science/1',
 } as const;

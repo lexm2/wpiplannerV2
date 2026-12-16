@@ -150,6 +150,24 @@ class DegreeState {
     this.heldKey = entryKey;
   }
 
+  private autofillReport = $state.raw<{
+    placed: number;
+    config: DegreeSheetConfig;
+  } | null>(null);
+
+  /** How many courses the last autofill placed, until the sheet changes again. */
+  autofilled = $derived.by<number | null>(() =>
+    this.autofillReport?.config === this.config
+      ? this.autofillReport.placed
+      : null,
+  );
+
+  reportAutofill(placed: number): void {
+    this.hold(null);
+    this.focusBox(null);
+    this.autofillReport = { placed, config: this.config };
+  }
+
   private focusKey = $state.raw<string | null>(null);
 
   /** The empty box the student was last in, which the status line talks about. */

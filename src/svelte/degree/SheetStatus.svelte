@@ -14,6 +14,18 @@
   const held = $derived(degreeState.held);
   const onSheet = $derived(!!held && degreeState.boxOf.has(held.key));
   const box = $derived(degreeState.focusedBox);
+
+  const courses = (n: number) => `${n} course${n === 1 ? '' : 's'}`;
+  const autofilled = $derived.by(() => {
+    const placed = degreeState.autofilled;
+    if (placed === null) return null;
+    const left = degreeState.fill?.list.length ?? 0;
+    if (!placed)
+      return `No course on the list has one certain spot. ${courses(left)} left for you to place.`;
+    return left
+      ? `Placed ${courses(placed)}, ${left} left for you to place.`
+      : `Placed ${courses(placed)}. Every course is on the sheet.`;
+  });
 </script>
 
 <div class="sheet-status" class:is-holding={held}>
@@ -23,6 +35,8 @@
       {onSheet ? 'Choose the box to move it to.' : 'Choose a box for it.'}
     {:else if box}
       {box.label}
+    {:else if autofilled}
+      {autofilled}
     {:else}
       Drag a course onto any box, or select the course and then the box. You can
       also type in the boxes.

@@ -1,10 +1,12 @@
 <script lang="ts">
   import { appState } from '../../core/state/appState.svelte';
   import { LIST } from '../../services/degree/sheet/fillSheet';
+  import { degreeSheetService } from '../../services/degree/degreeSheetService';
   import { statusWords } from '../../services/degree/sheet/writing';
   import Button from '../ui/Button.svelte';
   import { courseDrag, draggableCourse } from './courseDrag.svelte';
   import { degreeState } from './degreeState.svelte';
+  import { courseElement, refocusAfter } from './focusHelpers';
   import { pickUp } from './placing';
 
   /** The student's courses that are not in a box yet, schedule first. */
@@ -23,6 +25,19 @@
       },
     ].filter(g => g.items.length),
   );
+  const scheduled = $derived(courses.filter(e => e.source === 'schedule'));
+
+  let autofillButton = $state<HTMLElement | null>(null);
+
+  /** The button goes once nothing is left to place; focus then follows a course. */
+  function autofill(): void {
+    const first = scheduled[0]?.key;
+    degreeSheetService.autofill();
+    void refocusAfter(
+      () => autofillButton?.querySelector('button'),
+      () => (first ? courseElement(first) : null),
+    );
+  }
 </script>
 
 <div
@@ -32,6 +47,15 @@
   <h2 class="degree-list-title">
     To place <span class="degree-list-count">{courses.length}</span>
   </h2>
+  {#if scheduled.length}
+    <div class="degree-autofill" bind:this={autofillButton}>
+      <Button
+        icon="WAND"
+        title="Place the scheduled courses that have one certain spot on the sheet"
+        onclick={autofill}>Autofill</Button
+      >
+    </div>
+  {/if}
   {#each groups as group (group.id)}
     <section class="degree-list-group" aria-labelledby="degree-list-{group.id}">
       <h3 class="degree-list-group-title" id="degree-list-{group.id}">
