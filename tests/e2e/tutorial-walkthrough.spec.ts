@@ -1,9 +1,6 @@
 import { test, expect, type App, type Page } from './fixtures';
 import { tutorialStepCount, waitForTutorialState } from './tutorialExpect';
 
-// Each test walks every tutorial step, which takes longer than the shared limit.
-test.describe.configure({ timeout: 120_000 });
-
 /**
  * Walks all four tutorials the way a user does - by really clicking the element
  * each step points at (Next, on a reading step) - and asserts every step
@@ -116,7 +113,7 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
     // lands - so poll for both rather than sampling once.
     let el: Element | null = null;
     let svg: Element | null = null;
-    for (let poll = 0; poll < 40; poll++) {
+    for (let poll = 0; poll < 200; poll++) {
       el = document.querySelector(sel);
       svg = document.querySelector('.tutorial-highlight-svg');
       if (
@@ -125,7 +122,7 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
         svg?.parentElement === el
       )
         break;
-      await sleep(150);
+      await sleep(30);
     }
 
     const matches = document.querySelectorAll(sel).length;
@@ -153,8 +150,8 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
       return !!at && (el.contains(at) || !!at.closest('label')?.contains(el));
     };
     let onArrival = reachable();
-    for (let poll = 0; poll < 20 && !onArrival; poll++) {
-      await sleep(150);
+    for (let poll = 0; poll < 100 && !onArrival; poll++) {
+      await sleep(30);
       onArrival = reachable();
     }
     const stuckButtons = [
@@ -191,7 +188,10 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
     // `e.target.closest(selector)`, so run exactly that against whatever is
     // actually painted at the click point.
     el.scrollIntoView({ block: 'center', inline: 'center' });
-    await sleep(150);
+    // The scroll has to land before the point is hit-tested.
+    await new Promise(r =>
+      requestAnimationFrame(() => requestAnimationFrame(r)),
+    );
     const hit = el.getBoundingClientRect();
     const x = Math.min(
       Math.max(hit.left + hit.width / 2, 1),
@@ -233,7 +233,7 @@ async function waitForAdvance(
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (STEP_KEY(await readStep(page)) !== from) return true;
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(25);
   }
   return false;
 }
@@ -316,7 +316,7 @@ async function walk({ app, page }: { app: App; page: Page }): Promise<void> {
     // Keep walking so one broken step reports the rest instead of hiding them.
     if (!advanced) {
       await forceAdvance(page);
-      await page.waitForTimeout(400);
+      await waitForAdvance(page, STEP_KEY(meta));
     }
   }
 

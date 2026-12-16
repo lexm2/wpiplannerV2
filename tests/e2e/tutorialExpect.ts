@@ -211,7 +211,7 @@ export async function waitForTutorialState(
   const deadline = Date.now() + timeout;
   let mismatches = await appMismatches(page);
   while (mismatches.length > 0 && Date.now() < deadline) {
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(25);
     mismatches = await appMismatches(page);
   }
   return mismatches;

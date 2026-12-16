@@ -1,9 +1,6 @@
 import { test, expect, type Page } from './fixtures';
 import { tutorialStepCount, waitForTutorialState } from './tutorialExpect';
 
-// Each test walks every tutorial step, which takes longer than the shared limit.
-test.describe.configure({ timeout: 120_000 });
-
 /**
  * Guards every tutorial step's "Find Element" target, and that arriving at a
  * step puts the app in the state the step requires.
@@ -59,7 +56,7 @@ async function targetReady(
     const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
     let found = false;
     let highlighted = false;
-    for (let poll = 0; poll < 35; poll++) {
+    for (let poll = 0; poll < 190; poll++) {
       const r = document.querySelector(sel)?.getBoundingClientRect();
       found = !!r && r.width > 0 && r.height > 0;
       // The overlay is drawn inside the step's own target, so one left over
@@ -70,7 +67,7 @@ async function targetReady(
           .querySelector(sel)
           ?.querySelector(':scope > .tutorial-highlight-svg');
       if (found && highlighted) break;
-      await sleep(160);
+      await sleep(30);
     }
     return { found, highlighted };
   }, selector);
@@ -95,7 +92,7 @@ async function aboutMarked(page: Page, about?: string): Promise<boolean> {
         !el.querySelector(':scope > .tutorial-highlight-svg')
       );
     };
-    for (let poll = 0; poll < 35 && !correct(); poll++) await sleep(160);
+    for (let poll = 0; poll < 190 && !correct(); poll++) await sleep(30);
     return correct();
   }, about ?? null);
 }
@@ -138,7 +135,14 @@ test('every tutorial step highlights a real, visible element', async ({
     lastKey = key;
 
     await page.evaluate(() => window.services.tutorial?.service.nextStep());
-    await page.waitForTimeout(350);
+    // The next step, or the end of the last tutorial, is in place by the time
+    // nextStep returns; what follows polls for the app catching up.
+    await expect
+      .poll(async () => {
+        const next = await currentStep(page);
+        return next && `${next.tutorial}#${next.index}`;
+      })
+      .not.toBe(key);
   }
 
   expect(results.length).toBe(expectedSteps);
