@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-16T15:55:23.378Z",
+  "generated": "2026-12-16T22:59:55.109Z",
   "years": {
     "2026": {
       "A": {
@@ -38,7 +38,7 @@
         "startDate": "2027-10-18",
         "endDate": "2027-12-10",
         "offeringPeriod": "2027 Fall B Term",
-        "sampleSize": 3
+        "sampleSize": 1
       },
       "C": {
         "startDate": "2028-01-06",
