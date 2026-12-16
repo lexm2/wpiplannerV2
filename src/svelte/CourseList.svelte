@@ -35,18 +35,45 @@
 
   const view = $derived(uiState.currentView);
 
-  // When searching, preserve relevance ranking from searchUtils; otherwise sort
-  // by department then number. Copy before sorting - `dept.courses` is a
-  // `$state.raw` array we must not mutate in place.
-  const sorted = $derived(
-    filterService.hasFilter('searchText')
-      ? filtered
-      : [...filtered].sort((a, b) => {
-          const deptCompare = a.departmentAbbr.localeCompare(b.departmentAbbr);
-          if (deptCompare !== 0) return deptCompare;
-          return a.number.localeCompare(b.number);
-        }),
+  const orders = [
+    'Code ascending',
+    'Code descending',
+    'Name A–Z',
+    'Name Z–A',
+  ] as const;
+  type Order = (typeof orders)[number] | 'Relevance';
+  let preference = $state<Order>();
+  const options = $derived<readonly Order[]>(
+    filterService.hasFilter('searchText') ? ['Relevance', ...orders] : orders,
   );
+  const order = $derived(preference ?? options[0]);
+  const nextOrder = $derived(
+    options[(options.indexOf(order) + 1) % options.length],
+  );
+
+  function compareCode(a: Course, b: Course): number {
+    return (
+      a.departmentAbbr.localeCompare(b.departmentAbbr) ||
+      a.number.localeCompare(b.number)
+    );
+  }
+
+  // Sort the entire result set before paging, leaving search rankings intact.
+  const sorted = $derived.by(() => {
+    if (order === 'Relevance') return filtered;
+    return [...filtered].sort((a, b) => {
+      switch (order) {
+        case 'Code descending':
+          return compareCode(b, a);
+        case 'Name A–Z':
+          return a.name.localeCompare(b.name) || compareCode(a, b);
+        case 'Name Z–A':
+          return b.name.localeCompare(a.name) || compareCode(a, b);
+        default:
+          return compareCode(a, b);
+      }
+    });
+  });
 
   const displayed = $derived(sorted.slice(0, courseListState.shownCount));
   const hasMore = $derived(sorted.length > courseListState.shownCount);
@@ -67,6 +94,7 @@
   // first page.
   const resultKey = $derived(
     JSON.stringify([
+      order,
       filterService
         .getActiveFilters()
         .map(f => [f.id, f.criteria])
@@ -208,7 +236,23 @@
 
 <div class={listStyles['results-heading']}>
   <h2>Course catalog</h2>
-  <span>{courseCount}</span>
+  <button
+    type="button"
+    aria-label="Sort: {order}"
+    title="Sort by {nextOrder}"
+    onclick={() =>
+      (preference = nextOrder === options[0] ? undefined : nextOrder)}
+  >
+    Sort:
+    {#if order === 'Code ascending' || order === 'Code descending'}
+      Code
+      <span aria-hidden="true" data-ascending={order === 'Code ascending'}>
+        {@html getInlineSVG('SORT_DESCENDING')}
+      </span>
+    {:else}
+      {order}
+    {/if}
+  </button>
 </div>
 {#if appState.loadedDepartments.length === 0}
   <div class="empty-state">Loading courses...</div>
