@@ -62,7 +62,8 @@ async function appMismatches(page: Page): Promise<string[]> {
     async ([appStateUrl, courseListUrl]) => {
       const { appState } = await import(appStateUrl);
       const { courseListState } = await import(courseListUrl);
-      const services = (window as any).services;
+      const services = window.services;
+      if (!services.tutorial) throw new Error('The tutorial is not set up');
       const required: RequiredState | null =
         services.tutorial.service.getRequiredState();
       if (!required) return null;
@@ -86,7 +87,7 @@ async function appMismatches(page: Page): Promise<string[]> {
             ? 'planner'
             : 'other',
         courses,
-        filters: services.filterService.getActiveFilters().map((f: any) => ({
+        filters: services.filterService.getActiveFilters().map(f => ({
           id: f.id,
           criteria: JSON.parse(JSON.stringify(f.criteria)),
         })),
@@ -225,4 +226,13 @@ export async function expectAppMatchesTutorial(
     await waitForTutorialState(page, timeout),
     'the app should be in the state the tutorial step requires',
   ).toEqual([]);
+}
+
+/** How many steps all the registered tutorials have between them. */
+export function tutorialStepCount(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const { tutorial } = window.services;
+    if (!tutorial) throw new Error('The tutorial is not set up');
+    return tutorial.tutorials.reduce((n, t) => n + t.steps.length, 0);
+  });
 }

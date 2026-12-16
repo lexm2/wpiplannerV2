@@ -28,7 +28,7 @@ test.describe('schedule picker More options menu', () => {
 
   async function openPicker(page: Page): Promise<void> {
     await page.evaluate(async () => {
-      const sms = (window as any).services.scheduleManagementService;
+      const sms = window.services.scheduleManagementService;
       await sms.createNewSchedule('Second', { autoActivate: false });
     });
     await page.click('#settings-menu-btn');

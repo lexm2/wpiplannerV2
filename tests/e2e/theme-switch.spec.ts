@@ -30,7 +30,7 @@ async function pageInRows(app: App, page: Page, count: number): Promise<void> {
 function switchAndWatch(page: Page, themeId: string) {
   return page.evaluate(async id => {
     const frame = () => new Promise(r => requestAnimationFrame(r));
-    (window as any).services.themeManager.setTheme(id);
+    window.services.themeManager.setTheme(id);
     let transitions = 0;
     let crossfade = false;
     for (let i = 0; i < 10; i++) {
@@ -90,7 +90,7 @@ test('rapid toggles settle on the last theme with transitions re-enabled', async
   await pageInRows(app, page, 100);
 
   await page.evaluate(() => {
-    const tm = (window as any).services.themeManager;
+    const tm = window.services.themeManager;
     tm.setTheme('wpi-light');
     tm.setTheme('wpi-classic');
     tm.setTheme('high-contrast');
@@ -111,7 +111,7 @@ test.describe('with reduced motion', () => {
     await pageInRows(app, page, 100);
 
     const landedSync = await page.evaluate(() => {
-      (window as any).services.themeManager.setTheme('wpi-light');
+      window.services.themeManager.setTheme('wpi-light');
       // No view transition: the new theme is applied before setTheme returns.
       return document.body.classList.contains('theme-wpi-light');
     });

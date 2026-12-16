@@ -18,12 +18,13 @@ test('the seat meter fills to what is taken at every count', async ({
       ([i, remaining]) => {
         const el = document.querySelectorAll('[data-course-item]')[i];
         const id = el.getAttribute('data-course-id')!;
-        const course = (window as any).services.courseDataService
+        const course = window.services.courseDataService
           .getAllDepartments()
-          .flatMap((d: any) => d.courses)
-          .find((c: any) => c.id === id);
+          .flatMap(d => d.courses)
+          .find(c => c.id === id);
+        if (!course) throw new Error(`No course ${id}`);
         const sections = [
-          ...(course.lectures ?? []).flatMap((l: any) => [
+          ...(course.lectures ?? []).flatMap(l => [
             l.section,
             ...l.compatibleDiscussions,
             ...l.compatibleLabs,
@@ -76,11 +77,11 @@ test('an interest list is not called full in the course details', async ({
     const id = document
       .querySelector('[data-course-item]')!
       .getAttribute('data-course-id')!;
-    const courses = (window as any).services.courseDataService
+    const courses = window.services.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses);
-    const lecture = courses.find((c: any) => c.id === id && c.lectures?.length)
-      .lectures[0];
+      .flatMap(d => d.courses);
+    const lecture = courses.find(c => c.id === id)?.lectures?.[0];
+    if (!lecture) throw new Error(`${id} has no lecture`);
     Object.assign(lecture.section, {
       isInterestList: true,
       seats: 0,

@@ -1,4 +1,5 @@
 import { test, expect, type App, type Page } from './fixtures';
+import { DayOfWeek } from '../../src/types/types';
 import { contrast } from './contrast';
 
 /**
@@ -6,6 +7,14 @@ import { contrast } from './contrast';
  * sharing Escape with modals, the Add Event day pills and Section Info's day
  * order.
  */
+
+const WEEKDAYS = [
+  DayOfWeek.MONDAY,
+  DayOfWeek.TUESDAY,
+  DayOfWeek.WEDNESDAY,
+  DayOfWeek.THURSDAY,
+  DayOfWeek.FRIDAY,
+];
 
 // Longer than the modal's MODAL_IN/MODAL_OUT transitions plus slack.
 const SETTLE_MS = 400;
@@ -39,22 +48,27 @@ test('bookmark filter remains visible under the pointer after toggling', async (
  */
 async function setupSchedule(app: App, page: Page): Promise<string> {
   await app.open();
-  const id = await page.evaluate(async () => {
-    const services = (window as any).services;
-    const courses = services.courseDataService
-      .getAllDepartments()
-      .flatMap((d: any) => d.courses);
-    const course = courses.find((c: any) => {
-      const days = c.lectures?.[0]?.section?.periods?.[0]?.days;
-      return days && days.has('M') && days.has('F') && days.size >= 3;
-    });
-    await services.courseSelectionService.selectCourse(course);
-    await services.courseSelectionService.setSelectedSection(
-      course,
-      course.lectures[0].section.number,
-    );
-    return course.id as string;
-  });
+  const id = await page.evaluate(
+    async ([monday, friday]) => {
+      const services = window.services;
+      const courses = services.courseDataService
+        .getAllDepartments()
+        .flatMap(d => d.courses);
+      const course = courses.find(c => {
+        const days = c.lectures?.[0]?.section?.periods?.[0]?.days;
+        return days && days.has(monday) && days.has(friday) && days.size >= 3;
+      });
+      const lecture = course?.lectures?.[0];
+      if (!course || !lecture) throw new Error('No lecture meets Mon-Fri');
+      await services.courseSelectionService.selectCourse(course);
+      await services.courseSelectionService.setSelectedSection(
+        course,
+        lecture.section.number,
+      );
+      return course.id;
+    },
+    [DayOfWeek.MONDAY, DayOfWeek.FRIDAY],
+  );
   await page.click('#schedule-tab');
   await expect(page.locator('.section-block').first()).toBeVisible();
   return id;
@@ -73,16 +87,17 @@ async function openWizard(page: Page): Promise<void> {
 async function openPickerOnLongCourse(app: App, page: Page): Promise<void> {
   await app.open();
   await page.evaluate(async () => {
-    const services = (window as any).services;
+    const services = window.services;
     const course = services.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => {
+      .flatMap(d => d.courses)
+      .find(c => {
         const terms = new Set(
-          (c.lectures ?? []).map((l: any) => l.section.computedTerm),
+          (c.lectures ?? []).map(l => l.section.computedTerm),
         );
-        return c.lectures?.length >= 4 && terms.size >= 2;
+        return (c.lectures?.length ?? 0) >= 4 && terms.size >= 2;
       });
+    if (!course) throw new Error('No course has four lectures in two terms');
     await services.courseSelectionService.selectCourse(course);
   });
   await page.click('#schedule-tab');
@@ -138,11 +153,12 @@ test('the wizard and section info show the same compact seat meter', async ({
 }) => {
   const id = await setupSchedule(app, page);
   const crn = await page.evaluate(courseId => {
-    const course = (window as any).services.courseDataService
+    const course = window.services.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => c.id === courseId);
-    const section = course.lectures[0].section;
+      .flatMap(d => d.courses)
+      .find(c => c.id === courseId);
+    const section = course?.lectures?.[0]?.section;
+    if (!section) throw new Error(`${courseId} has no lecture`);
     Object.assign(section, { seats: 25, seatsAvailable: 9 });
     return section.crn;
   }, id);
@@ -161,15 +177,19 @@ test('the wizard and section info show the same compact seat meter', async ({
 
 test('section info lists meeting days in week order', async ({ app, page }) => {
   const id = await setupSchedule(app, page);
-  const expected = await page.evaluate(courseId => {
-    const services = (window as any).services;
-    const course = services.courseDataService
-      .getAllDepartments()
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => c.id === courseId);
-    const days: Set<string> = course.lectures[0].section.periods[0].days;
-    return ['M', 'T', 'W', 'R', 'F'].filter(d => days.has(d));
-  }, id);
+  const expected = await page.evaluate(
+    ([courseId, week]) => {
+      const services = window.services;
+      const course = services.courseDataService
+        .getAllDepartments()
+        .flatMap(d => d.courses)
+        .find(c => c.id === courseId);
+      const days = course?.lectures?.[0]?.section.periods[0]?.days;
+      if (!days) throw new Error(`${courseId} has no meeting days`);
+      return week.filter(d => days.has(d));
+    },
+    [id, WEEKDAYS] as const,
+  );
 
   await page.locator(`.section-block[data-course-id="${id}"]`).first().click();
   const week = page.locator('.section-period').first().getByRole('img');
@@ -250,10 +270,11 @@ test.describe('filtering in the section picker', () => {
     await expect(panel).not.toContainText('Department');
 
     const term = await page.evaluate(() => {
-      const { course } = (
-        window as any
-      ).services.courseSelectionService.getSelectedCourses()[0];
-      return course.lectures[0].section.computedTerm as string;
+      const { course } =
+        window.services.courseSelectionService.getSelectedCourses()[0];
+      const section = course.lectures?.[0]?.section;
+      if (!section) throw new Error('The picked course has no lecture');
+      return section.computedTerm;
     });
     await panel.locator(`label[data-term-option="${term}"]`).click();
 
@@ -278,14 +299,12 @@ test.describe('filtering in the section picker', () => {
 
     const active = () =>
       page.evaluate(() =>
-        (window as any).services.filterService
-          .getActiveFilters()
-          .map((x: any) => x.id as string),
+        window.services.filterService.getActiveFilters().map(x => x.id),
       );
 
     // A course filter never hides a chosen course's sections.
     await page.evaluate(() =>
-      (window as any).services.filterService.addFilter('graduateLevel', {
+      window.services.filterService.addFilter('graduateLevel', {
         level: 'graduate',
       }),
     );
@@ -295,7 +314,7 @@ test.describe('filtering in the section picker', () => {
 
     // Clearing the picker's filters leaves the Classes page's alone.
     await page.evaluate(() =>
-      (window as any).services.filterService.addFilter('term', {
+      window.services.filterService.addFilter('term', {
         terms: ['A'],
       }),
     );

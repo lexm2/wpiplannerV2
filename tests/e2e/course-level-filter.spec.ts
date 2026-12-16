@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import type { GraduateLevelFilterCriteria } from '../../src/types/filters';
 
 test('undergrad level sub-bar narrows the course list', async ({
   app,
@@ -12,7 +13,9 @@ test('undergrad level sub-bar narrows the course list', async ({
 
   const criteria = () =>
     page.evaluate(() =>
-      (window as any).services.filterService.getCriteria('graduateLevel'),
+      window.services.filterService.getCriteria<GraduateLevelFilterCriteria>(
+        'graduateLevel',
+      ),
     );
 
   await page.getByRole('button', { name: 'Undergrad', exact: true }).click();

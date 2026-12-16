@@ -15,10 +15,11 @@ const SETTLE_MS = 450;
 async function setupSchedule(app: App, page: Page): Promise<void> {
   await app.open();
   await page.evaluate(async () => {
-    const services = (window as any).services;
+    const services = window.services;
     const cs = services.courseDataService
       .getAllDepartments()
-      .find((d: any) => d.abbreviation === 'CS');
+      .find(d => d.abbreviation === 'CS');
+    if (!cs) throw new Error('There is no CS department');
     for (const course of cs.courses.slice(0, 6)) {
       await services.courseSelectionService.selectCourse(course);
       const section = course.lectures?.[0]?.section;

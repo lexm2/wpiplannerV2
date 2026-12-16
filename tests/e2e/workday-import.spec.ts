@@ -40,13 +40,13 @@ async function dropFile(page: Page, on: string): Promise<void> {
 
 const schedules = (page: Page) =>
   page.evaluate(() => {
-    const s = (window as any).services.scheduleManagementService;
+    const s = window.services.scheduleManagementService;
     return {
       active: s.getActiveSchedule()?.name,
-      all: s.getAllSchedules().map((x: any) => ({
+      all: s.getAllSchedules().map(x => ({
         name: x.name,
         year: x.year,
-        courses: x.selectedCourses.map((c: any) => [
+        courses: x.selectedCourses.map(c => [
           c.course.id,
           c.allowedTerms ?? null,
         ]),
@@ -117,9 +117,7 @@ test('a file dropped on the Schedules window is imported once', async ({
   await dropFile(page, '[data-modal-type="schedule-picker"] .modal-dialog');
   await expect(result(page)).toContainText('a new schedule');
   expect(
-    (await schedules(page)).all.filter((s: any) =>
-      s.name.startsWith('Workday'),
-    ),
+    (await schedules(page)).all.filter(s => s.name.startsWith('Workday')),
   ).toHaveLength(1);
 });
 

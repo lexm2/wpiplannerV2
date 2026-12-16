@@ -13,11 +13,11 @@ const IPHONE_UA =
 /** Select a couple of courses so the schedule sidebar has something to act on. */
 async function selectCourses(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    const s = (window as any).services;
+    const s = window.services;
     const cs = s.courseDataService
       .getAllDepartments()
-      .find((d: any) => d.abbreviation === 'CS');
-    for (const course of cs.courses.slice(0, 2))
+      .find(d => d.abbreviation === 'CS');
+    for (const course of cs?.courses.slice(0, 2) ?? [])
       await s.courseSelectionService.selectCourse(course);
   });
 }
@@ -82,14 +82,14 @@ test.describe('at 1100x800', () => {
     await item.click();
 
     await expectShown(details(page));
-    const name = await page.evaluate(
-      courseId =>
-        (window as any).services.courseDataService
-          .getAllDepartments()
-          .flatMap((d: any) => d.courses)
-          .find((c: any) => c.id === courseId).name,
-      id,
-    );
+    const name = await page.evaluate(courseId => {
+      const course = window.services.courseDataService
+        .getAllDepartments()
+        .flatMap(d => d.courses)
+        .find(c => c.id === courseId);
+      if (!course) throw new Error(`No course ${courseId}`);
+      return course.name;
+    }, id);
     await expect(page.locator('#course-description')).toContainText(name);
     expect(await focusIsWithin(details(page))).toBe(true);
 
@@ -132,10 +132,10 @@ test.describe('at 1100x800', () => {
       ids =>
         ids.map(
           id =>
-            (window as any).services.courseDataService
+            window.services.courseDataService
               .getAllDepartments()
-              .flatMap((d: any) => d.courses)
-              .find((c: any) => c.id === id).departmentAbbr,
+              .flatMap(d => d.courses)
+              .find(c => c.id === id)?.departmentAbbr,
         ),
       codes,
     );
@@ -201,14 +201,17 @@ for (const { name, ...options } of SCHEDULE_CASES) {
       // chosen, not in the header.
       await expect(sidebar.locator('#clear-all-sections-btn')).toHaveCount(0);
       await page.evaluate(async () => {
-        const s = (window as any).services;
+        const s = window.services;
         const course = s.courseSelectionService
           .getSelectedCourses()
-          .map((sc: any) => sc.course)
-          .find((c: any) => c.lectures?.length);
+          .map(sc => sc.course)
+          .find(c => c.lectures?.length);
+        const lecture = course?.lectures?.[0];
+        if (!course || !lecture)
+          throw new Error('No selected course has a lecture');
         await s.courseSelectionService.setSelectedSection(
           course,
-          course.lectures[0].section.number,
+          lecture.section.number,
         );
       });
       const clearAll = sidebar.locator(
@@ -256,11 +259,12 @@ for (const { name, ...options } of SCHEDULE_CASES) {
       await openCourses(app, page);
       const sidebar = scheduleSidebar(page);
       await page.evaluate(async () => {
-        const s = (window as any).services;
+        const s = window.services;
         const course = s.courseDataService
           .getAllDepartments()
-          .flatMap((d: any) => d.courses)
-          .find((c: any) => c.lectures?.length >= 4);
+          .flatMap(d => d.courses)
+          .find(c => (c.lectures?.length ?? 0) >= 4);
+        if (!course) throw new Error('No course has four lectures');
         await s.courseSelectionService.selectCourse(course);
       });
       await sidebar.locator('.schedule-course-header').last().click();

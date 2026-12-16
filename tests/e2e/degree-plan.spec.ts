@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import type { DegreeBucketFilterCriteria } from '../../src/types/filters';
 import { BOX, PDF_JS_NOISE, box, openSheet, tile } from './degreePage';
 
 /** Planning ahead from the sheet: browsing the planner for one empty box. */
@@ -22,10 +23,10 @@ const listedCodes = (page: Page) =>
       ),
     ]);
 const criteria = (page: Page) =>
-  page.evaluate(
-    () =>
-      (window as any).services.filterService.getCriteria('degreeBucket') as
-        { excludedCourses: string[]; label?: string } | undefined,
+  page.evaluate(() =>
+    window.services.filterService.getCriteria<DegreeBucketFilterCriteria>(
+      'degreeBucket',
+    ),
   );
 
 test('Find courses lists what fits an empty course box, and says so', async ({
@@ -64,18 +65,19 @@ test('switching schedules while browsing changes what is left out', async ({
 }) => {
   await openSheet(app, page, ['CS 3733']);
   const idB = await page.evaluate(async () => {
-    const s = (window as any).services;
+    const s = window.services;
     const sms = s.scheduleManagementService;
     const a = sms.getActiveScheduleId();
     const created = await sms.createNewSchedule('B');
-    const cs = s.courseDataService
+    const course = s.courseDataService
       .getAllDepartments()
-      .find((d: any) => d.abbreviation === 'CS').courses;
-    await s.courseSelectionService.selectCourse(
-      cs.find((c: any) => c.number === '2102'),
-    );
+      .find(d => d.abbreviation === 'CS')
+      ?.courses.find(c => c.number === '2102');
+    const id = created.schedule?.id;
+    if (!a || !course || !id) throw new Error('Schedule B was not set up');
+    await s.courseSelectionService.selectCourse(course);
     await sms.setActiveSchedule(a);
-    return created.schedule.id as string;
+    return id;
   });
 
   await box(page, BOX.cs2000b).click();
@@ -87,8 +89,7 @@ test('switching schedules while browsing changes what is left out', async ({
   expect(await excluded()).not.toContain('CS 2102');
 
   await page.evaluate(
-    id =>
-      (window as any).services.scheduleManagementService.setActiveSchedule(id),
+    id => window.services.scheduleManagementService.setActiveSchedule(id),
     idB,
   );
   await expect.poll(excluded).toContain('CS 2102');

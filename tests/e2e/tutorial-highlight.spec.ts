@@ -1,5 +1,5 @@
 import { test, expect, type Page } from './fixtures';
-import { waitForTutorialState } from './tutorialExpect';
+import { tutorialStepCount, waitForTutorialState } from './tutorialExpect';
 
 // Each test walks every tutorial step, which takes longer than the shared limit.
 test.describe.configure({ timeout: 120_000 });
@@ -35,16 +35,17 @@ interface StepResult {
 
 async function currentStep(page: Page) {
   return page.evaluate(() => {
-    const svc = (window as any).services.tutorial.service;
+    const svc = window.services.tutorial?.service;
+    if (!svc) throw new Error('The tutorial is not set up');
     const active = svc.getActiveTutorial();
     const step = svc.getCurrentStep();
     return active && step
       ? {
-          tutorial: active.id as string,
-          index: svc.getCurrentStepIndex() as number,
-          title: step.title as string,
-          selector: step.selector as string,
-          about: step.about as string | undefined,
+          tutorial: active.id,
+          index: svc.getCurrentStepIndex(),
+          title: step.title,
+          selector: step.selector,
+          about: step.about,
         }
       : null;
   });
@@ -103,18 +104,12 @@ test('every tutorial step highlights a real, visible element', async ({
   // A returning visit, so the walk below is the only thing starting a tutorial.
   await app.open();
 
-  const expectedSteps = await page.evaluate(() => {
-    const svc = (window as any).services.tutorial.service;
-    return ([...svc.tutorials.values()] as Array<{ steps: unknown[] }>).reduce(
-      (n, t) => n + t.steps.length,
-      0,
-    );
-  });
+  const expectedSteps = await tutorialStepCount(page);
 
   // The wrapper start() runs sharedSetup (adds the TUT department + a tutorial
   // schedule). onComplete chains welcome -> filtering -> autoSchedule -> schedules,
   // so this single start walks all four tutorials.
-  await page.evaluate(() => (window as any).services.tutorial.start('welcome'));
+  await page.evaluate(() => window.services.tutorial?.start('welcome'));
 
   const results: StepResult[] = [];
   let lastKey = '';
@@ -136,9 +131,7 @@ test('every tutorial step highlights a real, visible element', async ({
     }
     lastKey = key;
 
-    await page.evaluate(() =>
-      (window as any).services.tutorial.service.nextStep(),
-    );
+    await page.evaluate(() => window.services.tutorial?.service.nextStep());
     await page.waitForTimeout(350);
   }
 

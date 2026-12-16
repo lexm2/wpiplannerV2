@@ -4,22 +4,11 @@ test.beforeEach(async ({ app }) => {
   await app.open();
 });
 
-function addCourse(page: any, code: string) {
-  return page.evaluate(async (code: string) => {
-    const svc: any = (window as any).services;
-    const course = svc.courseDataService
-      .getAllDepartments()
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => c.departmentAbbr + c.number === code);
-    await svc.courseSelectionService.selectCourse(course);
-    return course.id;
-  }, code);
-}
-
 test('wizard names its course, shows every meeting, and manages focus', async ({
+  app,
   page,
 }) => {
-  await addCourse(page, 'ML4011');
+  await app.select(['ML 4011']);
   await page.getByRole('button', { name: 'Schedule view' }).click();
   await expect(
     page.locator('#schedule-sidebar-content .incomplete-warning'),
@@ -65,9 +54,10 @@ test('wizard names its course, shows every meeting, and manages focus', async ({
 });
 
 test('Escape closes the wizard before zooming a focused term back out', async ({
+  app,
   page,
 }) => {
-  await addCourse(page, 'ML4011');
+  await app.select(['ML 4011']);
   await page.getByRole('button', { name: 'Schedule view' }).click();
   await page.getByRole('button', { name: 'Zoom to A term' }).click();
   const grid = page.locator('[data-focused-term="A"]');
@@ -86,17 +76,18 @@ test('Escape closes the wizard before zooming a focused term back out', async ({
   }).toPass();
 });
 
-test('removing the course closes the wizard', async ({ page }) => {
-  const id = await addCourse(page, 'PH1120');
+test('removing the course closes the wizard', async ({ app, page }) => {
+  const [id] = await app.select(['PH 1120']);
   await page.getByRole('button', { name: 'Schedule view' }).click();
   await page.locator('.schedule-course-header').first().click();
   await expect(page.locator('[data-crn]').first()).toBeVisible();
-  await page.evaluate(async (id: string) => {
-    const svc: any = (window as any).services;
-    const c = svc.courseSelectionService
+  await page.evaluate(async id => {
+    const svc = window.services;
+    const selected = svc.courseSelectionService
       .getSelectedCourses()
-      .find((s: any) => s.course.id === id).course;
-    await svc.courseSelectionService.unselectCourse(c);
+      .find(s => s.course.id === id);
+    if (!selected) throw new Error(`${id} is not selected`);
+    await svc.courseSelectionService.unselectCourse(selected.course);
   }, id);
   await expect(page.locator('[data-crn]')).toHaveCount(0);
 });
@@ -105,30 +96,30 @@ test('adding a course from another year offers a schedule of that year', async (
   page,
 }) => {
   await page.evaluate(() => {
-    const svc: any = (window as any).services;
+    const svc = window.services;
     const c = svc.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => c.academicYear === 2027);
+      .flatMap(d => d.courses)
+      .find(c => c.academicYear === 2027);
+    if (!c) throw new Error('No 2027 course in the catalog');
     void svc.courseSelectionService.toggleCourseSelection(c);
   });
   await page.getByRole('button', { name: /Create 2027-28 schedule/ }).click();
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const a = (
-          window as any
-        ).services.profileStateManager.getActiveSchedule();
-        return [a.year, a.selectedCourses.length];
+        const a = window.services.profileStateManager.getActiveSchedule();
+        return [a?.year, a?.selectedCourses.length];
       }),
     )
     .toEqual([2027, 1]);
 });
 
 test('Change Sections opens on the current picks and keeps them', async ({
+  app,
   page,
 }) => {
-  await addCourse(page, 'PH1120');
+  await app.select(['PH 1120']);
   await page.getByRole('button', { name: 'Schedule view' }).click();
   const header = page.locator('.schedule-course-header').first();
   await header.click();
@@ -142,8 +133,8 @@ test('Change Sections opens on the current picks and keeps them', async ({
   const picked = () =>
     page.evaluate(
       () =>
-        (window as any).services.courseSelectionService.getSelectedCourses()[0]
-          .selected.lecture?.crn,
+        window.services.courseSelectionService.getSelectedCourses()[0].selected
+          .lecture?.crn,
     );
   // Cancel keeps nothing; commit one lecture first.
   expect(await picked()).toBeUndefined();

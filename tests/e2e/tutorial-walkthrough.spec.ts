@@ -1,5 +1,5 @@
 import { test, expect, type App, type Page } from './fixtures';
-import { waitForTutorialState } from './tutorialExpect';
+import { tutorialStepCount, waitForTutorialState } from './tutorialExpect';
 
 // Each test walks every tutorial step, which takes longer than the shared limit.
 test.describe.configure({ timeout: 120_000 });
@@ -73,9 +73,9 @@ const STEP_KEY = (m: StepMeta | null) =>
 
 async function readStep(page: Page): Promise<StepMeta | null> {
   return page.evaluate(() => {
-    const svc = (window as any).services?.tutorial?.service;
+    const svc = window.services.tutorial?.service;
     const active = svc?.getActiveTutorial();
-    if (!active) return null;
+    if (!svc || !active) return null;
     const index = svc.getCurrentStepIndex();
     const step = svc.getCurrentStep();
     if (!step) return null;
@@ -219,7 +219,7 @@ async function probeStep(page: Page, selector: string): Promise<StepProbe> {
 
 async function forceAdvance(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const svc = (window as any).services?.tutorial?.service;
+    const svc = window.services?.tutorial?.service;
     svc?.disarmCurrentListener();
     svc?.nextStep();
   });
@@ -271,13 +271,7 @@ async function walk({ app, page }: { app: App; page: Page }): Promise<void> {
     ),
   ).toBe('welcome');
 
-  const expectedSteps = await page.evaluate(() => {
-    const svc = (window as any).services.tutorial.service;
-    return ([...svc.tutorials.values()] as Array<{ steps: unknown[] }>).reduce(
-      (n, t) => n + t.steps.length,
-      0,
-    );
-  });
+  const expectedSteps = await tutorialStepCount(page);
 
   const results: StepReport[] = [];
   for (let guard = 0; guard < expectedSteps + 20; guard++) {
@@ -380,17 +374,16 @@ async function walk({ app, page }: { app: App; page: Page }): Promise<void> {
   // cleanupTutorial drops the synthetic TUT department and the throwaway
   // Tutorial schedule, and marks the visit so it never auto-starts again.
   const after = await page.evaluate(() => {
-    const s = (window as any).services;
+    const s = window.services;
     return {
       visited: localStorage.getItem('wpi_visited'),
       tutDepartments: s.courseDataService
         .getAllDepartments()
-        .filter((d: any) => d.abbreviation === 'TUT').length,
+        .filter(d => d.abbreviation === 'TUT').length,
       tutorialSchedules: s.scheduleManagementService
         .getAllSchedules()
         .filter(
-          (sc: any) =>
-            sc.name === 'Tutorial' || sc.name.startsWith('Tutorial ('),
+          sc => sc.name === 'Tutorial' || sc.name.startsWith('Tutorial ('),
         ).length,
     };
   });

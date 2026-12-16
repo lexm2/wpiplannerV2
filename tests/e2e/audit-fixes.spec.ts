@@ -89,9 +89,7 @@ test('theme persists across reload with no flash (ProfileStateManager-backed ada
   page,
 }) => {
   await app.open();
-  await page.evaluate(() =>
-    (window as any).services.themeManager.setTheme('wpi-light'),
-  );
+  await page.evaluate(() => window.services.themeManager.setTheme('wpi-light'));
   await expect
     .poll(() =>
       page.evaluate(() => localStorage.getItem('wpi-planner-preferences')),
@@ -110,7 +108,7 @@ test('theme persists across reload with no flash (ProfileStateManager-backed ada
     bg: getComputedStyle(document.documentElement)
       .getPropertyValue('--color-background')
       .trim(),
-    id: (window as any).services.themeManager.getCurrentThemeId(),
+    id: window.services.themeManager.getCurrentThemeId(),
   }));
 
   expect(settled.id).toBe('wpi-light');
@@ -124,9 +122,10 @@ test(
     await app.open();
 
     const result = await page.evaluate(async () => {
-      const svc: any = (window as any).services;
+      const svc = window.services;
       const sms = svc.scheduleManagementService;
       const id = sms.getActiveScheduleId();
+      if (!id) throw new Error('There is no active schedule');
 
       const exported = await sms.exportSchedule(id);
       if (!exported.success || !exported.data)
@@ -167,7 +166,7 @@ test(
     await app.open({ firstVisit: true });
 
     const state = await page.evaluate(() => ({
-      theme: (window as any).services.themeManager.getCurrentThemeId(),
+      theme: window.services.themeManager.getCurrentThemeId(),
       visited: localStorage.getItem('wpi_visited'),
       expanded: localStorage.getItem('selectedCoursesExpanded'),
       prefs: localStorage.getItem('wpi-planner-preferences'),
@@ -266,11 +265,11 @@ test(
     // CS 2022 Discrete Mathematics: lecture AL01 (348532) + discussion AD01 (348534).
     const opened = await page.evaluate(
       async ([wizardUrl, uiUrl]) => {
-        const svc: any = (window as any).services;
+        const svc = window.services;
         const course = svc.courseDataService
           .getAllDepartments()
-          .flatMap((d: any) => d.courses)
-          .find((c: any) => c.id === 'CS-2022-2026');
+          .flatMap(d => d.courses)
+          .find(c => c.id === 'CS-2022-2026');
         if (!course) return null;
         const ui: any = await import(uiUrl);
         ui.setPage('schedule');
@@ -302,7 +301,7 @@ test(
 
     await page.locator('#wizard-next-btn').click(); // Finish
     await page.waitForFunction(
-      () => !(window as any).services.profileStateManager.hasPendingSaves(),
+      () => !window.services.profileStateManager.hasPendingSaves(),
       undefined,
       { timeout: 15000 },
     );
@@ -310,10 +309,10 @@ test(
     await app.reload();
 
     const afterReload = await page.evaluate(() => {
-      const svc: any = (window as any).services;
+      const svc = window.services;
       const sc = svc.profileStateManager
         .getSelectedCourses()
-        .find((c: any) => c.course.id === 'CS-2022-2026');
+        .find(c => c.course.id === 'CS-2022-2026');
       return {
         lecture: sc?.selected?.lecture?.crn ?? null,
         discussion: sc?.selected?.discussion?.crn ?? null,

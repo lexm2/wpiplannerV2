@@ -84,9 +84,7 @@ test.describe('collapsed header', () => {
   }) => {
     await app.open({ firstVisit: true });
     await expect(page.locator(SKIP)).toBeVisible();
-    await page.evaluate(() =>
-      (window as any).services.tutorial.start('schedules'),
-    );
+    await page.evaluate(() => window.services.tutorial?.start('schedules'));
 
     await expect(page.locator('#schedule-picker-btn')).toBeHidden();
     const gear = page.locator('#settings-menu-btn');
@@ -123,7 +121,7 @@ test.describe('collapsed header', () => {
     await expect(page.locator('.schedule-picker-modal-dialog')).toBeVisible();
     expect(
       await page.evaluate(() =>
-        (window as any).services.tutorial.service.getCurrentStepIndex(),
+        window.services.tutorial?.service.getCurrentStepIndex(),
       ),
     ).toBe(1);
   });

@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import type { LocalCalendarEvent } from '../../src/types/schedule';
 
 /**
  * Every spec imports `test` and `expect` from here instead of
@@ -22,8 +23,13 @@ export interface App {
   open(options?: { firstVisit?: boolean }): Promise<void>;
   /** Reloads the planner and returns once its startup has finished. */
   reload(): Promise<void>;
-  /** Picks courses into the active schedule, by code such as `CS 3733`. */
-  select(codes: string[]): Promise<void>;
+  /**
+   * Picks courses into the active schedule, by code such as `CS 3733`.
+   * Returns their ids.
+   */
+  select(codes: string[]): Promise<string[]>;
+  /** Replaces the active schedule's calendar events, as the app does. */
+  setEvents(events: LocalCalendarEvent[]): Promise<void>;
 }
 
 export const test = base.extend<{
@@ -80,8 +86,9 @@ export const test = base.extend<{
         await ready();
       },
       async select(codes) {
-        await page.evaluate(async picks => {
+        return page.evaluate(async picks => {
           const { courseDataService, courseSelectionService } = window.services;
+          const ids: string[] = [];
           for (const code of picks) {
             const [dept, num] = code.split(' ');
             const course = courseDataService
@@ -90,8 +97,22 @@ export const test = base.extend<{
               ?.courses.find(c => c.number === num);
             if (!course) throw new Error(`${code} is not in the catalog`);
             await courseSelectionService.selectCourse(course);
+            ids.push(course.id);
           }
+          return ids;
         }, codes);
+      },
+      async setEvents(events) {
+        await page.evaluate(localEvents => {
+          const { profileStateManager } = window.services;
+          const schedule = profileStateManager.getActiveSchedule();
+          if (!schedule) throw new Error('There is no active schedule');
+          profileStateManager.updateSchedule(
+            schedule.id,
+            { localEvents },
+            'calendar-event',
+          );
+        }, events);
       },
     });
   },

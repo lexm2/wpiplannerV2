@@ -13,9 +13,7 @@ test('a stale active schedule id falls back to a real schedule', async ({
   await app.open();
   const realId = await page.evaluate(
     () =>
-      (
-        window as any
-      ).services.scheduleManagementService.getActiveScheduleId() as string,
+      window.services.scheduleManagementService.getActiveScheduleId() as string,
   );
   // Let the default schedule's save land, then point the saved id at a
   // schedule that will not be loaded.
@@ -29,8 +27,7 @@ test('a stale active schedule id falls back to a real schedule', async ({
     .poll(() =>
       page.evaluate(
         () =>
-          (window as any).services.profileStateManager.getActiveSchedule()
-            ?.id ?? null,
+          window.services.profileStateManager.getActiveSchedule()?.id ?? null,
       ),
     )
     .toBe(realId);

@@ -13,14 +13,13 @@ test('a reloaded selection uses the live catalog objects', async ({
 
   await app.open();
   const courseId = await page.evaluate(async () => {
-    const svc: any = (window as any).services;
-    const course = svc.courseDataService.getAllDepartments()[0].courses[0];
+    const svc = window.services;
+    const course = svc.courseDataService.getAllDepartments()[0]?.courses[0];
+    const lecture = course?.lectures?.[0];
+    if (!course || !lecture) throw new Error('The first course has no lecture');
     await svc.courseSelectionService.selectCourse(course);
-    svc.profileStateManager.setSelectedSection(
-      course,
-      course.lectures[0].section.number,
-    );
-    return course.id as string;
+    svc.profileStateManager.setSelectedSection(course, lecture.section.number);
+    return course.id;
   });
   // Let the save land before reloading.
   await page.waitForTimeout(500);
@@ -30,17 +29,19 @@ test('a reloaded selection uses the live catalog objects', async ({
   await expect
     .poll(() =>
       page.evaluate(id => {
-        const svc: any = (window as any).services;
+        const svc = window.services;
         const live = svc.courseDataService
           .getAllDepartments()
-          .flatMap((d: any) => d.courses)
-          .find((c: any) => c.id === id);
+          .flatMap(d => d.courses)
+          .find(c => c.id === id);
+        const liveLecture = live?.lectures?.[0]?.section;
+        if (!live || !liveLecture) throw new Error(`${id} left the catalog`);
         const sc = svc.courseSelectionService
           .getSelectedCourses()
-          .find((s: any) => s.course.id === id);
+          .find(s => s.course.id === id);
         return {
           course: sc?.course === live,
-          section: sc?.selected.lecture === live.lectures[0].section,
+          section: sc?.selected.lecture === liveLecture,
         };
       }, courseId),
     )

@@ -138,29 +138,31 @@ async function scheduleOneCourse(
   page: Page,
 ): Promise<{ id: string; otherCrn: string }> {
   const picked = await page.evaluate(async () => {
-    const s = (window as any).services;
+    const s = window.services;
     const course = s.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses)
+      .flatMap(d => d.courses)
       .find(
-        (c: any) =>
+        c =>
           (c.lectures?.length ?? 0) >= 2 &&
           !c.standaloneLabs?.length &&
-          c.lectures.every(
-            (l: any) =>
-              !l.compatibleDiscussions.length && !l.compatibleLabs.length,
+          c.lectures?.every(
+            l => !l.compatibleDiscussions.length && !l.compatibleLabs.length,
           ) &&
-          c.lectures[1].section.computedTerm ===
-            c.lectures[0].section.computedTerm,
+          c.lectures?.[1]?.section.computedTerm ===
+            c.lectures?.[0]?.section.computedTerm,
       );
+    const [first, second] = course?.lectures ?? [];
+    if (!course || !first || !second)
+      throw new Error('No course has two lectures');
     await s.courseSelectionService.selectCourse(course);
     await s.courseSelectionService.setSelectedSection(
       course,
-      course.lectures[0].section.number,
+      first.section.number,
     );
     return {
-      id: course.id as string,
-      otherCrn: String(course.lectures[1].section.crn),
+      id: course.id,
+      otherCrn: String(second.section.crn),
     };
   });
   await page.click('#schedule-tab');
@@ -171,9 +173,9 @@ const selectedLectureCrn = (page: Page, id: string) =>
   page.evaluate(
     courseId =>
       String(
-        (window as any).services.courseSelectionService
+        window.services.courseSelectionService
           .getSelectedCourses()
-          .find((sc: any) => sc.course.id === courseId)?.selected.lecture?.crn,
+          .find(sc => sc.course.id === courseId)?.selected.lecture?.crn,
       ),
     id,
   );

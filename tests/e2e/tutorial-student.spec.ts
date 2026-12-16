@@ -1,6 +1,15 @@
 import { test, expect, type App, type Page } from './fixtures';
 import { PDF_JS_NOISE } from './degreePage';
 import { expectAppMatchesTutorial } from './tutorialExpect';
+import {
+  DEFAULT_RANKING_PREFERENCES,
+  type RankingPreferences,
+} from '../../src/services/scheduling/rankingPreferences';
+import type {
+  ConflictCriteria,
+  SearchTextFilterCriteria,
+  TermFilterCriteria,
+} from '../../src/types/filters';
 
 /**
  * What a tutorial does to a real student's planner, and what it does when the
@@ -20,11 +29,13 @@ type Step = { tutorial: string; index: number; selector: string } | null;
 
 function currentStep(page: Page): Promise<Step> {
   return page.evaluate(() => {
-    const svc = (window as any).services.tutorial.service;
+    const svc = window.services.tutorial?.service;
+    if (!svc) throw new Error('The tutorial is not set up');
     const step = svc.getCurrentStep();
-    return step
+    const active = svc.getActiveTutorial();
+    return step && active
       ? {
-          tutorial: svc.getActiveTutorial().id,
+          tutorial: active.id,
           index: svc.getCurrentStepIndex(),
           selector: step.selector,
         }
@@ -48,12 +59,13 @@ async function firstVisit(app: App, page: Page): Promise<void> {
 async function returningStudent(app: App, page: Page): Promise<void> {
   await app.open();
   await page.evaluate(async () => {
-    const s = (window as any).services;
+    const s = window.services;
     await s.scheduleManagementService.createNewSchedule('My Real Plan');
     const course = s.courseDataService
       .getAllDepartments()
-      .find((d: any) => d.abbreviation === 'CS')
-      .courses.find((c: any) => c.lectures?.length);
+      .find(d => d.abbreviation === 'CS')
+      ?.courses.find(c => c.lectures?.length);
+    if (!course) throw new Error('CS has no course with a lecture');
     await s.courseSelectionService.selectCourse(course);
   });
 }
@@ -84,22 +96,41 @@ async function walkTo(page: Page, key: string): Promise<void> {
 
 const schedules = (page: Page) =>
   page.evaluate(() => {
-    const m = (window as any).services.scheduleManagementService;
+    const m = window.services.scheduleManagementService;
     return {
-      names: m.getAllSchedules().map((s: any) => s.name) as string[],
-      active: m
-        .getAllSchedules()
-        .find((s: any) => s.id === m.getActiveScheduleId())?.name as string,
+      names: m.getAllSchedules().map(s => s.name),
+      active: m.getAllSchedules().find(s => s.id === m.getActiveScheduleId())
+        ?.name as string,
     };
   });
 
-const filters = (page: Page) =>
-  page.evaluate(() =>
-    Object.fromEntries(
-      (window as any).services.filterService
-        .getActiveFilters()
-        .map((f: any) => [f.id, f.criteria]),
-    ),
+/** Saves the student's own ranking: the defaults, but for what is given. */
+function saveRanking(
+  page: Page,
+  own: Partial<RankingPreferences>,
+): Promise<void> {
+  return page.evaluate(
+    autoSchedule =>
+      window.services.profileStateManager.updatePreferences({ autoSchedule }),
+    { ...DEFAULT_RANKING_PREFERENCES, ...own },
+  );
+}
+
+/** What each active filter holds, by filter id; only the ones read here are typed. */
+interface ActiveCriteria {
+  searchText?: SearchTextFilterCriteria;
+  term?: TermFilterCriteria;
+  periodConflict?: ConflictCriteria;
+}
+
+const filters = (page: Page): Promise<ActiveCriteria> =>
+  page.evaluate(
+    () =>
+      Object.fromEntries(
+        window.services.filterService
+          .getActiveFilters()
+          .map(f => [f.id, f.criteria]),
+      ) as ActiveCriteria,
   );
 
 test.describe('from the Degree page', () => {
@@ -112,7 +143,7 @@ test.describe('from the Degree page', () => {
     await returningStudent(app, page);
     await page.fill('.search-input-wrapper input', 'calculus');
     await page.evaluate(() =>
-      (window as any).services.filterService.addFilter('term', {
+      window.services.filterService.addFilter('term', {
         terms: ['A'],
       }),
     );
@@ -153,19 +184,20 @@ test('a tutorial leaves the student’s saved preferences alone', async ({
   const live = () =>
     page.evaluate(
       () =>
-        (window as any).services.profileStateManager.getPreferences()
-          .autoSchedule?.earlyClasses?.importance,
+        window.services.profileStateManager.getPreferences().autoSchedule
+          ?.earlyClasses?.importance,
     );
   const earlyHigh = page.locator(
     '[data-ranking="earlyClasses"] input[value="high"]',
   );
 
   await returningStudent(app, page);
-  await page.evaluate(() =>
-    (window as any).services.profileStateManager.updatePreferences({
-      autoSchedule: { earlyClasses: { importance: 'low' } },
-    }),
-  );
+  await saveRanking(page, {
+    earlyClasses: {
+      ...DEFAULT_RANKING_PREFERENCES.earlyClasses,
+      importance: 'low',
+    },
+  });
   await expect.poll(saved).toBe('low');
 
   await startFromMenu(page, 'autoSchedule');
@@ -195,9 +227,7 @@ test('what the student saves during a tutorial stays saved', async ({
   page,
 }) => {
   await firstVisit(app, page);
-  await page.evaluate(() =>
-    (window as any).services.themeManager.setTheme('wpi-light'),
-  );
+  await page.evaluate(() => window.services.themeManager.setTheme('wpi-light'));
   await expect
     .poll(() =>
       page.evaluate(
@@ -215,7 +245,7 @@ test('a schedule the student named Tutorial is theirs', async ({
 }) => {
   await returningStudent(app, page);
   await page.evaluate(async () => {
-    const m = (window as any).services.scheduleManagementService;
+    const m = window.services.scheduleManagementService;
     await m.createNewSchedule('Tutorial');
     await m.createNewSchedule('Tutorial (study blocks)');
   });
@@ -253,9 +283,7 @@ test('undo stays out of the tutorial, during and after', async ({
   // Undoing past the end would bring the tutorial's schedule back to life.
   await expect
     .poll(() =>
-      page.evaluate(() =>
-        (window as any).services.profileStateManager.canUndo(),
-      ),
+      page.evaluate(() => window.services.profileStateManager.canUndo()),
     )
     .toBe(false);
 });
@@ -300,10 +328,9 @@ test('deleting their only schedule mid-tutorial still leaves them one', async ({
 }) => {
   await firstVisit(app, page);
   await page.evaluate(async () => {
-    const m = (window as any).services.scheduleManagementService;
-    const mine = m
-      .getAllSchedules()
-      .find((s: any) => !s.id.startsWith('tutorial_'));
+    const m = window.services.scheduleManagementService;
+    const mine = m.getAllSchedules().find(s => !s.id.startsWith('tutorial_'));
+    if (!mine) throw new Error('The student has no schedule of their own');
     await m.deleteSchedule(mine.id, { force: true });
   });
 
@@ -321,12 +348,25 @@ test('a reload mid-tutorial leaves no trace', async ({ app, page }) => {
 
   // What older builds wrote: a saved tutorial schedule.
   await page.evaluate(async () => {
-    const { profileStateManager: state } = (window as any).services;
-    await state.storageManager.indexedDBStorage.saveSchedule({
-      ...state.getAllSchedules()[0],
-      id: 'tutorial_old',
-      name: 'Tutorial',
+    const schedule = window.services.profileStateManager.getAllSchedules()[0];
+    const open = indexedDB.open('wpi-planner-db');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(new Error('The database would not open'));
     });
+    // The row an older build left, written under the name the app reads back.
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('schedules', 'readwrite');
+      tx.objectStore('schedules').put({
+        ...schedule,
+        id: 'tutorial_old',
+        name: 'Tutorial',
+        timestamp: Date.now(),
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(new Error('The old schedule was not written'));
+    });
+    db.close();
   });
 
   await app.reload();
@@ -360,9 +400,10 @@ test('a reload mid-tutorial leaves no trace', async ({ app, page }) => {
 
 const picksOfFirstCourse = (page: Page) =>
   page.evaluate(() => {
-    const sc = (window as any).services.courseSelectionService
+    const sc = window.services.courseSelectionService
       .getSelectedCourses()
-      .find((c: any) => c.course.id === 'TUT-2001');
+      .find(c => c.course.id === 'TUT-2001');
+    if (!sc) throw new Error('TUT-2001 is not selected');
     return [sc.selected.lecture?.number, sc.selected.lab?.number];
   });
 
@@ -375,7 +416,7 @@ test('each click does what its step says', async ({ app, page }) => {
   await expectStep(page, 'filtering#3');
   await doStep(page);
   await expect(page.locator('#avoid-conflicts-filter')).toBeChecked();
-  expect((await filters(page)).periodConflict.avoidConflicts).toBe(true);
+  expect((await filters(page)).periodConflict?.avoidConflicts).toBe(true);
   await expectAppMatchesTutorial(page);
 
   const earlyHigh = page.locator(
@@ -402,7 +443,7 @@ test('a stray click is put right by the next step', async ({ app, page }) => {
   // A course removed behind the tutorial's back comes back.
   await walkTo(page, 'welcome#6');
   await page.evaluate(async () => {
-    const s = (window as any).services;
+    const s = window.services;
     const sc = s.courseSelectionService.getSelectedCourses()[0];
     await s.courseSelectionService.unselectCourse(sc.course);
   });
@@ -411,13 +452,11 @@ test('a stray click is put right by the next step', async ({ app, page }) => {
   await expectAppMatchesTutorial(page);
 
   // A filter the step never asked for goes.
-  await page.evaluate(() =>
-    (window as any).services.tutorial.start('filtering'),
-  );
+  await page.evaluate(() => window.services.tutorial?.start('filtering'));
   await expectStep(page, 'filtering#0');
   await walkTo(page, 'filtering#2');
   await page.evaluate(() =>
-    (window as any).services.filterService.addFilter('availability', {
+    window.services.filterService.addFilter('availability', {
       availableOnly: true,
     }),
   );
@@ -432,9 +471,7 @@ test('generating by pressing Next all the way keeps the picks the student made',
   page,
 }) => {
   await firstVisit(app, page);
-  await page.evaluate(() =>
-    (window as any).services.tutorial.start('autoSchedule'),
-  );
+  await page.evaluate(() => window.services.tutorial?.start('autoSchedule'));
   await expectStep(page, 'autoSchedule#0');
   for (let i = 1; i <= 6; i++) {
     await page.locator(NEXT).click();
@@ -450,23 +487,19 @@ test('a student with their own ranking sees the defaults, then gets theirs back'
   app,
   page,
 }) => {
-  const importance = (key: string) =>
+  const importance = (key: keyof RankingPreferences) =>
     page.evaluate(
       k =>
-        (window as any).services.profileStateManager.getPreferences()
-          .autoSchedule?.[k]?.importance,
+        window.services.profileStateManager.getPreferences().autoSchedule?.[k]
+          ?.importance,
       key,
     );
 
   await returningStudent(app, page);
-  await page.evaluate(() =>
-    (window as any).services.profileStateManager.updatePreferences({
-      autoSchedule: {
-        openSeats: { importance: 'off' },
-        lateClasses: { importance: 'high', after: '17:00' },
-      },
-    }),
-  );
+  await saveRanking(page, {
+    openSeats: { importance: 'off' },
+    lateClasses: { importance: 'high', after: '17:00' },
+  });
 
   await startFromMenu(page, 'autoSchedule');
   await walkTo(page, 'autoSchedule#3');
@@ -538,7 +571,7 @@ test('a step that only reads carries the outline on Next, and marks what it desc
   await page.click(NEXT);
   await expectStep(page, 'welcome#4');
   await expect(marked).toHaveCount(0);
-  await page.evaluate(() => (window as any).services.tutorial.start('welcome'));
+  await page.evaluate(() => window.services.tutorial?.start('welcome'));
   await walkTo(page, 'welcome#3');
   await expect(marked).toHaveCount(1);
   await page.click(SKIP);
@@ -596,7 +629,7 @@ test('Find Element brings back what the student closed or left', async ({
   await expectStep(page, 'welcome#8');
 
   // Wandered off to another page.
-  await page.evaluate(() => (window as any).services.tutorial.start('welcome'));
+  await page.evaluate(() => window.services.tutorial?.start('welcome'));
   await expectStep(page, 'welcome#0');
   await walkTo(page, 'welcome#6');
   const target = page.locator(
@@ -615,9 +648,7 @@ test('the keyboard can reach Next from a step inside a window', async ({
   page,
 }) => {
   await firstVisit(app, page);
-  await page.evaluate(() =>
-    (window as any).services.tutorial.start('schedules'),
-  );
+  await page.evaluate(() => window.services.tutorial?.start('schedules'));
   await expectStep(page, 'schedules#0');
   await doStep(page);
   await expect(page.locator('.schedule-picker-modal-dialog')).toBeVisible();
@@ -694,9 +725,9 @@ test('starting a tutorial while one is starting runs just the one', async ({
 }) => {
   await returningStudent(app, page);
   await page.evaluate(() => {
-    const { tutorial } = (window as any).services;
-    void tutorial.start('welcome');
-    void tutorial.start('schedules');
+    const { tutorial } = window.services;
+    void tutorial?.start('welcome');
+    void tutorial?.start('schedules');
   });
   await expectStep(page, 'welcome#0');
   await expect
@@ -711,9 +742,7 @@ test('a step follows its target across a breakpoint', async ({ app, page }) => {
   await firstVisit(app, page);
 
   // The header folds Schedules into the gear menu.
-  await page.evaluate(() =>
-    (window as any).services.tutorial.start('schedules'),
-  );
+  await page.evaluate(() => window.services.tutorial?.start('schedules'));
   await expectStep(page, 'schedules#0');
   await page.setViewportSize({ width: 1100, height: 800 });
   const gear = page.locator('#settings-menu-btn');
@@ -728,7 +757,7 @@ test('a step follows its target across a breakpoint', async ({ app, page }) => {
 
   // The schedule sidebar turns into a drawer.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.evaluate(() => (window as any).services.tutorial.start('welcome'));
+  await page.evaluate(() => window.services.tutorial?.start('welcome'));
   await walkTo(page, 'welcome#6');
   await page.setViewportSize({ width: 900, height: 800 });
   const target = page.locator(
@@ -747,12 +776,12 @@ test.describe('where the box sits', () => {
   ): Promise<void> {
     await app.open();
     await page.evaluate(async n => {
-      const s = (window as any).services;
+      const s = window.services;
       for (let i = 1; i <= n; i++) {
         await s.scheduleManagementService.createNewSchedule(`Plan ${i}`);
       }
-      await s.tutorial.start('schedules');
-      s.tutorial.service.nextStep();
+      await s.tutorial?.start('schedules');
+      s.tutorial?.service.nextStep();
     }, plans);
     await expect(page.locator('.schedule-item').first()).toBeVisible();
     await expectStep(page, 'schedules#1');
@@ -829,9 +858,9 @@ test.describe('where the box sits', () => {
 
     // The step that does point at New Schedule moves it off.
     await page.evaluate(() => {
-      const svc = (window as any).services.tutorial.service;
-      svc.nextStep();
-      svc.nextStep();
+      const svc = window.services.tutorial?.service;
+      svc?.nextStep();
+      svc?.nextStep();
     });
     await expectStep(page, 'schedules#3');
     await expect

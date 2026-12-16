@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from './fixtures';
+import { DayOfWeek } from '../../src/types/types';
+import {
+  AcademicTerm,
+  EventType,
+  type LocalCalendarEvent,
+} from '../../src/types/schedule';
 
 /**
  * The Calendar Events manager: listing, editing, deleting (one and many) the
@@ -18,62 +24,49 @@ async function openSchedule(page: Page): Promise<void> {
 }
 
 const t = (hours: number, minutes = 0) => ({ hours, minutes });
+const base = (id: string, title: string) => ({
+  id,
+  title,
+  visible: true,
+  createdAt: 1000,
+  updatedAt: 1000,
+});
 
-/** Puts four events on the active schedule: three recurring, one one-time. */
-async function seedEvents(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const svc = (window as any).services.profileStateManager;
-    const base = { visible: true, createdAt: 1000, updatedAt: 1000 };
-    svc.updateSchedule(
-      svc.getActiveSchedule().id,
-      {
-        localEvents: [
-          {
-            ...base,
-            id: 'ev-work',
-            title: 'Work Shift',
-            eventType: 'recurring',
-            days: ['M', 'W'],
-            terms: ['A', 'B'],
-            startTime: { hours: 9, minutes: 0 },
-            endTime: { hours: 11, minutes: 0 },
-          },
-          {
-            ...base,
-            id: 'ev-work-2',
-            title: 'Work Shift',
-            description: 'Gordon Library',
-            eventType: 'recurring',
-            days: ['T', 'R'],
-            terms: ['C'],
-            startTime: { hours: 13, minutes: 0 },
-            endTime: { hours: 15, minutes: 0 },
-          },
-          {
-            ...base,
-            id: 'ev-standup',
-            title: 'Standup',
-            eventType: 'recurring',
-            days: ['M'],
-            terms: ['A', 'B', 'C', 'D'],
-            startTime: { hours: 8, minutes: 0 },
-            endTime: { hours: 8, minutes: 30 },
-          },
-          {
-            ...base,
-            id: 'ev-dentist',
-            title: 'Dentist',
-            eventType: 'one-time',
-            date: '2026-11-11',
-            startTime: { hours: 14, minutes: 0 },
-            endTime: { hours: 15, minutes: 0 },
-          },
-        ],
-      },
-      'calendar-event',
-    );
-  });
-}
+/** Four events: three recurring, one one-time. */
+const EVENTS: LocalCalendarEvent[] = [
+  {
+    ...base('ev-work', 'Work Shift'),
+    eventType: EventType.RECURRING,
+    days: [DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY],
+    terms: [AcademicTerm.A, AcademicTerm.B],
+    startTime: t(9),
+    endTime: t(11),
+  },
+  {
+    ...base('ev-work-2', 'Work Shift'),
+    description: 'Gordon Library',
+    eventType: EventType.RECURRING,
+    days: [DayOfWeek.TUESDAY, DayOfWeek.THURSDAY],
+    terms: [AcademicTerm.C],
+    startTime: t(13),
+    endTime: t(15),
+  },
+  {
+    ...base('ev-standup', 'Standup'),
+    eventType: EventType.RECURRING,
+    days: [DayOfWeek.MONDAY],
+    terms: [AcademicTerm.A, AcademicTerm.B, AcademicTerm.C, AcademicTerm.D],
+    startTime: t(8),
+    endTime: t(8, 30),
+  },
+  {
+    ...base('ev-dentist', 'Dentist'),
+    eventType: EventType.ONE_TIME,
+    date: '2026-11-11',
+    startTime: t(14),
+    endTime: t(15),
+  },
+];
 
 const manager = (page: Page) =>
   page.locator('[data-modal-type="calendar-events"]');
@@ -91,9 +84,9 @@ async function openManager(page: Page): Promise<void> {
 async function savedEvent(page: Page, id: string) {
   return page.evaluate(
     eventId =>
-      (window as any).services.profileStateManager
+      window.services.profileStateManager
         .getActiveSchedule()
-        .localEvents.find((e: any) => e.id === eventId),
+        ?.localEvents?.find(e => e.id === eventId),
     id,
   );
 }
@@ -104,7 +97,7 @@ test('lists recurring events first, then one-time ones, with edit actions', asyn
 }) => {
   await app.open();
   await openSchedule(page);
-  await seedEvents(page);
+  await app.setEvents(EVENTS);
   await openManager(page);
 
   await expect(eventRows(page)).toHaveCount(4);
@@ -156,7 +149,7 @@ test('editing an event rejects a blank time, keeps its id and moves its block', 
 }) => {
   await app.open();
   await openSchedule(page);
-  await seedEvents(page);
+  await app.setEvents(EVENTS);
   const block = page
     .locator('[data-term="A"] .external-event-block[data-event-id="ev-work"]')
     .first();
@@ -176,8 +169,8 @@ test('editing an event rejects a blank time, keeps its id and moves its block', 
   await editor(page).getByRole('button', { name: 'Save Changes' }).click();
   await expect(editor(page)).toContainText('Enter an end time');
   const unsaved = await savedEvent(page, 'ev-work');
-  expect(unsaved.startTime).toEqual(t(9));
-  expect(unsaved.endTime).toEqual(t(11));
+  expect(unsaved?.startTime).toEqual(t(9));
+  expect(unsaved?.endTime).toEqual(t(11));
 
   await editor(page).locator('#event-end').fill('13:00');
   await editor(page).getByRole('button', { name: 'Save Changes' }).click();
@@ -186,9 +179,9 @@ test('editing an event rejects a blank time, keeps its id and moves its block', 
   // Back on the list, which shows the new time.
   await expect(eventRows(page).nth(1)).toContainText('9:00 AM-1:00 PM');
   const saved = await savedEvent(page, 'ev-work');
-  expect(saved.createdAt).toBe(1000);
-  expect(saved.updatedAt).toBeGreaterThan(1000);
-  expect(saved.endTime).toEqual(t(13));
+  expect(saved?.createdAt).toBe(1000);
+  expect(saved?.updatedAt).toBeGreaterThan(1000);
+  expect(saved?.endTime).toEqual(t(13));
   await page.keyboard.press('Escape');
   await expect(manager(page)).toHaveCount(0);
 
@@ -202,7 +195,7 @@ test('Delete event in Edit names what it removes and closes both modals', async 
 }) => {
   await app.open();
   await openSchedule(page);
-  await seedEvents(page);
+  await app.setEvents(EVENTS);
   await openManager(page);
   await eventRows(page).nth(0).getByRole('button', { name: /^Edit/ }).click();
   await editor(page).getByRole('button', { name: 'Delete event' }).click();
@@ -224,7 +217,7 @@ test('Delete event in Edit names what it removes and closes both modals', async 
 test('bulk delete is one undo step', async ({ app, page }) => {
   await app.open();
   await openSchedule(page);
-  await seedEvents(page);
+  await app.setEvents(EVENTS);
   await openManager(page);
 
   const bulk = manager(page).getByRole('button', { name: /^Delete selected/ });
@@ -259,7 +252,7 @@ test('clicking an event block on the grid opens Edit', async ({
 }) => {
   await app.open();
   await openSchedule(page);
-  await seedEvents(page);
+  await app.setEvents(EVENTS);
   await page
     .locator('[data-term="C"] .external-event-block[data-event-id="ev-work-2"]')
     .first()
@@ -344,7 +337,7 @@ test('the manager fits a phone and its Calendar Events button lives in the drawe
   await page.setViewportSize({ width: 390, height: 780 });
   await app.open();
   await openSchedule(page);
-  await seedEvents(page);
+  await app.setEvents(EVENTS);
   await page.getByRole('button', { name: /^Courses/ }).click();
   await page.getByRole('button', { name: /Calendar Events/ }).click();
   await expect(manager(page)).toBeVisible();

@@ -67,9 +67,7 @@ test('Escape cancels a rename and leaves the picker open', async ({
   await expect(page.locator(PICKER)).toBeVisible();
   await expect(name).toHaveText(before!);
   const stored = await page.evaluate(
-    () =>
-      (window as any).services.scheduleManagementService.getAllSchedules()[0]
-        .name,
+    () => window.services.scheduleManagementService.getAllSchedules()[0].name,
   );
   expect(stored).toBe(before);
 });
@@ -99,9 +97,9 @@ test('a failed import of a new schedule leaves no empty schedule behind', async 
   ).toHaveLength(1);
 
   const names = await page.evaluate(() =>
-    (window as any).services.scheduleManagementService
+    window.services.scheduleManagementService
       .getAllSchedules()
-      .map((s: any) => s.name),
+      .map(s => s.name),
   );
   expect(names).not.toContain('bad');
 });
@@ -149,9 +147,7 @@ test('a schedule can be switched to from the keyboard', async ({
 }) => {
   await app.open();
   await page.evaluate(() =>
-    (window as any).services.scheduleManagementService.createNewSchedule(
-      'Second plan',
-    ),
+    window.services.scheduleManagementService.createNewSchedule('Second plan'),
   );
   await page.click('#schedule-picker-btn');
   const rows = page.locator(`${PICKER} .schedule-item`);

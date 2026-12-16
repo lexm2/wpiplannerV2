@@ -1,31 +1,32 @@
 import { test, expect, type Page } from './fixtures';
+import type { Course } from '../../src/types/types';
+import { AcademicTerm } from '../../src/types/schedule';
 
 /** Semester (F/S) sections in the course list and the saved selection. */
 
 /** A course whose every section is a fall-semester (F) section. */
 async function fallOnlyCourse(page: Page) {
-  return page.evaluate(() => {
-    const svc: any = (window as any).services;
-    const sectionsOf = (c: any) =>
-      (c.lectures ?? []).flatMap((lg: any) => [
+  return page.evaluate(fall => {
+    const svc = window.services;
+    const sectionsOf = (c: Course) =>
+      (c.lectures ?? []).flatMap(lg => [
         lg.section,
         ...(lg.compatibleDiscussions ?? []),
         ...(lg.compatibleLabs ?? []),
       ]);
     const course = svc.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => {
+      .flatMap(d => d.courses)
+      .find(c => {
         const secs = sectionsOf(c);
-        return (
-          secs.length > 0 && secs.every((s: any) => s.computedTerm === 'F')
-        );
+        return secs.length > 0 && secs.every(s => s.computedTerm === fall);
       });
+    if (!course) throw new Error('No course is offered only in the fall');
     return {
-      id: course.id as string,
+      id: course.id,
       code: `${course.departmentAbbr}${course.number}`,
     };
-  });
+  }, AcademicTerm.F);
 }
 
 test('a fall-only course shows an F badge that opens its sections', async ({
@@ -64,21 +65,22 @@ test('switching to a schedule with a semester section logs no term error', async
   await app.open();
   const { id } = await fallOnlyCourse(page);
   await page.evaluate(async courseId => {
-    const svc: any = (window as any).services;
+    const svc = window.services;
     const departments = svc.courseDataService.getAllDepartments();
     const course = departments
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => c.id === courseId);
+      .flatMap(d => d.courses)
+      .find(c => c.id === courseId);
+    const lecture = course?.lectures?.[0];
+    if (!course || !lecture) throw new Error(`${courseId} has no lecture`);
     await svc.courseSelectionService.selectCourse(course);
-    svc.profileStateManager.setSelectedSection(
-      course,
-      course.lectures[0].section.number,
-    );
+    svc.profileStateManager.setSelectedSection(course, lecture.section.number);
     // Activating a schedule re-resolves its sections against the catalog,
     // which is where a semester term used to be reported as invalid.
     svc.profileStateManager.setCourseData(departments);
     const sms = svc.scheduleManagementService;
-    await sms.setActiveSchedule(sms.getActiveScheduleId());
+    const active = sms.getActiveScheduleId();
+    if (!active) throw new Error('There is no active schedule');
+    await sms.setActiveSchedule(active);
   }, id);
 
   expect(errors.filter(e => e.includes('computedTerm'))).toEqual([]);

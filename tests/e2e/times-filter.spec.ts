@@ -1,5 +1,7 @@
 import { contrast } from './contrast';
 import { test, expect, type Page, type App } from './fixtures';
+import type { Section } from '../../src/types/types';
+import type { TimesFilterCriteria } from '../../src/types/filters';
 
 /**
  * The Times filter's drag-to-select grid, driven with real pointer events:
@@ -78,9 +80,7 @@ async function catalogSpan(page: Page) {
   return page.evaluate(() => {
     let startMin = Infinity;
     let endMin = -Infinity;
-    const depts = (
-      window as any
-    ).services.courseDataService.getAllDepartments();
+    const depts = window.services.courseDataService.getAllDepartments();
     for (const d of depts)
       for (const c of d.courses)
         for (const lg of c.lectures ?? [])
@@ -103,8 +103,8 @@ async function catalogSpan(page: Page) {
 const timesWindows = (page: Page) =>
   page.evaluate(
     () =>
-      (window as any).services.filterService.getCriteria('times')?.windows ??
-      [],
+      window.services.filterService.getCriteria<TimesFilterCriteria>('times')
+        ?.windows ?? [],
   );
 
 const summary = (page: Page) => page.locator(`${GRID} [aria-live]`);
@@ -174,9 +174,7 @@ test('clearing the grid removes the filter entirely', async ({ app, page }) => {
   await expect(summary(page)).toHaveText('Any time');
   expect(await previewCount(page)).toBe(before);
   expect(
-    await page.evaluate(() =>
-      (window as any).services.filterService.hasFilter('times'),
-    ),
+    await page.evaluate(() => window.services.filterService.hasFilter('times')),
   ).toBe(false);
 });
 
@@ -234,10 +232,10 @@ test('avoiding the hours before 8 AM hides sections that start then', async ({
 
   // Every section the list still offers meets no earlier than 8:00.
   const earliest = await page.evaluate(() => {
-    const { courseDataService, filterService } = (window as any).services;
+    const { courseDataService, filterService } = window.services;
     const courses = courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses);
+      .flatMap(d => d.courses);
     let min = Infinity;
     for (const fs of filterService.apply(courses))
       for (const p of fs.section.periods) {
@@ -258,20 +256,18 @@ test('async classes are left out of "only" times unless included, and kept when 
   const toggle = page.locator('#include-async-filter');
   const asyncShown = () =>
     page.evaluate(() => {
-      const svc: any = (window as any).services;
-      const isAsync = (s: any) =>
-        s.periods.every((p: any) => p.isAsync || p.days.size === 0);
+      const svc = window.services;
+      const isAsync = (s: Section) =>
+        s.periods.every(p => p.isAsync || p.days.size === 0);
       const courses = svc.courseDataService
         .getAllDepartments()
-        .flatMap((d: any) => d.courses);
-      return svc.filterService
-        .apply(courses)
-        .some((fs: any) => isAsync(fs.section));
+        .flatMap(d => d.courses);
+      return svc.filterService.apply(courses).some(fs => isAsync(fs.section));
     });
   const storedIncludeAsync = () =>
     page.evaluate(
       () =>
-        (window as any).services.filterService.getCriteria('times')
+        window.services.filterService.getCriteria<TimesFilterCriteria>('times')
           ?.includeAsync,
     );
 

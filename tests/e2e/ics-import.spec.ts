@@ -228,10 +228,11 @@ test('an event named like a catalog course starts unchecked', async ({
   await app.open();
   await openSchedule(page);
   const code = await page.evaluate(() => {
-    const course = (window as any).services.courseDataService
+    const course = window.services.courseDataService
       .getAllDepartments()
-      .flatMap((d: any) => d.courses)
-      .find((c: any) => /^[A-Z]{2,4}$/.test(c.departmentAbbr));
+      .flatMap(d => d.courses)
+      .find(c => /^[A-Z]{2,4}$/.test(c.departmentAbbr));
+    if (!course) throw new Error('No course has a plain department code');
     return `${course.departmentAbbr} ${course.number}`;
   });
   const ics = [

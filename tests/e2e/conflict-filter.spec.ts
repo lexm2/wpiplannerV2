@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import type { ConflictCriteria } from '../../src/types/filters';
 
 /** The conflict filter's semester-spans-quarters toggle in the filter panel. */
 
@@ -13,8 +14,9 @@ async function openFilters(page: Page): Promise<void> {
 const spansCriteria = (page: Page) =>
   page.evaluate(
     () =>
-      (window as any).services.filterService.getCriteria('periodConflict')
-        ?.semesterSpansQuarters,
+      window.services.filterService.getCriteria<ConflictCriteria>(
+        'periodConflict',
+      )?.semesterSpansQuarters,
   );
 
 test('the semester toggle comes on with conflict checking, and off switches to exact-term conflicts', async ({
@@ -33,7 +35,7 @@ test('the semester toggle comes on with conflict checking, and off switches to e
 
   // The choice has to survive a selection change.
   await page.evaluate(async () => {
-    const svc: any = (window as any).services;
+    const svc = window.services;
     const course = svc.courseDataService.getAllDepartments()[0].courses[0];
     await svc.courseSelectionService.selectCourse(course);
   });
