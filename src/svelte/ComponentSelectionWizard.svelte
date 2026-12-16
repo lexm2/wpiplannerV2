@@ -65,7 +65,10 @@
   // Term groups with a running card index for the stagger animation.
   const termGroups = $derived.by(() => {
     let offset = 0;
-    return groupSectionsByTerm(optionInfo.filtered).map(g => {
+    return groupSectionsByTerm(
+      optionInfo.filtered,
+      cfg.existingSelections?.allowedTerms,
+    ).map(g => {
       const startIndex = offset;
       offset += g.sections.length;
       return { ...g, startIndex };

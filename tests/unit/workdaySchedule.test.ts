@@ -114,7 +114,7 @@ describe('workdayYears', () => {
     ]);
     const picks = [only(two), only(labs)];
     for (const sc of picks) expect(sc.selected).toEqual({});
-    expect(unpicked(picks)).toBe(2);
+    expect(unpicked(picks)).toEqual(['CS 1 (A Term)', 'CS 2 (A Term)']);
   });
 
   it('reads a semester course, and one that is only a lab', () => {

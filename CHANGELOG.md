@@ -4,7 +4,7 @@
 
 ### Added
 - Download PDF on the Degree page saves your tracking sheet with everything you've put on it, ready to send to your advisor
-- Drop your Workday progress export (.xlsx) anywhere on the planner, or pick it with Import in Schedules, and this year's courses become a schedule. Each course is set to the term you registered for, and its sections are picked when that term has only one choice. The same import fills in your Degree page
+- Drop your Workday progress export (.xlsx) anywhere on the planner, or pick it with Import in Schedules, and this year's courses become a schedule. Each course is set to the term you registered for, and its sections are picked when that term has only one choice. The import names the courses you still need to pick sections for, and picking them starts with that term. The same import fills in your Degree page
 - Calendar (.ics) files can be dropped on any page, not only Schedule
 
 ### Changed

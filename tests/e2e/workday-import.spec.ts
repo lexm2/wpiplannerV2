@@ -68,7 +68,9 @@ for (const [tab, target] of [
     await page.click(`#${tab}-tab`);
     await dropFile(page, target);
     await expect(result(page)).toContainText(`a new schedule, "${NAME}"`);
-    await expect(result(page)).toContainText('pick sections for it');
+    await expect(result(page)).toContainText(
+      'pick sections for CS 2022 (A Term)',
+    );
     await page.getByRole('button', { name: 'Got it' }).click();
     const now = await schedules(page);
     expect(now.active).toBe(NAME);

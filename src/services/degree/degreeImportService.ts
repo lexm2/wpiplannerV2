@@ -24,8 +24,8 @@ export interface WorkdayScheduleResult {
   isNew: boolean;
   active: boolean;
   added: number;
-  /** Of those added, how many still need their sections chosen. */
-  unpicked: number;
+  /** Of those added, the ones that still need their sections chosen. */
+  unpicked: string[];
   /** Codes the year's catalog doesn't have. */
   missing: string[];
 }
@@ -141,7 +141,7 @@ export class DegreeImportService {
         isNew: false,
         active: false,
         added: 0,
-        unpicked: 0,
+        unpicked: [],
         missing,
       };
       results.push(result);

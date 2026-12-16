@@ -118,9 +118,13 @@ export function getOptionsWithFilterInfo(
   return { filtered: sections, totalBeforeFilter };
 }
 
-/** Group sections by academic term: quarters A-D, then semesters F, S. */
+/**
+ * Group sections by academic term: quarters A-D, then semesters F, S. The terms
+ * in `first` lead, so a course limited to C term doesn't open on A term's.
+ */
 export function groupSectionsByTerm(
   sections: Section[],
+  first: readonly string[] = [],
 ): Array<{ term: string; sections: Section[] }> {
   const grouped = new Map<string, Section[]>();
   for (const section of sections) {
@@ -130,7 +134,11 @@ export function groupSectionsByTerm(
   }
 
   return Array.from(grouped.entries())
-    .sort((a, b) => termRank(a[0]) - termRank(b[0]))
+    .sort(
+      ([a], [b]) =>
+        Number(first.includes(b)) - Number(first.includes(a)) ||
+        termRank(a) - termRank(b),
+    )
     .map(([term, sections]) => ({ term, sections }));
 }
 

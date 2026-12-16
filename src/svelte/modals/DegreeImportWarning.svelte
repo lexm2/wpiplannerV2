@@ -17,9 +17,9 @@
       lines.push(
         `${count(y.added)} from ${yearLabel(y.year)} ${y.added === 1 ? 'is' : 'are'} in ${y.isNew ? 'a new schedule' : 'your schedule'}, "${y.name}".${y.active ? '' : ' Switch to it from Schedules.'}`,
       );
-      if (y.unpicked)
+      if (y.unpicked.length)
         lines.push(
-          `Workday's file doesn't say which section you're in, so pick sections for ${y.unpicked < y.added ? count(y.unpicked) : y.added === 1 ? 'it' : 'them'} on the Schedule page.`,
+          `Workday's file doesn't say which section you're in, so pick sections for ${y.unpicked.join(', ')} on the Schedule page.`,
         );
     } else if (y.name) {
       lines.push(

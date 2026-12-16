@@ -13,6 +13,7 @@ import type {
   SectionsByKind,
 } from '../../types/types';
 import { hasPickedSections } from '../../utils/courseUtils';
+import { termName } from '../../utils/typeGuards';
 import { academicYearForPeriod, findCatalogCourse } from './catalogLookup';
 
 export interface WorkdayYear {
@@ -115,6 +116,13 @@ export function workdayYears(
     }));
 }
 
-/** How many of the courses still need their sections chosen. */
-export const unpicked = (courses: SelectedCourse[]): number =>
-  courses.filter(sc => !hasPickedSections(sc)).length;
+/** The courses that still need their sections chosen, each with its term. */
+export const unpicked = (courses: SelectedCourse[]): string[] =>
+  courses
+    .filter(sc => !hasPickedSections(sc))
+    .map(({ course, allowedTerms }) => {
+      const code = `${course.departmentAbbr} ${course.number}`;
+      return allowedTerms?.length
+        ? `${code} (${allowedTerms.map(t => termName(t)).join(' or ')})`
+        : code;
+    });
