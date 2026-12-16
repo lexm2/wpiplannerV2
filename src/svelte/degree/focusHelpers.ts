@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import { steppedIndex } from '../menuKeys';
 
 /**
  * Hand keyboard focus on after an action unmounts the control that held it
@@ -50,13 +51,8 @@ export function menuKeys(node: HTMLElement) {
 
   function onKeydown(e: KeyboardEvent): void {
     const list = items();
-    if (!list.length) return;
     const at = list.indexOf(document.activeElement as HTMLElement);
-    let next: number | null = null;
-    if (e.key === 'ArrowDown') next = at < 0 ? 0 : (at + 1) % list.length;
-    else if (e.key === 'ArrowUp') next = at <= 0 ? list.length - 1 : at - 1;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = list.length - 1;
+    const next = steppedIndex(e.key, at, list.length);
     if (next === null) return;
     e.preventDefault();
     list[next].focus();

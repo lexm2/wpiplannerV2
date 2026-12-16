@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import ModalHeader from './ModalHeader.svelte';
+  import { backdropDismiss } from '../backdropDismiss';
   import { trapFocus } from './trapFocus';
   import { uiState } from '../../services/ui/uiState.svelte';
   import { fade } from 'svelte/transition';
@@ -44,21 +45,7 @@
   // `|global` because ModalLayer's {#each} unmounts us, so a local outro
   // would never play.
 
-  // A press inside the dialog that is released on the backdrop is reported as
-  // a click on the backdrop (their common ancestor), so only a press that
-  // began there counts as a click-away. Otherwise dragging out of a text field
-  // while selecting would close the window.
-  let pressedOnBackdrop = false;
-
-  function backdropPress(event: PointerEvent): void {
-    pressedOnBackdrop = event.target === event.currentTarget;
-  }
-
-  function backdropClick(event: MouseEvent): void {
-    const pressed = pressedOnBackdrop;
-    pressedOnBackdrop = false;
-    if (pressed && event.target === event.currentTarget) onRequestClose();
-  }
+  const backdrop = backdropDismiss(() => onRequestClose());
 
   function stop(event: MouseEvent): void {
     event.stopPropagation();
@@ -89,8 +76,8 @@
   class="modal-backdrop modal-container {extraClass ?? ''}"
   data-modal-type={typeId}
   transition:scrim|global
-  onpointerdown={backdropPress}
-  onclick={backdropClick}
+  onpointerdown={backdrop.press}
+  onclick={backdrop.click}
   use:fileDropTarget={onFileDrop
     ? { onActiveChange: active => (fileOver = active), onFile: onFileDrop }
     : undefined}

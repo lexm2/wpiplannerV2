@@ -129,13 +129,13 @@
     <Button compact onclick={selectAll}>All</Button>
     <Button compact onclick={selectNone}>None</Button>
   {/snippet}
-  <label class="filter-toggle-label">
+  <label class="toggle-switch-label">
     <input
       type="checkbox"
-      class="filter-toggle"
+      class="toggle-switch"
       bind:checked={isCategoryMode}
     />
-    <span class="filter-toggle-text">Search by Credit Requirements</span>
+    <span class="toggle-switch-text">Search by Credit Requirements</span>
   </label>
   <div class="filter-search-container">
     <TextField

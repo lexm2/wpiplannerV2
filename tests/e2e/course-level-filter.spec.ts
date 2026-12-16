@@ -73,9 +73,7 @@ test.describe('on a phone', () => {
     // Both bars and the section holding them stay inside their boxes.
     const overflow = await page.evaluate(() =>
       [
-        ...document.querySelectorAll(
-          '.filter-modal-dialog .filter-segmented-control',
-        ),
+        ...document.querySelectorAll('.filter-modal-dialog .segmented-control'),
       ].map(el => el.scrollWidth - el.clientWidth),
     );
     expect(overflow.length).toBeGreaterThanOrEqual(2);

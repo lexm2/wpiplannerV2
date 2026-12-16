@@ -410,7 +410,10 @@ test('the chosen mode survives reopening with nothing painted', async ({
   await expect(page.locator(GRID)).toHaveCount(0);
 
   await page.click('#edit-times-btn');
-  await expect(modeButton(page, 'Avoid')).toHaveClass(/\bactive\b/);
+  await expect(modeButton(page, 'Avoid')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   // Painting now applies the remembered mode.
   await drag(page, { day: 1, at: AT_10AM }, { day: 1, at: AT_1130AM });

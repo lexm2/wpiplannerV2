@@ -295,11 +295,7 @@
           />
         </div>
 
-        <div
-          class="filter-segmented-control"
-          role="group"
-          aria-label="Event type"
-        >
+        <div class="segmented-control" role="group" aria-label="Event type">
           <SegmentButton
             selected={recurring}
             onclick={() => chooseType(EventType.RECURRING)}
@@ -348,7 +344,7 @@
                   ? 'Pick at least one term.'
                   : undefined}
               >
-                <div class="filter-term-row {styles.terms}">
+                <div class="term-row {styles.terms}">
                   {#each TERMS as term (term)}
                     <TermToggle
                       {term}

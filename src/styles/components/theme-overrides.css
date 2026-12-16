@@ -102,7 +102,7 @@
 
 /* The segmented control's track is --color-border, which Classic keeps dark
    enough for input outlines; the inactive labels cannot read on it. */
-.theme-wpi-classic .filter-segmented-control {
+.theme-wpi-classic .segmented-control {
   background: var(--color-background-alt);
   border: 1px solid var(--color-border);
 }
@@ -163,11 +163,11 @@
    --color-primary, both black here, so the inactive label was dim grey on black
    and the active pill vanished into the track. A white track with black labels
    leaves the active pill as the one solid black block. */
-.theme-high-contrast .filter-segmented-control {
+.theme-high-contrast .segmented-control {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
 }
 
-.theme-high-contrast .segmented-btn:not(.active) {
+.theme-high-contrast .segmented-btn:not([aria-pressed='true']) {
   color: var(--color-text);
 }

@@ -38,7 +38,7 @@
 </script>
 
 <ModalSection title="Course Level">
-  <div class="filter-segmented-control" role="group" aria-label="Course level">
+  <div class="segmented-control" role="group" aria-label="Course level">
     <SegmentButton
       selected={currentLevel === 'all'}
       onclick={() => setLevel('all')}>All</SegmentButton
@@ -54,7 +54,7 @@
   </div>
   {#if currentLevel === 'undergraduate'}
     <div
-      class="filter-segmented-control filter-segmented-sub"
+      class="segmented-control segmented-sub"
       role="group"
       aria-label="Undergraduate level"
       transition:slideFade={{ duration: 150 }}

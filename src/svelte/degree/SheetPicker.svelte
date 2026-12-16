@@ -64,7 +64,7 @@
         label="Program"
         value={current?.program}
         placeholder="Choose a program"
-        options={programs}
+        options={programs.map(name => ({ value: name, label: name }))}
         search="Search programs"
         section={name => name[0]}
         onchange={program => change({ program })}
@@ -75,10 +75,12 @@
         <span>Concentration</span>
         <OptionPicker
           label="Concentration"
-          value={current.concentration ?? 'None'}
-          options={concentrations.map(name => name ?? 'None')}
-          onchange={name =>
-            change({ concentration: name === 'None' ? null : name })}
+          value={current.concentration}
+          options={concentrations.map(name => ({
+            value: name,
+            label: name ?? 'None',
+          }))}
+          onchange={concentration => change({ concentration })}
         />
       </div>
     {/if}
@@ -87,9 +89,9 @@
         <span>Class of</span>
         <OptionPicker
           label="Class of"
-          value={String(current.classYear)}
-          options={years.map(String)}
-          onchange={year => change({ classYear: Number(year) })}
+          value={current.classYear}
+          options={years.map(year => ({ value: year, label: String(year) }))}
+          onchange={classYear => change({ classYear })}
         />
       </div>
     {/if}

@@ -35,7 +35,7 @@
 </script>
 
 <ModalSection title="Terms">
-  <div class="filter-term-row">
+  <div class="term-row">
     {#each terms as term (term)}
       <TermToggle
         {term}

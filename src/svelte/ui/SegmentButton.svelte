@@ -18,7 +18,7 @@
 
 <Button
   variant={selected ? 'primary' : 'quiet'}
-  class={['segmented-btn', { active: selected }]}
+  class="segmented-btn"
   aria-pressed={selected}
   {onclick}
   {icon}

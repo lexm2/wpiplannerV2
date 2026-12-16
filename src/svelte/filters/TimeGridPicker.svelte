@@ -287,7 +287,7 @@
 
 <div class={styles.wrap}>
   <div class={styles.toolbar}>
-    <div class="filter-segmented-control">
+    <div class="segmented-control">
       <SegmentButton
         selected={gridMode === 'only'}
         onclick={() => setMode('only')}>Only these times</SegmentButton

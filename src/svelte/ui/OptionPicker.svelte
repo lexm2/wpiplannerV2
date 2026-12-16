@@ -1,8 +1,15 @@
-<script lang="ts">
+<script lang="ts" generics="T extends string | number | null">
+  import { backdropDismiss } from '../backdropDismiss';
+  import { steppedIndex } from '../menuKeys';
   import { getInlineSVG } from '../../utils/iconPaths';
   import CloseButton from './CloseButton.svelte';
   import TextField from './TextField.svelte';
 
+  /**
+   * One choice from a list too long, or with names too long, for the browser's
+   * own dropdown to show well on a phone. A short fixed set stays a <select>
+   * or a row of SegmentButtons.
+   */
   let {
     label,
     value,
@@ -13,12 +20,15 @@
     section,
   }: {
     label: string;
-    value: string | undefined;
-    options: string[];
-    onchange: (value: string) => void;
+    /** undefined while nothing is chosen. */
+    value: T | undefined;
+    /** Labels are what is shown and searched, so each must be unique. */
+    options: { value: T; label: string }[];
+    onchange: (value: T) => void;
     placeholder?: string;
     search?: string;
-    section?: (option: string) => string;
+    /** Heading an option is listed under, from its label. */
+    section?: (label: string) => string;
   } = $props();
 
   let trigger: HTMLButtonElement;
@@ -26,12 +36,15 @@
   let list: HTMLDivElement;
   let query = $state('');
   let expanded = $state(false);
+  const shown = $derived(
+    options.find(option => option.value === value)?.label ?? placeholder,
+  );
   const groups = $derived.by(() => {
-    const result = new Map<string, string[]>();
+    const result = new Map<string, typeof options>();
     const term = query.trim().toLowerCase();
     for (const option of options) {
-      if (!option.toLowerCase().includes(term)) continue;
-      const key = section?.(option) ?? '';
+      if (!option.label.toLowerCase().includes(term)) continue;
+      const key = section?.(option.label) ?? '';
       if (!result.has(key)) result.set(key, []);
       result.get(key)!.push(option);
     }
@@ -89,6 +102,8 @@
     trigger.focus({ preventScroll: true });
   }
 
+  const backdrop = backdropDismiss(close);
+
   function keys(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -99,18 +114,16 @@
     const input = event.target instanceof HTMLInputElement;
     const items = [...dialog.querySelectorAll<HTMLButtonElement>('.choice')];
     if (!items.length || event.isComposing) return;
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    let next: number;
-    if (event.key === 'ArrowDown') next = (index + 1) % items.length;
-    else if (event.key === 'ArrowUp')
-      next = index <= 0 ? items.length - 1 : index - 1;
-    else if (!input && event.key === 'Home') next = 0;
-    else if (!input && event.key === 'End') next = items.length - 1;
-    else if (input && event.key === 'Enter') {
+    if (input && event.key === 'Enter') {
       event.preventDefault();
       items[0].click();
       return;
-    } else return;
+    }
+    // In the search field these two move the caret.
+    if (input && (event.key === 'Home' || event.key === 'End')) return;
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = steppedIndex(event.key, at, items.length);
+    if (next === null) return;
     event.preventDefault();
     items[next].focus();
   }
@@ -120,13 +133,13 @@
   type="button"
   class="picker-trigger"
   bind:this={trigger}
-  aria-label="{label}, {value ?? placeholder}"
+  aria-label="{label}, {shown}"
   aria-haspopup="dialog"
   aria-expanded={expanded}
-  title={value ?? placeholder}
+  title={shown}
   onclick={open}
 >
-  <span>{value ?? placeholder}</span>
+  <span>{shown}</span>
   {@html getInlineSVG('CHEVRON_DOWN')}
 </button>
 <dialog
@@ -135,9 +148,8 @@
   class:searchable={search}
   onkeydown={keys}
   oncancel={close}
-  onpointerdown={event => {
-    if (event.target === dialog) close();
-  }}
+  onpointerdown={backdrop.press}
+  onclick={backdrop.click}
 >
   <div class="panel">
     <header>
@@ -158,15 +170,15 @@
     <div class="options" bind:this={list}>
       {#each groups as [heading, choices] (heading)}
         {#if heading}<h3>{heading}</h3>{/if}
-        {#each choices as option (option)}
+        {#each choices as option (option.label)}
           <button
             type="button"
             class="choice"
-            aria-pressed={option === value}
+            aria-pressed={option.value === value}
             onclick={() => {
               close();
-              onchange(option);
-            }}>{option}</button
+              onchange(option.value);
+            }}>{option.label}</button
           >
         {/each}
       {:else}

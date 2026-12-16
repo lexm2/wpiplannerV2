@@ -48,7 +48,7 @@
   }
 }
 
-.form .terms :global(.filter-term-label) {
+.form .terms :global(.term-toggle) {
   justify-content: center;
   padding-inline: var(--space-1);
   position: relative;
@@ -124,11 +124,11 @@
     gap: var(--space-1);
   }
 
-  .form .terms :global(.filter-term-label) {
+  .form .terms :global(.term-toggle) {
     padding-inline: 0;
   }
 
-  .form .terms :global(.filter-term-text) {
+  .form .terms :global(.term-toggle-text) {
     white-space: nowrap;
     font-size: var(--font-size-caption);
   }

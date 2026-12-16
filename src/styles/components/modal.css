@@ -346,7 +346,7 @@ html.is-mobile .section-period-type {
 
 /* The off track is --color-border, which nearly matches the footer's own
    background; mix in the secondary text colour so it reads as a switch. */
-.time-grid-modal .modal-footer .filter-toggle:not(:checked) {
+.time-grid-modal .modal-footer .toggle-switch:not(:checked) {
   background: color-mix(in srgb, var(--color-text-secondary) 45%, transparent);
 }
 
@@ -357,7 +357,7 @@ html.is-mobile .time-grid-modal .modal-dialog {
 }
 
 /* Phones stack the footer with Done on top; keep the toggle at the right. */
-html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
+html.is-mobile .time-grid-modal .modal-footer .toggle-switch-label {
   align-self: flex-end;
 }
 
@@ -624,7 +624,7 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
 }
 
 /* Availability Filter Toggle */
-.filter-toggle-label {
+.toggle-switch-label {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -632,7 +632,7 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   padding: var(--space-2);
 }
 
-.filter-toggle {
+.toggle-switch {
   position: relative;
   /* Never squeezed by a long label beside it, so every switch is one size. */
   flex-shrink: 0;
@@ -647,16 +647,16 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   margin: 0;
 }
 
-.filter-toggle:focus-visible {
+.toggle-switch:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-.filter-toggle:checked {
+.toggle-switch:checked {
   background: var(--color-primary);
 }
 
-.filter-toggle::before {
+.toggle-switch::before {
   content: '';
   position: absolute;
   top: 2px;
@@ -670,11 +670,11 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   transition: var(--effect-transition);
 }
 
-.filter-toggle:checked::before {
+.toggle-switch:checked::before {
   transform: translateX(26px);
 }
 
-.filter-toggle-text {
+.toggle-switch-text {
   font-size: var(--font-size-detail);
   color: var(--color-text);
   user-select: none;
@@ -761,7 +761,7 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   gap: var(--space-3);
 }
 
-.filter-count {
+.modal-title-count {
   color: var(--color-primary);
   font-weight: var(--font-weight-medium);
   font-size: var(--font-size-detail);
@@ -880,7 +880,7 @@ html.is-mobile .filter-preview {
 }
 
 /* ===== Segmented Control (3-position switch) ===== */
-.filter-segmented-control {
+.segmented-control {
   display: flex;
   background: var(--color-background);
   border: 1px solid var(--color-rule);
@@ -889,13 +889,13 @@ html.is-mobile .filter-preview {
   gap: var(--space-1);
 }
 
-.filter-segmented-sub {
+.segmented-sub {
   margin-top: var(--space-2);
 }
 
 /* Five buttons across a phone-width modal: let them shrink below their
    content width and trim the side padding so "4000" is not clipped. */
-.filter-segmented-sub .segmented-btn {
+.segmented-sub .segmented-btn {
   min-width: 0;
   padding-inline: var(--space-1);
 }
@@ -907,14 +907,14 @@ html.is-mobile .filter-preview {
   border-radius: var(--radius-small);
 }
 
-.filter-term-row {
+.term-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: space-between;
 }
 
-.filter-term-row .filter-term-label {
+.term-toggle {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -926,25 +926,25 @@ html.is-mobile .filter-preview {
   transition: var(--effect-transition);
 }
 
-.filter-term-row .filter-term-label:hover {
+.term-toggle:hover {
   border-color: var(--color-primary);
 }
 
-.filter-toggle--compact {
+.toggle-switch--compact {
   width: 44px;
   height: 22px;
 }
 
-.filter-toggle--compact::before {
+.toggle-switch--compact::before {
   width: 18px;
   height: 18px;
 }
 
-.filter-toggle--compact:checked::before {
+.toggle-switch--compact:checked::before {
   transform: translateX(22px);
 }
 
-.filter-term-text {
+.term-toggle-text {
   font-size: var(--font-size-card);
   font-weight: var(--font-weight-bold);
   color: var(--color-text);
@@ -952,7 +952,7 @@ html.is-mobile .filter-preview {
 }
 
 @media (max-width: 700px) {
-  .filter-term-row .filter-toggle {
+  .term-toggle .toggle-switch {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -960,22 +960,22 @@ html.is-mobile .filter-preview {
     opacity: 0;
   }
 
-  .filter-term-label:has(:focus-visible) {
+  .term-toggle:has(:focus-visible) {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 
-  .filter-term-row .filter-term-label {
+  .term-toggle {
     position: relative;
     gap: 0;
   }
 
-  .filter-term-row .filter-term-label:has(input:checked) {
+  .term-toggle:has(input:checked) {
     background: var(--color-primary);
     border-color: var(--color-primary);
   }
 
-  .filter-term-row .filter-term-label:has(input:checked) .filter-term-text {
+  .term-toggle:has(input:checked) .term-toggle-text {
     color: var(--color-text-inverse);
   }
 }

@@ -36,7 +36,7 @@
 
 {#if years.length > 1}
   <ModalSection title="Academic Year">
-    <div class="filter-segmented-control">
+    <div class="segmented-control">
       <SegmentButton
         selected={currentYear === 'all'}
         onclick={() => setYear('all')}>All</SegmentButton

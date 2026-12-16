@@ -155,13 +155,13 @@
       />
     </Field>
   </div>
-  <label class="filter-toggle-label filter-subsection">
+  <label class="toggle-switch-label filter-subsection">
     <input
       type="checkbox"
-      class="filter-toggle"
+      class="toggle-switch"
       bind:checked={includeWithoutData}
     />
-    <span class="filter-toggle-text">Include professors without RMP data</span>
+    <span class="toggle-switch-text">Include professors without RMP data</span>
   </label>
   <div class="filter-hint">
     <small>Note: Filters are off when at default ranges.</small>

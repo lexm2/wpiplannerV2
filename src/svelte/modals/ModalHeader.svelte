@@ -15,7 +15,7 @@
 <div class="modal-header">
   <h2 class="modal-title">
     {title}
-    {#if count}<span class="filter-count">({count})</span>{/if}
+    {#if count}<span class="modal-title-count">({count})</span>{/if}
   </h2>
   {#if onClose}<CloseButton onclick={onClose} />{/if}
 </div>

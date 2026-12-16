@@ -45,31 +45,31 @@ export function openingKey(e: KeyboardEvent): 'first' | 'last' | null {
   return null;
 }
 
+/**
+ * Where a list's navigation key moves focus from item `at` (-1 when none has
+ * it) of `length`, wrapping at both ends. Null for any other key.
+ */
+export function steppedIndex(
+  key: string,
+  at: number,
+  length: number,
+): number | null {
+  if (length === 0) return null;
+  if (key === 'ArrowDown') return (at + 1) % length;
+  if (key === 'ArrowUp') return at <= 0 ? length - 1 : at - 1;
+  if (key === 'Home') return 0;
+  if (key === 'End') return length - 1;
+  return null;
+}
+
 export function menuKeys(node: HTMLElement, params: MenuKeysParams) {
   let current = params;
 
   function onKeydown(e: KeyboardEvent): void {
     const items = itemsOf(node);
-    if (items.length === 0) return;
     const at = items.indexOf(document.activeElement as HTMLElement);
-    let next: number;
-    switch (e.key) {
-      case 'ArrowDown':
-        next = at < 0 ? 0 : (at + 1) % items.length;
-        break;
-      case 'ArrowUp':
-        next =
-          at < 0 ? items.length - 1 : (at - 1 + items.length) % items.length;
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = items.length - 1;
-        break;
-      default:
-        return;
-    }
+    const next = steppedIndex(e.key, at, items.length);
+    if (next === null) return;
     e.preventDefault();
     items[next].focus();
   }

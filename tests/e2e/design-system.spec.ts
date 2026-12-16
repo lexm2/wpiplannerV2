@@ -29,6 +29,16 @@ test('gallery previews real controls without changing saved preferences', async 
   await expect(page.getByText('Selected', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  const program = page.getByRole('button', { name: /^Program,/ });
+  await program.click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Chemistry' })
+    .click();
+  await expect(program).toHaveText('Chemistry');
+  const oneTime = page.getByRole('button', { name: 'One-time' });
+  await oneTime.click();
+  await expect(oneTime).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('slider').press('Home');
   await expect(page.getByRole('meter')).toHaveJSProperty('value', 25);
   await expect(page.getByText('Full', { exact: true })).toBeVisible();

@@ -9,6 +9,10 @@
   import SectionSummary from '../ui/SectionSummary.svelte';
   import ProfessorRatings from '../ui/ProfessorRatings.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
+  import EventSummary from '../ui/EventSummary.svelte';
+  import OptionPicker from '../ui/OptionPicker.svelte';
+  import SegmentButton from '../ui/SegmentButton.svelte';
+  import TermToggle from '../ui/TermToggle.svelte';
 
   const manager = ThemeManager.getInstance();
   let theme = $state(manager.getCurrentThemeId());
@@ -17,6 +21,10 @@
   let bookmarked = $state(false);
   let name = $state('Fall schedule');
   let applied = $state('');
+  const PROGRAMS = ['Architectural Engineering', 'Biology', 'Chemistry'];
+  let program = $state(PROGRAMS[1]);
+  let recurring = $state(true);
+  let terms = $state(['A', 'B']);
   const capacity = $derived({
     seats: 25,
     seatsAvailable: seats,
@@ -152,6 +160,52 @@
             ? 'Previewing ' + applied
             : ''}</output
         >
+      </div>
+      <h2>Choices</h2>
+      <div class="planner-card">
+        <OptionPicker
+          label="Program"
+          value={program}
+          options={PROGRAMS.map(value => ({ value, label: value }))}
+          search="Search programs"
+          section={label => label[0]}
+          onchange={value => (program = value)}
+        />
+        <div class="segmented-control" role="group" aria-label="Event type">
+          <SegmentButton
+            icon="CALENDAR_REPEAT"
+            selected={recurring}
+            onclick={() => (recurring = true)}>Recurring</SegmentButton
+          >
+          <SegmentButton
+            icon="CALENDAR_DOWN"
+            selected={!recurring}
+            onclick={() => (recurring = false)}>One-time</SegmentButton
+          >
+        </div>
+        <div class="term-row" role="group" aria-label="Event terms">
+          {#each ['A', 'B', 'C', 'D'] as term (term)}
+            <TermToggle
+              {term}
+              checked={terms.includes(term)}
+              onchange={on =>
+                (terms = on ? [...terms, term] : terms.filter(t => t !== term))}
+            />
+          {/each}
+        </div>
+        <EventSummary
+          title="Study group"
+          when={recurring ? 'Mon, Thu' : 'Wed, Nov 11, 2026'}
+          time="1:00 PM - 2:00 PM"
+          terms={recurring ? [...terms].sort() : []}
+          description="Library, second floor"
+        />
+        <div class="row">
+          <Button compact onclick={() => (terms = ['A', 'B', 'C', 'D'])}
+            >Select all</Button
+          >
+          <Button compact onclick={() => (terms = [])}>None</Button>
+        </div>
       </div>
       <h2>Status colors</h2>
       <div class="planner-card">
