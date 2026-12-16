@@ -281,12 +281,12 @@ test(
       [wizardServiceUrl, uiStateUrl],
     );
     expect(opened).toBe('CS-2022-2026');
-    await page.waitForTimeout(600);
 
     // Before anything is picked, no crumb may claim completion.
     const discussionCrumb = page.locator('button[data-step="discussion"]');
-    await page.locator('[data-crn="348532"]').click(); // lecture AL01
-    await page.waitForTimeout(300);
+    const lecture = page.locator('[data-crn="348532"]'); // lecture AL01
+    await lecture.click();
+    await expect(lecture).toHaveAttribute('aria-pressed', 'true');
     await expect(discussionCrumb).toHaveCount(1);
     expect(await discussionCrumb.getAttribute('class')).not.toMatch(
       /completed/,
@@ -294,17 +294,11 @@ test(
     await expect(discussionCrumb.locator('text=✓')).toHaveCount(0);
 
     await page.locator('#wizard-next-btn').click(); // -> discussion step
-    await page.waitForTimeout(400);
     await page.locator('[data-crn="348534"]').click(); // discussion AD01
-    await page.waitForTimeout(300);
-    expect(await discussionCrumb.getAttribute('class')).toMatch(/completed/);
+    await expect(discussionCrumb).toHaveClass(/completed/);
 
     await page.locator('#wizard-next-btn').click(); // Finish
-    await page.waitForFunction(
-      () => !window.services.profileStateManager.hasPendingSaves(),
-      undefined,
-      { timeout: 15000 },
-    );
+    await app.saved();
 
     await app.reload();
 

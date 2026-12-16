@@ -25,6 +25,10 @@ const NEXT = '[data-tutorial-next]';
 const FIND = '[data-tutorial-find]';
 const LOST = '[data-tutorial-lost]';
 
+// A step re-checks where its target is at 300 and 800 ms after it lands
+// (TutorialService.revealAndSettle); this is past the last of them.
+const SETTLE_MS = 900;
+
 type Step = { tutorial: string; index: number; selector: string } | null;
 
 function currentStep(page: Page): Promise<Step> {
@@ -204,8 +208,8 @@ test('a tutorial leaves the student’s saved preferences alone', async ({
   await walkTo(page, 'autoSchedule#4');
   await doStep(page);
   await expect(earlyHigh).toBeChecked();
-  // Long enough for a save to land, if one were coming.
-  await page.waitForTimeout(500);
+  // A save that was coming would be pending by now.
+  await app.saved();
   expect(await saved()).toBe('low');
   expect(await live()).toBe('low');
 
@@ -843,7 +847,7 @@ test.describe('where the box sits', () => {
     await showScheduleList(app, page, 0);
     const box = page.locator('[data-tutorial-box]');
     await expect.poll(() => coveredInWindow(page)).toEqual([]);
-    await page.waitForTimeout(400); // done scaling in
+    await app.settled(); // done scaling in
 
     // Drag it over New Schedule, which this step doesn't point at.
     const header = await box.locator('[class*="title"]').first().boundingBox();
@@ -853,7 +857,7 @@ test.describe('where the box sits', () => {
     await page.mouse.move(button!.x + 4, button!.y - 20, { steps: 5 });
     await page.mouse.up();
     const dropped = await box.boundingBox();
-    await page.waitForTimeout(1500); // past the step's settling
+    await page.waitForTimeout(SETTLE_MS);
     expect(await box.boundingBox()).toEqual(dropped);
 
     // The step that does point at New Schedule moves it off.
@@ -874,7 +878,7 @@ test.describe('where the box sits', () => {
   }) => {
     await showScheduleList(app, page, 12);
     const box = page.locator('[data-tutorial-box]');
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(SETTLE_MS);
     const before = await box.boundingBox();
     await page
       .locator('.schedule-picker-modal-dialog .schedule-list')

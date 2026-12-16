@@ -10,6 +10,9 @@ import { test, expect, type App, type Page } from './fixtures';
  * colors land, so none start; any fade is a view transition on the compositor.
  */
 
+// The swap crossfades only when the app is allowed to move.
+test.use({ motion: 'full' });
+
 async function pageInRows(app: App, page: Page, count: number): Promise<void> {
   await app.open();
   // "All Departments": the only entry with enough courses to page.
@@ -104,10 +107,9 @@ test('rapid toggles settle on the last theme with transitions re-enabled', async
 });
 
 test.describe('with reduced motion', () => {
+  test.use({ motion: 'reduce' });
+
   test('the swap is instant, with no crossfade', async ({ app, page }) => {
-    // emulateMedia, not test.use({ reducedMotion }): Firefox's matchMedia
-    // doesn't see the context option.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await pageInRows(app, page, 100);
 
     const landedSync = await page.evaluate(() => {

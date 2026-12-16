@@ -23,6 +23,15 @@ export interface App {
   open(options?: { firstVisit?: boolean }): Promise<void>;
   /** Reloads the planner and returns once its startup has finished. */
   reload(): Promise<void>;
+  /** Lets `count` animation frames pass, for what should not have changed. */
+  frames(count?: number): Promise<void>;
+  /**
+   * Waits until every running animation and CSS transition has finished.
+   * Ones that loop forever (a pulsing highlight) are not waited for.
+   */
+  settled(): Promise<void>;
+  /** Waits until everything the app changed has been written to storage. */
+  saved(): Promise<void>;
   /**
    * Picks courses into the active schedule, by code such as `CS 3733`.
    * Returns their ids.
@@ -34,9 +43,18 @@ export interface App {
 
 export const test = base.extend<{
   expectedConsole: RegExp | undefined;
+  /**
+   * `full` plays the app's real animations. The default skips them, which
+   * stops specs waiting on every dialog, but a bug that only shows while
+   * something moves (a focus call lost to a transition, a click that lands on
+   * a dialog still rising) cannot show then: those specs opt back in with
+   * `test.use({ motion: 'full' })`.
+   */
+  motion: 'reduce' | 'full';
   app: App;
 }>({
   expectedConsole: [undefined, { option: true }],
+  motion: ['reduce', { option: true }],
 
   page: async ({ page, expectedConsole }, use) => {
     const unexpected: string[] = [];
@@ -66,7 +84,12 @@ export const test = base.extend<{
     );
   },
 
-  app: async ({ page }, use) => {
+  app: async ({ page, motion }, use) => {
+    // emulateMedia, not test.use({ reducedMotion }): Firefox's matchMedia
+    // doesn't see the context option.
+    await page.emulateMedia({
+      reducedMotion: motion === 'reduce' ? 'reduce' : 'no-preference',
+    });
     // Data arriving is not the end of startup: it still loads the degree
     // record, resets the undo baseline, applies the saved theme and decides on
     // the tutorial, and a test that moves earlier races each of those.
@@ -84,6 +107,25 @@ export const test = base.extend<{
       async reload() {
         await page.reload();
         await ready();
+      },
+      async frames(count = 2) {
+        await page.evaluate(async n => {
+          for (let i = 0; i < n; i++) {
+            await new Promise(next => requestAnimationFrame(next));
+          }
+        }, count);
+      },
+      async settled() {
+        await page.waitForFunction(() =>
+          document
+            .getAnimations()
+            .every(a => a.effect?.getComputedTiming().iterations === Infinity),
+        );
+      },
+      async saved() {
+        await page.waitForFunction(
+          () => !window.services.profileStateManager.hasPendingSaves(),
+        );
       },
       async select(codes) {
         return page.evaluate(async picks => {

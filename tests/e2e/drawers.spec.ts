@@ -7,6 +7,10 @@ import { test, expect, type App, type Locator, type Page } from './fixtures';
  * Above the breakpoints nothing changes.
  */
 
+// A drawer only fails to take focus while it slides in, so these specs need the
+// real motion.
+test.use({ motion: 'full' });
+
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 

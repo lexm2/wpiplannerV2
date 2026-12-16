@@ -47,8 +47,9 @@ test('the course list pages itself as it is scrolled', async ({
 
   // Run to the end; the cap is a runaway guard, not a real bound.
   for (let i = 0; i < 40 && (await sentinel(page).count()) > 0; i++) {
+    const shown = await rows(page).count();
     await scrollToBottom(page);
-    await page.waitForTimeout(250);
+    await expect.poll(() => rows(page).count()).toBeGreaterThan(shown);
   }
 
   // Exhausted: sentinel gone, every course rendered, footer drops "Showing N of".

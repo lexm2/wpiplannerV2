@@ -11,8 +11,6 @@ import type { TimesFilterCriteria } from '../../src/types/filters';
 
 const GRID = '[data-modal-type="time-grid"]';
 const BODY = `${GRID} [role="grid"]`;
-// Longer than the modal's MODAL_IN/MODAL_OUT transitions plus slack.
-const SETTLE_MS = 400;
 
 async function openPicker(app: App, page: Page): Promise<void> {
   await app.open();
@@ -20,9 +18,6 @@ async function openPicker(app: App, page: Page): Promise<void> {
   await page.click('#more-filters-toggle');
   await page.click('#edit-times-btn');
   await expect(page.locator(BODY)).toBeVisible();
-  // The dialog is still mid-riseFade when it first becomes visible, so its box
-  // would have moved by the time the pointer lands.
-  await page.waitForTimeout(SETTLE_MS);
 }
 
 const hourLabels = (page: Page) =>
@@ -132,14 +127,13 @@ test(
 
     // The panel behind the picker mirrors the same summary once it closes.
     await page.locator(GRID).getByRole('button', { name: 'Done' }).click();
-    await page.waitForTimeout(SETTLE_MS);
+    await expect(page.locator(GRID)).toHaveCount(0);
     await expect(page.locator('#edit-times-btn').locator('..')).toContainText(
       'Only Tue, Wed, Thu 10:00 AM-12:00 PM',
     );
 
     // Reopening shows what was painted.
     await page.click('#edit-times-btn');
-    await page.waitForTimeout(SETTLE_MS);
     await expect(summary(page)).toHaveText(
       'Only Tue, Wed, Thu 10:00 AM-12:00 PM',
     );
@@ -184,9 +178,10 @@ test('escape closes only the picker, leaving the filter modal open', async ({
 }) => {
   await openPicker(app, page);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(SETTLE_MS);
 
   await expect(page.locator(GRID)).toHaveCount(0);
+  // Give Escape the frames it would need to reach the window below.
+  await app.frames();
   await expect(page.locator('[data-modal-type="filter-modal"]')).toBeVisible();
 });
 
@@ -305,12 +300,11 @@ test('async classes are left out of "only" times unless included, and kept when 
     .click();
   await expect(toggle).toBeChecked();
   await page.locator(GRID).getByRole('button', { name: 'Done' }).click();
-  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.locator(GRID)).toHaveCount(0);
   await expect(page.locator('#edit-times-btn').locator('..')).toContainText(
     'async included',
   );
   await page.click('#edit-times-btn');
-  await page.waitForTimeout(SETTLE_MS);
   await expect(page.locator('#include-async-filter')).toBeChecked();
 });
 
@@ -414,10 +408,9 @@ test('the chosen mode survives reopening with nothing painted', async ({
   await openPicker(app, page);
   await modeButton(page, 'Avoid').click();
   await page.locator(GRID).getByRole('button', { name: 'Done' }).click();
-  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.locator(GRID)).toHaveCount(0);
 
   await page.click('#edit-times-btn');
-  await page.waitForTimeout(SETTLE_MS);
   await expect(modeButton(page, 'Avoid')).toHaveClass(/\bactive\b/);
 
   // Painting now applies the remembered mode.
@@ -505,8 +498,8 @@ test('space then shift and arrow keys keeps painting', async ({
 test('the active mode is clear in high contrast', async ({ app, page }) => {
   await useTheme(page, 'high-contrast');
   await openPicker(app, page);
-  // Let the theme class and the toggle's own transition land.
-  await page.waitForTimeout(SETTLE_MS);
+  // The theme class and the toggle's own colour transition have to land.
+  await app.settled();
 
   /** Text colour, and the first opaque background at or above the button. */
   const look = (mode: 'Only' | 'Avoid') =>

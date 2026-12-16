@@ -4,53 +4,58 @@ test.beforeEach(async ({ app }) => {
   await app.open();
 });
 
-test('wizard names its course, shows every meeting, and manages focus', async ({
-  app,
-  page,
-}) => {
-  await app.select(['ML 4011']);
-  await page.getByRole('button', { name: 'Schedule view' }).click();
-  await expect(
-    page.locator('#schedule-sidebar-content .incomplete-warning'),
-  ).toContainText('Pick sections');
+test.describe('with real motion', () => {
+  // The wizard takes focus as it opens, which a transition can lose.
+  test.use({ motion: 'full' });
 
-  const card = page.locator('.schedule-course-header', { hasText: 'ML4011' });
-  await card.focus();
-  await page.keyboard.press('Enter');
-  const panel = page
-    .getByRole('region')
-    .filter({ has: page.locator('[data-crn]') });
-  await expect(panel.getByRole('heading', { level: 2 })).toContainText(
-    'Leadership And Management I',
-  );
-  await expect(panel.getByRole('heading', { level: 2 })).toBeFocused();
-  await expect(page.locator('.schedule-course-list')).toHaveAttribute(
-    'inert',
-    '',
-  );
+  test('wizard names its course, shows every meeting, and manages focus', async ({
+    app,
+    page,
+  }) => {
+    await app.select(['ML 4011']);
+    await page.getByRole('button', { name: 'Schedule view' }).click();
+    await expect(
+      page.locator('#schedule-sidebar-content .incomplete-warning'),
+    ).toContainText('Pick sections');
 
-  // A double-click on Next advances exactly one step.
-  await page.locator('[data-crn]').first().click();
-  await page.locator('#wizard-next-btn').dblclick();
-  await expect(
-    page.locator('[data-step="discussion"]:not(button)'),
-  ).toHaveCount(1);
-  const meeting = page
-    .locator('[data-crn]', { hasText: 'AD01' })
-    .getByRole('img', { name: 'Tuesday, Wednesday, Thursday', exact: true });
-  await expect(meeting.locator('[data-meets="true"]')).toHaveText([
-    'T',
-    'W',
-    'R',
-  ]);
-  await expect(meeting.locator('..')).toContainText('6:00 AM – 7:30 AM');
+    const card = page.locator('.schedule-course-header', { hasText: 'ML4011' });
+    await card.focus();
+    await page.keyboard.press('Enter');
+    const panel = page
+      .getByRole('region')
+      .filter({ has: page.locator('[data-crn]') });
+    await expect(panel.getByRole('heading', { level: 2 })).toContainText(
+      'Leadership And Management I',
+    );
+    await expect(panel.getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(page.locator('.schedule-course-list')).toHaveAttribute(
+      'inert',
+      '',
+    );
 
-  await page.keyboard.press('Control+z');
-  await expect(page.locator('#undo-btn')).toBeDisabled();
+    // A double-click on Next advances exactly one step.
+    await page.locator('[data-crn]').first().click();
+    await page.locator('#wizard-next-btn').dblclick();
+    await expect(
+      page.locator('[data-step="discussion"]:not(button)'),
+    ).toHaveCount(1);
+    const meeting = page
+      .locator('[data-crn]', { hasText: 'AD01' })
+      .getByRole('img', { name: 'Tuesday, Wednesday, Thursday', exact: true });
+    await expect(meeting.locator('[data-meets="true"]')).toHaveText([
+      'T',
+      'W',
+      'R',
+    ]);
+    await expect(meeting.locator('..')).toContainText('6:00 AM – 7:30 AM');
 
-  await page.keyboard.press('Escape');
-  await expect(panel).toHaveCount(0);
-  await expect(card).toBeFocused();
+    await page.keyboard.press('Control+z');
+    await expect(page.locator('#undo-btn')).toBeDisabled();
+
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(card).toBeFocused();
+  });
 });
 
 test('Escape closes the wizard before zooming a focused term back out', async ({

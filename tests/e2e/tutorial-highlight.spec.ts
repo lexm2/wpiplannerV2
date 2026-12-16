@@ -62,7 +62,13 @@ async function targetReady(
     for (let poll = 0; poll < 35; poll++) {
       const r = document.querySelector(sel)?.getBoundingClientRect();
       found = !!r && r.width > 0 && r.height > 0;
-      highlighted = !!document.querySelector('.tutorial-highlight-svg');
+      // The overlay is drawn inside the step's own target, so one left over
+      // from an earlier step, or drawn around something else, does not count.
+      highlighted =
+        found &&
+        !!document
+          .querySelector(sel)
+          ?.querySelector(':scope > .tutorial-highlight-svg');
       if (found && highlighted) break;
       await sleep(160);
     }

@@ -159,7 +159,7 @@ test('imports weekly events from an .ics file, undoes it in one step, and flags 
   await expectGridsAfterImport(page);
 
   // Persisted.
-  await page.waitForTimeout(500);
+  await app.saved();
   await app.reload();
   await page.click('#schedule-tab');
   await expectGridsAfterImport(page);

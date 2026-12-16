@@ -189,29 +189,34 @@ test('editing an event rejects a blank time, keeps its id and moves its block', 
   expect(after!.height).toBeGreaterThan(before!.height);
 });
 
-test('Delete event in Edit names what it removes and closes both modals', async ({
-  app,
-  page,
-}) => {
-  await app.open();
-  await openSchedule(page);
-  await app.setEvents(EVENTS);
-  await openManager(page);
-  await eventRows(page).nth(0).getByRole('button', { name: /^Edit/ }).click();
-  await editor(page).getByRole('button', { name: 'Delete event' }).click();
-  await expect(confirm(page)).toContainText(
-    'Delete "Standup" (Mon 8:00–8:30 AM · A, B, C, D)?',
-  );
-  await confirm(page).getByRole('button', { name: 'Delete' }).click();
-  await expect(confirm(page)).toHaveCount(0);
-  await expect(editor(page)).toHaveCount(0);
-  await expect(eventRows(page)).toHaveCount(3);
-  expect(await savedEvent(page, 'ev-standup')).toBeUndefined();
-  // The row that opened Edit is gone; focus stays in the manager, not on the
-  // page behind it.
-  expect(
-    await manager(page).evaluate(el => el.contains(document.activeElement)),
-  ).toBe(true);
+test.describe('with real motion', () => {
+  // Focus has to land in the manager as the editor and dialog close.
+  test.use({ motion: 'full' });
+
+  test('Delete event in Edit names what it removes and closes both modals', async ({
+    app,
+    page,
+  }) => {
+    await app.open();
+    await openSchedule(page);
+    await app.setEvents(EVENTS);
+    await openManager(page);
+    await eventRows(page).nth(0).getByRole('button', { name: /^Edit/ }).click();
+    await editor(page).getByRole('button', { name: 'Delete event' }).click();
+    await expect(confirm(page)).toContainText(
+      'Delete "Standup" (Mon 8:00–8:30 AM · A, B, C, D)?',
+    );
+    await confirm(page).getByRole('button', { name: 'Delete' }).click();
+    await expect(confirm(page)).toHaveCount(0);
+    await expect(editor(page)).toHaveCount(0);
+    await expect(eventRows(page)).toHaveCount(3);
+    expect(await savedEvent(page, 'ev-standup')).toBeUndefined();
+    // The row that opened Edit is gone; focus stays in the manager, not on the
+    // page behind it.
+    expect(
+      await manager(page).evaluate(el => el.contains(document.activeElement)),
+    ).toBe(true);
+  });
 });
 
 test('bulk delete is one undo step', async ({ app, page }) => {

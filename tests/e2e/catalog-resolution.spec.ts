@@ -21,8 +21,7 @@ test('a reloaded selection uses the live catalog objects', async ({
     svc.profileStateManager.setSelectedSection(course, lecture.section.number);
     return course.id;
   });
-  // Let the save land before reloading.
-  await page.waitForTimeout(500);
+  await app.saved();
   warnings.length = 0;
 
   await app.reload();

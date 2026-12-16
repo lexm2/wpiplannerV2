@@ -17,7 +17,7 @@ test('a stale active schedule id falls back to a real schedule', async ({
   );
   // Let the default schedule's save land, then point the saved id at a
   // schedule that will not be loaded.
-  await page.waitForTimeout(500);
+  await app.saved();
   await page.evaluate(() =>
     localStorage.setItem('wpi-planner-active-schedule-id', 'tutorial_1_stale'),
   );

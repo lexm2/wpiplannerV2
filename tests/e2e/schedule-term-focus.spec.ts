@@ -9,9 +9,6 @@ import { test, expect, type Page, type App } from './fixtures';
  * mid-flight.
  */
 
-// Longer than MORPH_MS/SLIDE_MS plus a frame or two of slack.
-const SETTLE_MS = 450;
-
 async function setupSchedule(app: App, page: Page): Promise<void> {
   await app.open();
   await page.evaluate(async () => {
@@ -62,8 +59,8 @@ test('zooms a term up to the pane and back out on a second click', async ({
     'data-focused-term',
     'B',
   );
-  await page.waitForTimeout(SETTLE_MS);
-  expect(await coverage(page, 'B')).toBeGreaterThan(0.8);
+  await app.settled();
+  await expect.poll(() => coverage(page, 'B')).toBeGreaterThan(0.8);
 
   // Clicking the focused card is what zooms back out - there is no back button.
   await card.click({ position: { x: 5, y: 5 } });
@@ -71,8 +68,8 @@ test('zooms a term up to the pane and back out on a second click', async ({
     'data-focused-term',
     'B',
   );
-  await page.waitForTimeout(SETTLE_MS);
-  expect(await coverage(page, 'B')).toBeLessThan(0.4);
+  await app.settled();
+  await expect.poll(() => coverage(page, 'B')).toBeLessThan(0.4);
 });
 
 test('scrolling pages through the terms and wraps D back to A', async ({
@@ -84,7 +81,7 @@ test('scrolling pages through the terms and wraps D back to A', async ({
   await page
     .locator('.term-graph[data-term="B"]')
     .click({ position: { x: 5, y: 5 } });
-  await page.waitForTimeout(SETTLE_MS);
+  await app.settled();
 
   await page.mouse.move(700, 500);
   for (const expected of ['C', 'D', 'A', 'B']) {
@@ -93,7 +90,7 @@ test('scrolling pages through the terms and wraps D back to A', async ({
       'data-focused-term',
       expected,
     );
-    await page.waitForTimeout(SETTLE_MS);
+    await app.settled();
   }
 
   await page.mouse.wheel(0, -120);
@@ -116,7 +113,7 @@ test('clicking a section block opens its info rather than unfocusing', async ({
   await page
     .locator('.term-graph[data-term="A"]')
     .click({ position: { x: 5, y: 5 } });
-  await page.waitForTimeout(SETTLE_MS);
+  await app.settled();
 
   await page
     .locator('.term-graph[data-term="A"] .section-block')
@@ -136,14 +133,14 @@ test('escape exits term focus and arrows page between terms, but not from anothe
   await page
     .locator('.term-graph[data-term="C"]')
     .click({ position: { x: 5, y: 5 } });
-  await page.waitForTimeout(SETTLE_MS);
+  await app.settled();
 
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('[data-terms-grid]')).toHaveAttribute(
     'data-focused-term',
     'D',
   );
-  await page.waitForTimeout(SETTLE_MS);
+  await app.settled();
 
   // The schedule page stays mounted behind display:none, so its key handler
   // has to ignore keys typed on another page - Escape used to unfocus a grid

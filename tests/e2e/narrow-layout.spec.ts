@@ -225,6 +225,8 @@ async function touchDrag(
 
 test.describe('phone gestures', () => {
   test.use({
+    // A swipe is judged against the page sliding under the finger.
+    motion: 'full',
     viewport: PHONE,
     userAgent: IPHONE_UA,
     hasTouch: true,

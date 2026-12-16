@@ -164,38 +164,45 @@ test('a schedule can be switched to from the keyboard', async ({
   );
 });
 
-test('a press that starts inside the window and ends on the backdrop leaves it open', async ({
-  app,
-  page,
-}) => {
-  await app.open();
-  await page.click('#schedule-picker-btn');
-  await expect(firstRow(page)).toBeVisible();
-  // The press must land where the dialog rests, not where it is still rising from.
-  await expect
-    .poll(() => page.evaluate(() => document.getAnimations().length))
-    .toBe(0);
+test.describe('with real motion', () => {
+  // The window has to be moving for the press to land on something that then moves.
+  test.use({ motion: 'full' });
 
-  const box = (await firstRow(page).getByTitle('More options').boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(4, 450);
-  await page.mouse.up();
-  // A closing window lingers while it fades out, so let any exit finish
-  // before judging that it stayed.
-  await page.evaluate(
-    () =>
-      new Promise(done =>
-        requestAnimationFrame(() => requestAnimationFrame(done)),
-      ),
-  );
-  await expect
-    .poll(() => page.evaluate(() => document.getAnimations().length))
-    .toBe(0);
-  await expect(page.locator(PICKER)).toBeVisible();
+  test('a press that starts inside the window and ends on the backdrop leaves it open', async ({
+    app,
+    page,
+  }) => {
+    await app.open();
+    await page.click('#schedule-picker-btn');
+    await expect(firstRow(page)).toBeVisible();
+    // The press must land where the dialog rests, not where it is still rising from.
+    await expect
+      .poll(() => page.evaluate(() => document.getAnimations().length))
+      .toBe(0);
 
-  await page.mouse.click(4, 450);
-  await expect(page.locator(PICKER)).toHaveCount(0);
+    const box = (await firstRow(page)
+      .getByTitle('More options')
+      .boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(4, 450);
+    await page.mouse.up();
+    // A closing window lingers while it fades out, so let any exit finish
+    // before judging that it stayed.
+    await page.evaluate(
+      () =>
+        new Promise(done =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    await expect
+      .poll(() => page.evaluate(() => document.getAnimations().length))
+      .toBe(0);
+    await expect(page.locator(PICKER)).toBeVisible();
+
+    await page.mouse.click(4, 450);
+    await expect(page.locator(PICKER)).toHaveCount(0);
+  });
 });
 
 test('a click on the backdrop closes an open menu but not the window', async ({

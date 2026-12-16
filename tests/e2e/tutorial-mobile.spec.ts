@@ -17,8 +17,7 @@ async function openSettingsMenu(page: Page): Promise<void> {
 }
 
 async function expectNoTutorialNorButton(page: Page): Promise<void> {
-  // Give a would-be auto-start time to show itself.
-  await page.waitForTimeout(1500);
+  // Startup, where a first visit would start it, is over once the app is open.
   await expect(page.locator(SKIP)).toHaveCount(0);
   await expect(page.locator('.tutorial-highlight-svg')).toHaveCount(0);
   expect(

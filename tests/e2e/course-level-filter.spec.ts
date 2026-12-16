@@ -60,7 +60,6 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Undergrad', exact: true }).click();
     const sub = page.getByRole('group', { name: 'Undergraduate level' });
     await sub.getByRole('button', { name: '3000', exact: true }).click();
-    await page.waitForTimeout(500);
 
     for (const label of ['All', '1000', '2000', '3000', '4000']) {
       const btn = sub.getByRole('button', { name: label, exact: true });

@@ -16,14 +16,10 @@ const WEEKDAYS = [
   DayOfWeek.FRIDAY,
 ];
 
-// Longer than the modal's MODAL_IN/MODAL_OUT transitions plus slack.
-const SETTLE_MS = 400;
-
 test('bookmark filter remains visible under the pointer after toggling', async ({
   app,
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await app.open();
   const button = page.locator('#bookmark-filter-btn');
   await button.hover();
@@ -80,7 +76,6 @@ const wizard = (page: Page) =>
 async function openWizard(page: Page): Promise<void> {
   await page.locator('.schedule-course-header').first().click();
   await expect(wizard(page)).toHaveCount(1);
-  await page.waitForTimeout(SETTLE_MS);
 }
 
 /** Select a course whose lecture step lists sections in more than one term. */
@@ -114,12 +109,12 @@ test('escape over the wizard closes only the filter modal', async ({
   await page.click('#wizard-filter-btn');
   const modal = page.locator('[data-modal-type="filter-modal"]');
   await expect(modal).toBeVisible();
-  await page.waitForTimeout(SETTLE_MS);
 
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(SETTLE_MS);
-
   await expect(modal).toHaveCount(0);
+  // Escape was spent on the window above; give it the frames it would need to
+  // reach the wizard before judging that the wizard stayed.
+  await app.frames();
   await expect(wizard(page)).toHaveCount(1);
 
   // With nothing over it, Escape is the wizard's again.
@@ -138,12 +133,10 @@ test('escape over the wizard closes only section info', async ({
   await page.locator('.section-block').first().click();
   const modal = page.locator('.section-info-modal');
   await expect(modal).toBeVisible();
-  await page.waitForTimeout(SETTLE_MS);
 
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(SETTLE_MS);
-
   await expect(modal).toHaveCount(0);
+  await app.frames();
   await expect(wizard(page)).toHaveCount(1);
 });
 
@@ -209,7 +202,6 @@ test('add event day pills show which days are selected', async ({
     .click();
   const modal = page.locator('[data-modal-type="local-event"]');
   await expect(modal).toBeVisible();
-  await page.waitForTimeout(SETTLE_MS);
 
   const bg = (l: ReturnType<Page['locator']>) =>
     l.evaluate(el => getComputedStyle(el).backgroundColor);
@@ -308,7 +300,7 @@ test.describe('filtering in the section picker', () => {
         level: 'graduate',
       }),
     );
-    await page.waitForTimeout(SETTLE_MS);
+    await app.frames();
     await expect(cards(page)).toHaveCount(total);
     await expect(page.locator(FILTER_BTN)).not.toHaveClass(/active/);
 
