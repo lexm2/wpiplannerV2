@@ -121,3 +121,62 @@ test.describe('with reduced motion', () => {
     await themeLanded(page, 'wpi-light');
   });
 });
+
+test('theme persists across reload with no flash (ProfileStateManager-backed adapter)', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await page.evaluate(() => window.services.themeManager.setTheme('wpi-light'));
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem('wpi-planner-preferences')),
+    )
+    .toContain('wpi-light');
+
+  // Reload WITHOUT clearing storage; the saved theme must be live immediately.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const early = await page.evaluate(() =>
+    getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-background')
+      .trim(),
+  );
+  await page.evaluate(() => window.appReady);
+  const settled = await page.evaluate(() => ({
+    bg: getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-background')
+      .trim(),
+    id: window.services.themeManager.getCurrentThemeId(),
+  }));
+
+  expect(settled.id).toBe('wpi-light');
+  expect(early).toBe(settled.bg);
+});
+
+test(
+  'a profile written before the key registry still reads back',
+  { tag: '@quick' },
+  async ({ app, page }) => {
+    // Seed storage exactly as the OLD hand-typed literals would have written it.
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'wpi-planner-preferences',
+        JSON.stringify({ theme: 'wpi-classic', bookmarkedCourseIds: [] }),
+      );
+      localStorage.setItem('wpi_visited', 'true');
+      localStorage.setItem('selectedCoursesExpanded', 'false');
+    });
+    await app.open({ firstVisit: true });
+
+    const state = await page.evaluate(() => ({
+      theme: window.services.themeManager.getCurrentThemeId(),
+      visited: localStorage.getItem('wpi_visited'),
+      expanded: localStorage.getItem('selectedCoursesExpanded'),
+      prefs: localStorage.getItem('wpi-planner-preferences'),
+    }));
+    expect(state.theme).toBe('wpi-classic'); // preferences key still resolves
+    expect(state.visited).toBe('true'); // tutorial flag not reset
+    expect(state.expanded).toBe('false'); // panel state preserved
+    expect(state.prefs).toContain('wpi-classic');
+  },
+);

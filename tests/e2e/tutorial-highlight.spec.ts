@@ -1,5 +1,10 @@
 import { test, expect, type Page } from './fixtures';
-import { tutorialStepCount, waitForTutorialState } from './tutorialExpect';
+import {
+  currentStep,
+  stepKey,
+  tutorialStepCount,
+  waitForTutorialState,
+} from './tutorialExpect';
 
 /**
  * Guards every tutorial step's "Find Element" target, and that arriving at a
@@ -28,24 +33,6 @@ interface StepResult {
   highlighted: boolean;
   aboutMarked: boolean;
   mismatches: string[];
-}
-
-async function currentStep(page: Page) {
-  return page.evaluate(() => {
-    const svc = window.services.tutorial?.service;
-    if (!svc) throw new Error('The tutorial is not set up');
-    const active = svc.getActiveTutorial();
-    const step = svc.getCurrentStep();
-    return active && step
-      ? {
-          tutorial: active.id,
-          index: svc.getCurrentStepIndex(),
-          title: step.title,
-          selector: step.selector,
-          about: step.about,
-        }
-      : null;
-  });
 }
 
 async function targetReady(
@@ -119,7 +106,7 @@ test('every tutorial step highlights a real, visible element', async ({
   for (let guard = 0; guard < expectedSteps + 20; guard++) {
     const step = await currentStep(page);
     if (!step) break;
-    const key = `${step.tutorial}#${step.index}`;
+    const key = stepKey(step);
     if (key !== lastKey) {
       const { found, highlighted } = await targetReady(page, step.selector);
       const marked = await aboutMarked(page, step.about);
@@ -138,10 +125,7 @@ test('every tutorial step highlights a real, visible element', async ({
     // The next step, or the end of the last tutorial, is in place by the time
     // nextStep returns; what follows polls for the app catching up.
     await expect
-      .poll(async () => {
-        const next = await currentStep(page);
-        return next && `${next.tutorial}#${next.index}`;
-      })
+      .poll(async () => stepKey(await currentStep(page)))
       .not.toBe(key);
   }
 

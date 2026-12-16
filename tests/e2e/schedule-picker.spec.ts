@@ -222,3 +222,38 @@ test('a click on the backdrop closes an open menu but not the window', async ({
   await page.mouse.click(4, 450);
   await expect(page.locator(PICKER)).toHaveCount(0);
 });
+
+test(
+  'schedule export/import round-trips after the ScheduleState trim',
+  { tag: '@quick' },
+  async ({ app, page }) => {
+    await app.open();
+
+    const result = await page.evaluate(async () => {
+      const svc = window.services;
+      const sms = svc.scheduleManagementService;
+      const id = sms.getActiveScheduleId();
+      if (!id) throw new Error('There is no active schedule');
+
+      const exported = await sms.exportSchedule(id);
+      if (!exported.success || !exported.data)
+        return { stage: 'export', ok: false };
+
+      const parsed = JSON.parse(exported.data);
+      const back = await sms.importScheduleInto(id, exported.data);
+      return {
+        stage: 'done',
+        ok: back.success === true,
+        // ApplicationState.toMinimalFormat(): v=version, a=activeScheduleId,
+        // s=schedules, p=preferences. Those four methods are exactly what the
+        // trim kept, so this asserts the surviving surface still works.
+        minimalFormat:
+          Array.isArray(parsed.s) && typeof parsed.v !== 'undefined',
+        keys: Object.keys(parsed).slice(0, 6),
+      };
+    });
+    expect(result.stage).toBe('done');
+    expect(result.ok).toBe(true);
+    expect(result.minimalFormat).toBe(true);
+  },
+);

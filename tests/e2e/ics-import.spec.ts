@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from './fixtures';
+import { dragFiles } from './interactions';
 
 /**
  * Importing an .ics calendar as weekly custom events: the Calendar Events ->
@@ -329,20 +330,13 @@ test('dropping an .ics file opens the import', async ({ app, page }) => {
   const main = page.locator('.schedule-main');
 
   // A drag carrying files shows the overlay; one without files does not.
-  const dt = await page.evaluateHandle(content => {
-    const data = new DataTransfer();
-    data.items.add(
-      new File([content], 'weekly-sample.ics', { type: 'text/calendar' }),
-    );
-    return data;
-  }, text);
-  const fire = (type: string) => main.dispatchEvent(type, { dataTransfer: dt });
-
-  await fire('dragenter');
-  await fire('dragover');
+  const drag = await dragFiles(main, [
+    { name: 'weekly-sample.ics', content: text, type: 'text/calendar' },
+  ]);
+  await drag.over();
   const overlay = page.locator('.file-drop-overlay');
   await expect(overlay).toContainText('calendar (.ics)');
-  await fire('drop');
+  await drag.drop();
   await expect(overlay).toBeHidden();
 
   const dialog = importModal(page);

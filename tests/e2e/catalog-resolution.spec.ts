@@ -6,11 +6,6 @@ test('a reloaded selection uses the live catalog objects', async ({
   app,
   page,
 }) => {
-  const warnings: string[] = [];
-  page.on('console', m => {
-    if (m.type() === 'warning') warnings.push(m.text());
-  });
-
   await app.open();
   const courseId = await page.evaluate(async () => {
     const svc = window.services;
@@ -22,7 +17,6 @@ test('a reloaded selection uses the live catalog objects', async ({
     return course.id;
   });
   await app.saved();
-  warnings.length = 0;
 
   await app.reload();
   await expect
@@ -45,6 +39,6 @@ test('a reloaded selection uses the live catalog objects', async ({
       }, courseId),
     )
     .toEqual({ course: true, section: true });
-
-  expect(warnings.filter(w => w.includes('catalog'))).toEqual([]);
+  // Re-resolving a saved selection that finds nothing warns; the page fixture
+  // fails the test on any warning.
 });

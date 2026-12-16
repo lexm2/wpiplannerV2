@@ -1,4 +1,5 @@
 import { contrast } from './contrast';
+import { IPHONE_UA } from './devices';
 import { test, expect, type Page, type App } from './fixtures';
 import type { Section } from '../../src/types/types';
 import type { TimesFilterCriteria } from '../../src/types/filters';
@@ -361,8 +362,7 @@ test('the whole picker fits at 1280x720', async ({ app, page }) => {
 test.describe('on a phone', () => {
   test.use({
     viewport: { width: 390, height: 844 },
-    userAgent:
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    userAgent: IPHONE_UA,
   });
 
   test('the whole picker fits at 390x844', async ({ app, page }) => {

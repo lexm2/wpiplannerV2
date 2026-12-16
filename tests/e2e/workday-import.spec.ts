@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './fixtures';
+import { dragFiles } from './interactions';
 import type { Page } from '@playwright/test';
 import {
   DEGREE_FIXTURE,
@@ -21,21 +22,14 @@ const result = (page: Page) =>
   page.locator('[data-modal-type="degree-import-warning"]');
 
 async function dropFile(page: Page, on: string): Promise<void> {
-  const bytes = [...readFileSync(DEGREE_FIXTURE)];
-  const dataTransfer = await page.evaluateHandle(content => {
-    const data = new DataTransfer();
-    data.items.add(
-      new File([new Uint8Array(content)], 'View_My_Progress.xlsx'),
-    );
-    return data;
-  }, bytes);
-  const target = page.locator(on);
-  await target.dispatchEvent('dragenter', { dataTransfer });
-  await target.dispatchEvent('dragover', { dataTransfer });
+  const drag = await dragFiles(page.locator(on), [
+    { name: 'View_My_Progress.xlsx', content: readFileSync(DEGREE_FIXTURE) },
+  ]);
+  await drag.over();
   await expect(
     page.locator('.file-drop-overlay, .modal-drop-overlay'),
   ).toBeVisible();
-  await target.dispatchEvent('drop', { dataTransfer });
+  await drag.drop();
 }
 
 const schedules = (page: Page) =>
@@ -138,14 +132,10 @@ test('importing on the Degree page leaves the open schedule on the sheet', async
 
 test('a bad file says so away from the Degree page', async ({ app, page }) => {
   await app.open();
-  const dataTransfer = await page.evaluateHandle(() => {
-    const data = new DataTransfer();
-    data.items.add(new File(['nope'], 'notes.xlsx'));
-    return data;
-  });
-  await page
-    .locator('#planner-page main')
-    .dispatchEvent('drop', { dataTransfer });
+  const drag = await dragFiles(page.locator('#planner-page main'), [
+    { name: 'notes.xlsx', content: 'nope' },
+  ]);
+  await drag.drop();
   await expect(page.locator('.error-banner-message')).toContainText(
     /Import failed: .*not a readable Excel/,
   );

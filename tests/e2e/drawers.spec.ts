@@ -1,4 +1,5 @@
 import { test, expect, type App, type Locator, type Page } from './fixtures';
+import { IPHONE_UA } from './devices';
 
 /**
  * Side panels as drawers. Each page hides its side panels below a breakpoint
@@ -10,9 +11,6 @@ import { test, expect, type App, type Locator, type Page } from './fixtures';
 // A drawer only fails to take focus while it slides in, so these specs need the
 // real motion.
 test.use({ motion: 'full' });
-
-const IPHONE_UA =
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
 /** Select a couple of courses so the schedule sidebar has something to act on. */
 async function selectCourses(page: Page): Promise<void> {
@@ -283,3 +281,36 @@ for (const { name, ...options } of SCHEDULE_CASES) {
     });
   });
 }
+
+/**
+ * The one rule SidePanel exists to hold, checked on every panel the app renders:
+ * a resizable panel is positioned, does not scroll itself, and carries exactly
+ * one handle. A panel that scrolls drags its own handle out of view.
+ */
+test('every side panel keeps its handle out of the scrolling element', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await page.locator('.side-panel').first().waitFor();
+
+  for (const pageId of ['planner', 'schedule']) {
+    await page.click(`#${pageId}-tab`);
+    const panels = await page.evaluate(pid => {
+      const host = document.getElementById(`${pid}-page`)!;
+      return [...host.querySelectorAll('.side-panel')].map(el => ({
+        cls: el.className,
+        overflowY: getComputedStyle(el).overflowY,
+        position: getComputedStyle(el).position,
+        handles: el.querySelectorAll('.resize-handle').length,
+      }));
+    }, pageId);
+
+    expect(panels.length).toBeGreaterThan(0);
+    for (const panel of panels) {
+      expect(panel.position, panel.cls).toBe('relative');
+      expect(panel.overflowY, panel.cls).toBe('hidden');
+      expect(panel.handles, panel.cls).toBe(1);
+    }
+  }
+});

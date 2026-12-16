@@ -1,5 +1,11 @@
 import { test, expect, type App, type Page } from './fixtures';
-import { tutorialStepCount, waitForTutorialState } from './tutorialExpect';
+import {
+  currentStep,
+  stepKey,
+  tutorialStepCount,
+  waitForTutorialState,
+  type StepInfo,
+} from './tutorialExpect';
 
 /**
  * Walks all four tutorials the way a user does - by really clicking the element
@@ -37,16 +43,6 @@ import { tutorialStepCount, waitForTutorialState } from './tutorialExpect';
  * other broken step with it instead of masking them.
  */
 
-interface StepMeta {
-  tutorial: string;
-  index: number;
-  total: number;
-  title: string;
-  selector: string;
-  waitFor: string;
-  via?: string;
-}
-
 interface StepProbe {
   matches: number;
   visible: boolean;
@@ -58,35 +54,12 @@ interface StepProbe {
   stuckButtons: string[];
 }
 
-type StepReport = StepMeta &
+type StepReport = StepInfo &
   StepProbe & {
     advanced: boolean;
     clickError: string | null;
     mismatches: string[];
   };
-
-const STEP_KEY = (m: StepMeta | null) =>
-  m ? `${m.tutorial}#${m.index}` : 'done';
-
-async function readStep(page: Page): Promise<StepMeta | null> {
-  return page.evaluate(() => {
-    const svc = window.services.tutorial?.service;
-    const active = svc?.getActiveTutorial();
-    if (!svc || !active) return null;
-    const index = svc.getCurrentStepIndex();
-    const step = svc.getCurrentStep();
-    if (!step) return null;
-    return {
-      tutorial: active.id,
-      index,
-      total: active.steps.length,
-      title: step.title,
-      selector: step.selector,
-      waitFor: step.waitFor,
-      via: step.via,
-    };
-  });
-}
 
 async function probeStep(page: Page, selector: string): Promise<StepProbe> {
   return page.evaluate(async sel => {
@@ -232,7 +205,7 @@ async function waitForAdvance(
 ): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (STEP_KEY(await readStep(page)) !== from) return true;
+    if (stepKey(await currentStep(page)) !== from) return true;
     await page.waitForTimeout(25);
   }
   return false;
@@ -275,7 +248,7 @@ async function walk({ app, page }: { app: App; page: Page }): Promise<void> {
 
   const results: StepReport[] = [];
   for (let guard = 0; guard < expectedSteps + 20; guard++) {
-    const meta = await readStep(page);
+    const meta = await currentStep(page);
     if (!meta) break;
 
     const mismatches = await waitForTutorialState(page);
@@ -310,13 +283,13 @@ async function walk({ app, page }: { app: App; page: Page }): Promise<void> {
 
     const advanced = clickError
       ? false
-      : await waitForAdvance(page, STEP_KEY(meta));
+      : await waitForAdvance(page, stepKey(meta));
     results.push({ ...meta, ...probe, advanced, clickError, mismatches });
 
     // Keep walking so one broken step reports the rest instead of hiding them.
     if (!advanced) {
       await forceAdvance(page);
-      await waitForAdvance(page, STEP_KEY(meta));
+      await waitForAdvance(page, stepKey(meta));
     }
   }
 

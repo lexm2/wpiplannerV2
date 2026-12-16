@@ -1,12 +1,10 @@
 import { test, expect, type Page } from './fixtures';
+import { IPHONE_UA } from './devices';
 
 /**
  * The interactive tutorial is desktop-only: on a phone (narrow layout, or a
  * phone user agent at any width) it never starts and is not offered.
  */
-
-const IPHONE_UA =
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
 
 const SKIP = '[data-tutorial-skip]';
 

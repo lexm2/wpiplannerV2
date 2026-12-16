@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from './fixtures';
 import { DayOfWeek } from '../../src/types/types';
+import { dragFiles } from './interactions';
 import {
   AcademicTerm,
   EventType,
@@ -312,22 +313,15 @@ test('a calendar file dropped on the manager opens the import', async ({
   await openSchedule(page);
   await openManager(page);
   const text = readFileSync(FIXTURE, 'utf8');
-  const dt = await page.evaluateHandle(content => {
-    const data = new DataTransfer();
-    data.items.add(new File(['junk'], 'notes.txt', { type: 'text/plain' }));
-    data.items.add(
-      new File([content], 'weekly-sample.ics', { type: 'text/calendar' }),
-    );
-    return data;
-  }, text);
-  const fire = (type: string) =>
-    manager(page).dispatchEvent(type, { dataTransfer: dt });
-  await fire('dragenter');
-  await fire('dragover');
+  const drag = await dragFiles(manager(page), [
+    { name: 'notes.txt', content: 'junk', type: 'text/plain' },
+    { name: 'weekly-sample.ics', content: text, type: 'text/calendar' },
+  ]);
+  await drag.over();
   await expect(
     manager(page).getByText('Drop to import calendar events'),
   ).toBeVisible();
-  await fire('drop');
+  await drag.drop();
   const imp = page.locator('[data-modal-type="ics-import"]');
   // Several files: the .ics one is taken, not the first.
   await expect(
@@ -354,4 +348,52 @@ test('the manager fits a phone and its Calendar Events button lives in the drawe
   await expect(
     manager(page).getByRole('button', { name: 'Add event' }),
   ).toBeInViewport();
+});
+
+test('add event day pills show which days are selected', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await openSchedule(page);
+  await page.click('#calendar-events-btn');
+  await page
+    .locator('[data-modal-type="calendar-events"]')
+    .getByRole('button', { name: 'Add event' })
+    .click();
+  const modal = page.locator('[data-modal-type="local-event"]');
+  await expect(modal).toBeVisible();
+
+  const bg = (l: ReturnType<Page['locator']>) =>
+    l.evaluate(el => getComputedStyle(el).backgroundColor);
+
+  // The event type toggle has the same selected styling, and the same bug.
+  const recurring = modal.getByRole('button', { name: 'Recurring' });
+  const oneTime = modal.getByRole('button', { name: 'One-time' });
+  expect(await bg(recurring)).not.toBe(await bg(oneTime));
+  await expect(recurring).toHaveAttribute('aria-pressed', 'true');
+  await expect(oneTime).toHaveAttribute('aria-pressed', 'false');
+
+  // Monday is selected by default.
+  const mon = modal.locator('button[title="Monday"]');
+  const tue = modal.locator('button[title="Tuesday"]');
+  expect(await bg(mon)).not.toBe(await bg(tue));
+  await expect(mon).toHaveAttribute('aria-pressed', 'true');
+  await expect(tue).toHaveAttribute('aria-pressed', 'false');
+
+  await tue.click();
+  await expect(tue).toHaveAttribute('aria-pressed', 'true');
+  // Polled: the pill eases between its colours.
+  await expect.poll(() => bg(tue)).toBe(await bg(mon));
+
+  // Thursday reads "R", as on the course list, so the two pills are distinct.
+  await expect(modal.locator('button[title="Thursday"]')).toHaveText('R');
+  await expect(tue).toHaveText('T');
+
+  // The last day can be deselected; saving then asks for one.
+  await mon.click();
+  await tue.click();
+  await modal.locator('#event-title').fill('No days');
+  await modal.getByRole('button', { name: 'Add Event' }).click();
+  await expect(modal.getByText('Pick at least one day.')).toBeVisible();
 });

@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { IPHONE_UA } from './devices';
 import type { GraduateLevelFilterCriteria } from '../../src/types/filters';
 
 test('undergrad level sub-bar narrows the course list', async ({
@@ -47,8 +48,7 @@ test('undergrad level sub-bar narrows the course list', async ({
 test.describe('on a phone', () => {
   test.use({
     viewport: { width: 390, height: 844 },
-    userAgent:
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    userAgent: IPHONE_UA,
   });
 
   test('both level bars fit without horizontal overflow', async ({
