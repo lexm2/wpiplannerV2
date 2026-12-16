@@ -26,23 +26,6 @@ async function load(page: Page): Promise<void> {
 const firstRow = (page: Page) =>
   page.locator(`${PICKER} .schedule-item`).first();
 
-test('the Rename button puts the cursor in the name field', async ({
-  page,
-}) => {
-  await load(page);
-  await page.click('#schedule-picker-btn');
-  await firstRow(page).getByRole('button', { name: 'Rename' }).click();
-
-  const field = firstRow(page).getByRole('textbox', { name: 'Schedule name' });
-  await expect(field).toBeFocused();
-  await page.keyboard.type('Renamed');
-  await page.keyboard.press('Enter');
-
-  await expect(firstRow(page).locator('.schedule-item-name')).toHaveText(
-    'Renamed',
-  );
-});
-
 test('renaming edits the name where it stands', async ({ page }) => {
   await load(page);
   await page.click('#schedule-picker-btn');
@@ -85,6 +68,8 @@ test('renaming edits the name where it stands', async ({ page }) => {
 
 test('Escape cancels a rename and leaves the picker open', async ({ page }) => {
   await load(page);
+  // Nothing to undo on a fresh load.
+  await expect(page.locator('#undo-btn')).toBeDisabled();
   await page.click('#schedule-picker-btn');
   const name = firstRow(page).locator('.schedule-item-name');
   const before = (await name.textContent())?.trim();
@@ -134,11 +119,6 @@ test('a failed import of a new schedule leaves no empty schedule behind', async 
       .map((s: any) => s.name),
   );
   expect(names).not.toContain('bad');
-});
-
-test('undo starts disabled on a fresh load', async ({ page }) => {
-  await load(page);
-  await expect(page.locator('#undo-btn')).toBeDisabled();
 });
 
 test.describe('More options button', () => {

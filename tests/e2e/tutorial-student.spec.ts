@@ -366,6 +366,14 @@ test('a reload mid-tutorial leaves no trace', async ({ page }) => {
     .toEqual([]);
 });
 
+const picksOfFirstCourse = (page: Page) =>
+  page.evaluate(() => {
+    const sc = (window as any).services.courseSelectionService
+      .getSelectedCourses()
+      .find((c: any) => c.course.id === 'TUT-2001');
+    return [sc.selected.lecture?.number, sc.selected.lab?.number];
+  });
+
 test('each click does what its step says', async ({ page }) => {
   await firstVisit(page);
   await walkTo(page, 'filtering#2');
@@ -392,6 +400,8 @@ test('each click does what its step says', async ({ page }) => {
   await expect(page.locator('.schedule-result-status')).toBeVisible();
   await expect(page.locator('.error-banner')).toHaveCount(0);
   await expectAppMatchesTutorial(page);
+  // Generating kept the picks the student made by real clicks.
+  expect(await picksOfFirstCourse(page)).toEqual(['TCL01', 'TCX03']);
 });
 
 test('a stray click is put right by the next step', async ({ page }) => {
@@ -425,39 +435,22 @@ test('a stray click is put right by the next step', async ({ page }) => {
   expect(Object.keys(await filters(page))).not.toContain('availability');
 });
 
-const picksOfFirstCourse = (page: Page) =>
-  page.evaluate(() => {
-    const sc = (window as any).services.courseSelectionService
-      .getSelectedCourses()
-      .find((c: any) => c.course.id === 'TUT-2001');
-    return [sc.selected.lecture?.number, sc.selected.lab?.number];
-  });
-
-test.describe('generating keeps the picks the student made', () => {
-  test('by real clicks', async ({ page }) => {
-    await firstVisit(page);
-    await walkTo(page, 'autoSchedule#6');
-
-    await expect(page.locator('.schedule-result-status')).toBeVisible();
-    expect(await picksOfFirstCourse(page)).toEqual(['TCL01', 'TCX03']);
+test('generating by pressing Next all the way keeps the picks the student made', async ({
+  page,
+}) => {
+  await firstVisit(page);
+  await page.evaluate(() =>
+    (window as any).services.tutorial.start('autoSchedule'),
+  );
+  await expectStep(page, 'autoSchedule#0');
+  for (let i = 1; i <= 6; i++) {
+    await page.locator(NEXT).click();
+    await expectStep(page, `autoSchedule#${i}`);
     await expectAppMatchesTutorial(page);
-  });
+  }
 
-  test('by pressing Next all the way', async ({ page }) => {
-    await firstVisit(page);
-    await page.evaluate(() =>
-      (window as any).services.tutorial.start('autoSchedule'),
-    );
-    await expectStep(page, 'autoSchedule#0');
-    for (let i = 1; i <= 6; i++) {
-      await page.locator(NEXT).click();
-      await expectStep(page, `autoSchedule#${i}`);
-      await expectAppMatchesTutorial(page);
-    }
-
-    await expect(page.locator('.schedule-result-status')).toBeVisible();
-    expect(await picksOfFirstCourse(page)).toEqual(['TCL01', 'TCX03']);
-  });
+  await expect(page.locator('.schedule-result-status')).toBeVisible();
+  expect(await picksOfFirstCourse(page)).toEqual(['TCL01', 'TCX03']);
 });
 
 test('a student with their own ranking sees the defaults, then gets theirs back', async ({
@@ -514,7 +507,9 @@ test('a course the student was reading is shown again afterwards', async ({
   await expect.poll(description).toBe(before);
 });
 
-test('a step that only reads carries the outline on Next', async ({ page }) => {
+test('a step that only reads carries the outline on Next, and marks what it describes', async ({
+  page,
+}) => {
   await firstVisit(page);
   const outlined = (selector: string) =>
     page.locator(`${selector} .tutorial-highlight-svg`);
@@ -529,17 +524,6 @@ test('a step that only reads carries the outline on Next', async ({ page }) => {
   const about = page.locator('#course-description');
   await expect(about).toHaveAttribute('data-tutorial-about');
   await expect(about).toHaveCSS('outline-style', 'solid');
-
-  await page.click(NEXT);
-  await expectStep(page, 'welcome#4');
-  await expect(page.locator('[data-tutorial-about]')).toHaveCount(0);
-});
-
-test('the solid outline follows what it marks and leaves with the tutorial', async ({
-  page,
-}) => {
-  await firstVisit(page);
-  await walkTo(page, 'welcome#3');
   const marked = page.locator('[data-tutorial-about]');
   await expect(marked).toHaveCount(1);
 
@@ -552,20 +536,26 @@ test('the solid outline follows what it marks and leaves with the tutorial', asy
     el.remove();
     parent.appendChild(twin);
   });
-  await expect(page.locator('#course-description')).toHaveAttribute(
-    'data-tutorial-about',
-  );
+  await expect(about).toHaveAttribute('data-tutorial-about');
 
+  // It leaves with its step, and with the tutorial.
+  await page.click(NEXT);
+  await expectStep(page, 'welcome#4');
+  await expect(marked).toHaveCount(0);
+  await page.evaluate(() => (window as any).services.tutorial.start('welcome'));
+  await walkTo(page, 'welcome#3');
+  await expect(marked).toHaveCount(1);
   await page.click(SKIP);
   await expect(marked).toHaveCount(0);
 });
 
-test('a section card the step points at clears the footer over the list', async ({
+test('a section card clears the footer, and double-clicking it counts as one click', async ({
   page,
 }) => {
   await firstVisit(page);
   await walkTo(page, 'welcome#7');
 
+  // The card the step points at is scrolled clear of the footer over the list.
   const card = page.locator('[data-crn="100108"]');
   const footer = page.locator('[class*="wizard-footer"]');
   await expect
@@ -577,20 +567,15 @@ test('a section card the step points at clears the footer over the list', async 
       return c && f && c.y + c.height <= f.y;
     })
     .toBe(true);
-});
 
-test('double-clicking a target counts as one click', async ({ page }) => {
-  await firstVisit(page);
-  await walkTo(page, 'welcome#7');
-
-  await page.locator('[data-crn="100108"]').dblclick();
+  await card.dblclick();
 
   await expectStep(page, 'welcome#8');
   // Still picked, so the wizard still offers the step's Next.
   await expect(page.locator('#wizard-next-btn')).toBeVisible();
 
   // Unpicking it later, on purpose, loses that button; the step can bring it back.
-  await page.locator('[data-crn="100108"]').click();
+  await card.click();
   await expect(page.locator(LOST)).toBeVisible({ timeout: 4_000 });
   await page.click(FIND);
   await page.locator('#wizard-next-btn').click();

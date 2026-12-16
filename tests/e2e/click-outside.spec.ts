@@ -58,39 +58,38 @@ test.describe('schedule picker More options menu', () => {
   const openMenu = (page: Page) =>
     page.locator(`${PICKER} [data-visible="true"]`);
 
-  test('closes on a click elsewhere inside the dialog', async ({ page }) => {
-    await openPicker(page);
-    await rows(page).first().getByTitle('More options').click();
-    await expect(openMenu(page)).toHaveCount(1);
-
-    await page.locator(`${PICKER} .modal-title`).click();
-    await expect(openMenu(page)).toHaveCount(0);
-    // The click was only spent on the menu: the picker stays open.
-    await expect(page.locator(PICKER)).toBeVisible();
-  });
-
-  test('its toggle button opens and closes it', async ({ page }) => {
+  test('closes on a click elsewhere, toggles, moves rows, and its items run', async ({
+    page,
+  }) => {
     await openPicker(page);
     const more = rows(page).first().getByTitle('More options');
+
+    // A click elsewhere inside the dialog is spent on the menu only: the
+    // picker stays open.
+    await more.click();
+    await expect(openMenu(page)).toHaveCount(1);
+    await page.locator(`${PICKER} .modal-title`).click();
+    await expect(openMenu(page)).toHaveCount(0);
+    await expect(page.locator(PICKER)).toBeVisible();
+
+    // Its toggle button opens and closes it.
     await more.click();
     await expect(openMenu(page)).toHaveCount(1);
     await more.click();
     await expect(openMenu(page)).toHaveCount(0);
-  });
 
-  test("another row's toggle moves the menu there", async ({ page }) => {
-    await openPicker(page);
-    // The lower row opens first: an open menu hangs over the rows below it.
+    // Another row's toggle moves the menu there. The lower row opens first:
+    // an open menu hangs over the rows below it.
     await rows(page).nth(1).getByTitle('More options').click();
-    await rows(page).nth(0).getByTitle('More options').click();
+    await more.click();
     await expect(openMenu(page)).toHaveCount(1);
     await expect(
       rows(page).nth(0).locator('[data-visible="true"]'),
     ).toHaveCount(1);
-  });
+    await more.click();
+    await expect(openMenu(page)).toHaveCount(0);
 
-  test('its items still run', async ({ page }) => {
-    await openPicker(page);
+    // Its items still run.
     const row = rows(page).nth(1);
     await row.getByTitle('More options').click();
     await row
@@ -107,37 +106,29 @@ test.describe('schedule picker More options menu', () => {
 test.describe('settings dropdown', () => {
   test.use({ viewport: { width: 1000, height: 700 } });
 
-  test('its toggle button opens and closes it', async ({ page }) => {
-    await load(page);
-    await page.click('#settings-menu-btn');
-    await expect(settingsMenu(page)).toBeVisible();
-    await page.click('#settings-menu-btn');
-    await expect(settingsMenu(page)).toHaveCount(0);
-  });
-
-  test('closes on a click on the page', async ({ page }) => {
-    await load(page);
-    await page.click('#settings-menu-btn');
-    await expect(settingsMenu(page)).toBeVisible();
-    await page.getByRole('textbox', { name: 'Search courses' }).click();
-    await expect(settingsMenu(page)).toHaveCount(0);
-  });
-
-  test('closes on a click on a control that stops propagation', async ({
+  test('toggles, closes on any click outside, and its items still run', async ({
     page,
   }) => {
     await load(page);
     await page.click('#settings-menu-btn');
     await expect(settingsMenu(page)).toBeVisible();
-    // A row further down: the open menu covers the first rows' buttons.
+    await page.click('#settings-menu-btn');
+    await expect(settingsMenu(page)).toHaveCount(0);
+
+    await page.click('#settings-menu-btn');
+    await expect(settingsMenu(page)).toBeVisible();
+    await page.getByRole('textbox', { name: 'Search courses' }).click();
+    await expect(settingsMenu(page)).toHaveCount(0);
+
+    // On a control that stops propagation, a row further down: the open menu
+    // covers the first rows' buttons.
+    await page.click('#settings-menu-btn');
+    await expect(settingsMenu(page)).toBeVisible();
     await page.getByTitle('Add bookmark').nth(5).click();
     await expect(settingsMenu(page)).toHaveCount(0);
     // The click still reached the control.
     await expect(page.getByTitle('Remove bookmark')).toHaveCount(1);
-  });
 
-  test('its items still run, then it closes', async ({ page }) => {
-    await load(page);
     const name = page.locator('#current-theme-name');
     const before = await name.textContent();
     await page.click('#settings-menu-btn');
@@ -151,35 +142,36 @@ test.describe('settings dropdown', () => {
 });
 
 test.describe('theme dropdown', () => {
-  test('its toggle button opens and closes it', async ({ page }) => {
-    await load(page);
-    await page.click('#theme-dropdown');
-    await expect(themeOptions(page)).toBeVisible();
-    await page.click('#theme-dropdown');
-    await expect(themeOptions(page)).toHaveCount(0);
-  });
-
-  test('closes on a click on the page', async ({ page }) => {
-    await load(page);
-    await page.click('#theme-dropdown');
-    await expect(themeOptions(page)).toBeVisible();
-    await page.locator('.app-header h1').click();
-    await expect(themeOptions(page)).toHaveCount(0);
-  });
-
-  test('closes on a click on a control that stops propagation', async ({
+  test('toggles, closes on any click outside or Escape, and its options still apply', async ({
     page,
   }) => {
     await load(page);
     await page.click('#theme-dropdown');
     await expect(themeOptions(page)).toBeVisible();
+    await page.click('#theme-dropdown');
+    await expect(themeOptions(page)).toHaveCount(0);
+
+    await page.click('#theme-dropdown');
+    await expect(themeOptions(page)).toBeVisible();
+    await page.locator('.app-header h1').click();
+    await expect(themeOptions(page)).toHaveCount(0);
+
+    await page.click('#theme-dropdown');
+    await expect(themeOptions(page)).toBeVisible();
     await bookmark(page).click();
     await expect(themeOptions(page)).toHaveCount(0);
     await expect(page.getByTitle('Remove bookmark')).toHaveCount(1);
-  });
 
-  test('its options still apply, then it closes', async ({ page }) => {
-    await load(page);
+    await page.click('#theme-dropdown');
+    await expect(themeOptions(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(themeOptions(page)).toHaveCount(0);
+    await expect(page.locator('#theme-dropdown')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect(page.locator('#theme-dropdown')).toBeFocused();
+
     await page.click('#theme-dropdown');
     const option = themeOptions(page).locator(
       'button[data-theme-id]:not([class*="active"])',
@@ -199,24 +191,20 @@ test.describe('degree page menu', () => {
   const menu = (page: Page) => page.locator('.sheet-menu');
   const toggle = (page: Page) => page.locator('#degree-more-btn');
 
-  test('closes on a click on the sheet', async ({ page }) => {
+  test('toggles, closes on a click on the sheet, and its items still run', async ({
+    page,
+  }) => {
     await openSheet(page);
+    await toggle(page).click();
+    await expect(menu(page)).toBeVisible();
+    await toggle(page).click();
+    await expect(menu(page)).toHaveCount(0);
+
     await toggle(page).click();
     await expect(menu(page)).toBeVisible();
     await page.locator('.sheet-picture').click({ position: { x: 20, y: 20 } });
     await expect(menu(page)).toHaveCount(0);
-  });
 
-  test('its toggle button opens and closes it', async ({ page }) => {
-    await openSheet(page);
-    await toggle(page).click();
-    await expect(menu(page)).toBeVisible();
-    await toggle(page).click();
-    await expect(menu(page)).toHaveCount(0);
-  });
-
-  test('its items still run, then it closes', async ({ page }) => {
-    await openSheet(page);
     await toggle(page).click();
     await page.getByRole('menuitem', { name: 'Clear Workday record' }).click();
     await expect(menu(page)).toHaveCount(0);

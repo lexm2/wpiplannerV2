@@ -15,7 +15,7 @@ const rect = async (page: Page, selector: string) =>
 test.describe('at 1280x800', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('the list stands beside the sheet, which fits its width', async ({
+  test('the list stands beside the sheet, which fits its width until zoomed, and stays put', async ({
     page,
   }) => {
     await openSheet(page, ['CS 3733']);
@@ -25,15 +25,17 @@ test.describe('at 1280x800', () => {
     expect(list.x + list.width).toBeLessThanOrEqual(pane.x + 1);
     expect(sheet.width).toBeLessThanOrEqual(pane.width);
     expect(pane.width - sheet.width).toBeLessThan(30);
-  });
 
-  test('zooms in and out, and back to fitting', async ({ page }) => {
-    await openSheet(page);
+    // The sheet does not move when a course is picked up.
+    await page.locator('.course-tile').first().click();
+    expect(await rect(page, '.sheet-page')).toEqual(sheet);
+    await page.keyboard.press('Escape');
+
+    // Zooms in and out, and back to fitting.
     const fit = page.locator('.sheet-zoom-fit');
     const width = async () => (await rect(page, '.sheet-page')).width;
     const fitted = await width();
     await expect(fit).toHaveAttribute('aria-pressed', 'true');
-
     await page.getByRole('button', { name: 'Zoom in' }).click();
     expect(await width()).toBeGreaterThan(fitted);
     await expect(fit).toHaveAttribute('aria-pressed', 'false');
@@ -42,15 +44,6 @@ test.describe('at 1280x800', () => {
     expect(await width()).toBeLessThan(fitted);
     await fit.click();
     expect(await width()).toBeCloseTo(fitted, 0);
-  });
-
-  test('the sheet does not move when a course is picked up', async ({
-    page,
-  }) => {
-    await openSheet(page, ['CS 3733']);
-    const before = await rect(page, '.sheet-page');
-    await page.locator('.course-tile').first().click();
-    expect(await rect(page, '.sheet-page')).toEqual(before);
   });
 });
 

@@ -122,7 +122,7 @@ test('exports a backup from the boot-failure banner without losing its other act
   await expect(page.locator('#error-clear-data-btn')).toBeVisible();
 });
 
-test('skips the degree file when no degree record is stored', async ({
+test('with no degree record, exports schedules alone, and Clear Data & Reload asks first', async ({
   page,
 }) => {
   const downloads: Download[] = [];
@@ -134,11 +134,8 @@ test('skips the degree file when no degree record is stored', async ({
 
   await expect.poll(() => downloads.length).toBe(1);
   expect(downloads[0].suggestedFilename()).toMatch(/^wpi-schedules-/);
-});
 
-test('Clear Data & Reload asks first, in the app dialog', async ({ page }) => {
-  await page.goto('/');
-  await raiseSavedDataFailure(page);
+  // Clearing asks first, in the app dialog.
 
   await page.click('#error-clear-data-btn');
   const dialog = page.getByRole('dialog', { name: 'Clear all data' });

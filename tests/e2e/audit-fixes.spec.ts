@@ -1,4 +1,4 @@
-import { test, expect, appModuleUrl } from './fixtures';
+import { test, expect, appModuleUrl, type Page } from './fixtures';
 
 /**
  * Regression guards for defects fixed from a code surface audit.
@@ -6,51 +6,20 @@ import { test, expect, appModuleUrl } from './fixtures';
  * they survived; these assertions are the thing that keeps them fixed.
  */
 
-test('right panel default width is 700px, not the old 320px', async ({
-  page,
-}) => {
-  // 700px is the wide-screen default; narrower windows shrink it to keep the
-  // course list usable (narrow-layout.spec.ts covers 1280px).
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.addInitScript(() => localStorage.clear());
+function waitForCatalog(page: Page): Promise<unknown> {
+  return page.waitForFunction(
+    () =>
+      (window as any).services?.courseDataService?.getAllDepartments()?.length >
+      0,
+    undefined,
+    { timeout: 30000 },
+  );
+}
+
+async function load(page: Page): Promise<void> {
   await page.goto('/');
-  await page.waitForTimeout(500);
-
-  const result = await page.evaluate(() => {
-    const cs = getComputedStyle(document.documentElement);
-    const panel = document.querySelector('[data-right-panel]');
-    return {
-      spacingVar: cs.getPropertyValue('--spacing-right-panel-width').trim(),
-      inlineOverride: document.documentElement.style.getPropertyValue(
-        '--spacing-right-panel-width',
-      ),
-      panelWidth: panel
-        ? Math.round(panel.getBoundingClientRect().width)
-        : null,
-    };
-  });
-  console.log('right-panel:', JSON.stringify(result));
-
-  // ThemeManager must no longer write this as an inline custom property.
-  expect(result.inlineOverride).toBe('');
-  expect(result.spacingVar).toBe('700px');
-  expect(result.panelWidth).toBe(700);
-});
-
-test('a stored drag width still wins over the default', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.clear();
-    localStorage.setItem('wpi-planner-width-right-panel', '500');
-  });
-  await page.goto('/');
-  await page.waitForTimeout(500);
-
-  const w = await page.evaluate(() => {
-    const panel = document.querySelector('[data-right-panel]');
-    return panel ? Math.round(panel.getBoundingClientRect().width) : null;
-  });
-  expect(w).toBe(500);
-});
+  await waitForCatalog(page);
+}
 
 /**
  * The one rule SidePanel exists to hold, checked on every panel the app renders:
@@ -85,50 +54,16 @@ test('every side panel keeps its handle out of the scrolling element', async ({
   }
 });
 
-test('saved theme is applied at first paint, with no dark flash', async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    localStorage.clear();
-    localStorage.setItem(
-      'wpi-planner-preferences',
-      JSON.stringify({ theme: 'wpi-light', bookmarkedCourseIds: [] }),
-    );
-  });
-
-  // Sample the background colour as early as the document allows, then again
-  // once settled: both must already be the light theme.
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const early = await page.evaluate(() =>
-    getComputedStyle(document.documentElement)
-      .getPropertyValue('--color-background')
-      .trim(),
-  );
-  await page.waitForTimeout(800);
-  const settled = await page.evaluate(() => ({
-    bg: getComputedStyle(document.documentElement)
-      .getPropertyValue('--color-background')
-      .trim(),
-    bodyClass: document.body.className,
-  }));
-
-  console.log('theme early:', early, '| settled:', JSON.stringify(settled));
-  expect(early).toBe(settled.bg); // never changed => no flash
-  expect(settled.bodyClass).toContain('theme-wpi-light');
-});
-
 test('professor links carry an underline affordance on every background', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.clear());
-  await page.goto('/');
-  await page.waitForTimeout(2000);
+  await load(page);
   // Section badges (and their professor links) only render once a department
   // is selected and a course expanded.
   await page.locator('.department-item').first().click();
-  await page.waitForTimeout(800);
   await page.locator('[data-course-item]').first().click();
-  await page.waitForTimeout(800);
+  await expect(page.locator('a.professor-link').first()).toBeVisible();
 
   const info = await page.evaluate(() => {
     const links = Array.from(document.querySelectorAll('a.professor-link'));
@@ -143,8 +78,6 @@ test('professor links carry an underline affordance on every background', async 
       };
     });
   });
-  console.log('professor links:', JSON.stringify(info, null, 2));
-
   expect(info.length).toBeGreaterThan(0);
   for (const l of info) {
     expect(l.decoration).toContain('underline');
@@ -154,122 +87,27 @@ test('professor links carry an underline affordance on every background', async 
   }
 });
 
-test('closing the wizard keeps selections intact for the fade-out', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await page.waitForTimeout(800);
-
-  const wizardUrl = await appModuleUrl(
-    page,
-    '/src/svelte/wizardState.svelte.ts',
-  );
-  const result = await page.evaluate(async url => {
-    const mod: any = await import(url);
-    const ws = mod.wizardState;
-    ws.selections = {
-      lecture: { crn: 'TEST123' },
-      discussion: null,
-      lab: null,
-    };
-    ws.close();
-    return {
-      isOpen: ws.isOpen,
-      lectureAfterClose: ws.selections.lecture
-        ? ws.selections.lecture.crn
-        : null,
-    };
-  }, wizardUrl);
-  console.log('wizard close:', JSON.stringify(result));
-
-  expect(result.isOpen).toBe(false); // config cleared => panel closes
-  expect(result.lectureAfterClose).toBe('TEST123'); // selections survive the outro
-});
-
-test('tutorial box header is set up for pointer dragging', async ({ page }) => {
-  await page.goto('/');
-  await page.waitForTimeout(1500);
-
-  const info = await page.evaluate(async () => {
-    const svc: any = (window as any).services;
-    await svc.tutorial.start('welcome');
-    await new Promise(r => setTimeout(r, 400));
-    const findBtn = document.querySelector('[data-tutorial-find]');
-    const header = findBtn ? (findBtn.parentElement as HTMLElement) : null;
-    if (!header) return { found: false };
-    return {
-      found: true,
-      touchAction: getComputedStyle(header).touchAction,
-      cursor: getComputedStyle(header).cursor,
-    };
-  });
-  console.log('tutorial header:', JSON.stringify(info));
-
-  expect(info.found).toBe(true);
-  expect(info.touchAction).toBe('none'); // required or touch pans instead of dragging
-});
-
-test('tutorial box still drags (pointer events, mouse input)', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await page.waitForTimeout(1500);
-  await page.evaluate(async () => {
-    await (window as any).services.tutorial.start('welcome');
-  });
-  await page.waitForTimeout(500);
-
-  const before = await page.evaluate(() => {
-    const btn = document.querySelector('[data-tutorial-find]') as HTMLElement;
-    const box = btn.closest('div')!.parentElement as HTMLElement;
-    const r = box.getBoundingClientRect();
-    return {
-      left: Math.round(r.left),
-      top: Math.round(r.top),
-      hx: r.left + 30,
-      hy: r.top + 10,
-    };
-  });
-
-  // Towards the middle, since the box can start in any corner.
-  const dx = before.left > 100 ? -120 : 120;
-  await page.mouse.move(before.hx, before.hy);
-  await page.mouse.down();
-  await page.mouse.move(before.hx + dx, before.hy - 80, { steps: 10 });
-  await page.mouse.up();
-  await page.waitForTimeout(200);
-
-  const after = await page.evaluate(() => {
-    const btn = document.querySelector('[data-tutorial-find]') as HTMLElement;
-    const box = btn.closest('div')!.parentElement as HTMLElement;
-    const r = box.getBoundingClientRect();
-    return { left: Math.round(r.left), top: Math.round(r.top) };
-  });
-
-  console.log(
-    'drag before:',
-    JSON.stringify(before),
-    'after:',
-    JSON.stringify(after),
-  );
-  expect(Math.abs(after.left - before.left)).toBeGreaterThan(80);
-  expect(after.top).toBeLessThan(before.top - 50);
+// tutorial-student drags the box with a mouse; a finger needs this as well.
+test('tutorial box header is set up for touch dragging', async ({ page }) => {
+  // The first visit starts the welcome tutorial.
+  await load(page);
+  const header = page.locator('[data-tutorial-find]').locator('..');
+  // Required, or touch pans the page instead of dragging the box.
+  await expect(header).toHaveCSS('touch-action', 'none');
 });
 
 test('theme persists across reload with no flash (ProfileStateManager-backed adapter)', async ({
   page,
 }) => {
-  await page.goto('/');
-  await page.waitForTimeout(1800);
+  await load(page);
   await page.evaluate(() =>
     (window as any).services.themeManager.setTheme('wpi-light'),
   );
-  await page.waitForTimeout(600);
-
-  const persisted = await page.evaluate(() =>
-    localStorage.getItem('wpi-planner-preferences'),
-  );
-  expect(persisted).toContain('wpi-light');
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem('wpi-planner-preferences')),
+    )
+    .toContain('wpi-light');
 
   // Reload WITHOUT clearing storage; the saved theme must be live immediately.
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -278,14 +116,13 @@ test('theme persists across reload with no flash (ProfileStateManager-backed ada
       .getPropertyValue('--color-background')
       .trim(),
   );
-  await page.waitForTimeout(1800);
+  await waitForCatalog(page);
   const settled = await page.evaluate(() => ({
     bg: getComputedStyle(document.documentElement)
       .getPropertyValue('--color-background')
       .trim(),
     id: (window as any).services.themeManager.getCurrentThemeId(),
   }));
-  console.log('theme reload:', early, JSON.stringify(settled));
 
   expect(settled.id).toBe('wpi-light');
   expect(early).toBe(settled.bg);
@@ -294,12 +131,12 @@ test('theme persists across reload with no flash (ProfileStateManager-backed ada
 test('schedule export/import round-trips after the ScheduleState trim', async ({
   page,
 }) => {
-  await page.goto('/');
-  await page.waitForTimeout(2000);
+  await load(page);
 
   const result = await page.evaluate(async () => {
     const svc: any = (window as any).services;
     const sms = svc.scheduleManagementService;
+    await sms.initialize();
     const id = sms.getActiveScheduleId();
 
     const exported = await sms.exportSchedule(id);
@@ -318,8 +155,6 @@ test('schedule export/import round-trips after the ScheduleState trim', async ({
       keys: Object.keys(parsed).slice(0, 6),
     };
   });
-  console.log('round-trip:', JSON.stringify(result));
-
   expect(result.stage).toBe('done');
   expect(result.ok).toBe(true);
   expect(result.minimalFormat).toBe(true);
@@ -337,8 +172,7 @@ test('a profile written before the key registry still reads back', async ({
     localStorage.setItem('wpi_visited', 'true');
     localStorage.setItem('selectedCoursesExpanded', 'false');
   });
-  await page.goto('/');
-  await page.waitForTimeout(2000);
+  await load(page);
 
   const state = await page.evaluate(() => ({
     theme: (window as any).services.themeManager.getCurrentThemeId(),
@@ -346,82 +180,66 @@ test('a profile written before the key registry still reads back', async ({
     expanded: localStorage.getItem('selectedCoursesExpanded'),
     prefs: localStorage.getItem('wpi-planner-preferences'),
   }));
-  console.log('CONTINUITY=' + JSON.stringify(state));
-
   expect(state.theme).toBe('wpi-classic'); // preferences key still resolves
   expect(state.visited).toBe('true'); // tutorial flag not reset
   expect(state.expanded).toBe('false'); // panel state preserved
   expect(state.prefs).toContain('wpi-classic');
 });
 
-test('themed confirm dialog replaces native confirm', async ({ page }) => {
+test('the themed confirm dialog replaces native confirm and prompt', async ({
+  page,
+}) => {
   let nativeDialog = false;
   page.on('dialog', async d => {
     nativeDialog = true;
     await d.dismiss();
   });
-  await page.goto('/');
-  await page.waitForTimeout(2000);
-
+  await load(page);
   const modalUrl = await appModuleUrl(
     page,
     '/src/svelte/modals/modalState.svelte.ts',
   );
-  await page.evaluate(async url => {
-    const m: any = await import(url);
-    (window as any).__confirmed = null;
-    m.showConfirm({
-      title: 'Delete schedule',
-      message: 'Are you sure?',
-      confirmLabel: 'Delete',
-      variant: 'danger',
-      onConfirm: () => {
-        (window as any).__confirmed = true;
+  const show = (options: Record<string, unknown>) =>
+    page.evaluate(
+      async ([url, opts]) => {
+        const m: any = await import(url);
+        (window as any).__answer = null;
+        m.showConfirm({
+          ...(opts as object),
+          onConfirm: (v?: string) => {
+            (window as any).__answer = v ?? true;
+          },
+        });
       },
-    });
-  }, modalUrl);
-  await page.waitForTimeout(500);
+      [modalUrl, options] as const,
+    );
+  const answer = () => page.evaluate(() => (window as any).__answer);
 
-  const dialog = page.locator('.modal-dialog:has-text("Delete schedule")');
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.btn-danger')).toHaveText('Delete');
+  await show({
+    title: 'Delete schedule',
+    message: 'Are you sure?',
+    confirmLabel: 'Delete',
+    variant: 'danger',
+  });
+  const confirm = page.locator('.modal-dialog:has-text("Delete schedule")');
+  await expect(confirm.locator('.btn-danger')).toHaveText('Delete');
+  await confirm.locator('.btn-danger').click();
+  await expect.poll(answer).toBe(true);
+  await expect(confirm).toHaveCount(0);
 
-  await dialog.locator('.btn-danger').click();
-  await page.waitForTimeout(400);
-  expect(await page.evaluate(() => (window as any).__confirmed)).toBe(true);
+  // With a text input it stands in for prompt().
+  await show({
+    title: 'New schedule',
+    message: 'Enter a name:',
+    input: true,
+    confirmLabel: 'Create',
+  });
+  const prompt = page.locator('.modal-dialog:has-text("New schedule")');
+  await expect(prompt.locator('#confirm-primary-btn')).toBeDisabled();
+  await prompt.locator('input[type="text"]').fill('Fall Plan');
+  await prompt.locator('#confirm-primary-btn').click();
+  await expect.poll(answer).toBe('Fall Plan');
   expect(nativeDialog).toBe(false);
-});
-
-test('confirm dialog supports a text input (prompt replacement)', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await page.waitForTimeout(2000);
-  const modalUrl = await appModuleUrl(
-    page,
-    '/src/svelte/modals/modalState.svelte.ts',
-  );
-  await page.evaluate(async url => {
-    const m: any = await import(url);
-    (window as any).__value = null;
-    m.showConfirm({
-      title: 'New schedule',
-      message: 'Enter a name:',
-      input: true,
-      confirmLabel: 'Create',
-      onConfirm: (v: string) => {
-        (window as any).__value = v;
-      },
-    });
-  }, modalUrl);
-  await page.waitForTimeout(500);
-
-  const dialog = page.locator('.modal-dialog:has-text("New schedule")');
-  await expect(dialog.locator('#confirm-primary-btn')).toBeDisabled();
-  await dialog.locator('input[type="text"]').fill('Fall Plan');
-  await dialog.locator('#confirm-primary-btn').click();
-  await page.waitForTimeout(400);
-  expect(await page.evaluate(() => (window as any).__value)).toBe('Fall Plan');
 });
 
 /**

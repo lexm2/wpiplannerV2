@@ -75,53 +75,45 @@ async function offscreenCourseWithBlock(page: Page): Promise<string> {
   return id!;
 }
 
-test('reveals the hovered course in the schedule sidebar', async ({ page }) => {
+/**
+ * Only when it has to: a hover on a course already on screen must not shunt the
+ * list around under the reader, which is the whole reason the reveal asks for
+ * `block: 'nearest'` rather than centring what it names.
+ */
+test('reveals the hovered course in the schedule sidebar, only when it is out of view', async ({
+  page,
+}) => {
   await setupCrowdedSidebar(page);
+
+  const firstId = await page.evaluate(() =>
+    document
+      .querySelector('.schedule-course-item')!
+      .getAttribute('data-course-id')!,
+  );
+  const before = await scrollTop(page);
+  await page
+    .locator(`.section-block[data-course-id="${firstId}"]`)
+    .first()
+    .hover();
+  await expect(
+    page.locator(`.schedule-course-item[data-course-id="${firstId}"]`),
+  ).toHaveClass(/sidebar-course-highlighted/);
+  // Asserting that nothing moved needs a window for it to move in: the reveal
+  // scrolls smoothly, so an immediate read would pass on a list mid-flight.
+  await page.waitForTimeout(600);
+  expect(await scrollTop(page)).toBe(before);
 
   const courseId = await offscreenCourseWithBlock(page);
   const item = page.locator(
     `.schedule-course-item[data-course-id="${courseId}"]`,
   );
   await expect(item).not.toBeInViewport();
-
   await page
     .locator(`.section-block[data-course-id="${courseId}"]`)
     .first()
     .hover();
-
   await expect(item).toHaveClass(/sidebar-course-highlighted/);
   await expect(item).toBeInViewport({ ratio: 1 });
-});
-
-/**
- * Only when it has to: a hover on a course already on screen must not shunt the
- * list around under the reader, which is the whole reason the reveal asks for
- * `block: 'nearest'` rather than centring what it names.
- */
-test('leaves the sidebar alone when the hovered course is already visible', async ({
-  page,
-}) => {
-  await setupCrowdedSidebar(page);
-
-  const courseId = await page.evaluate(() =>
-    document
-      .querySelector('.schedule-course-item')!
-      .getAttribute('data-course-id')!,
-  );
-
-  const before = await scrollTop(page);
-  await page
-    .locator(`.section-block[data-course-id="${courseId}"]`)
-    .first()
-    .hover();
-
-  await expect(
-    page.locator(`.schedule-course-item[data-course-id="${courseId}"]`),
-  ).toHaveClass(/sidebar-course-highlighted/);
-  // Asserting that nothing moved needs a window for it to move in: the reveal
-  // scrolls smoothly, so an immediate read would pass on a list mid-flight.
-  await page.waitForTimeout(600);
-  expect(await scrollTop(page)).toBe(before);
 });
 
 /**

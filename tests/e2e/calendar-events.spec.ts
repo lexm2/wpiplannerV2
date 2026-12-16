@@ -157,7 +157,9 @@ test('lists recurring events first, then one-time ones, with edit actions', asyn
   await expect(eventRows(page)).toHaveCount(3);
 });
 
-test('editing an event keeps its id and moves its block', async ({ page }) => {
+test('editing an event rejects a blank time, keeps its id and moves its block', async ({
+  page,
+}) => {
   await openSchedule(page);
   await seedEvents(page);
   const block = page
@@ -169,6 +171,19 @@ test('editing an event keeps its id and moves its block', async ({ page }) => {
   await eventRows(page).nth(1).getByRole('button', { name: /^Edit/ }).click();
   await expect(editor(page)).toBeVisible();
   await expect(editor(page).locator('#event-title')).toHaveValue('Work Shift');
+
+  // A blank start or end time is rejected, not saved as midnight.
+  await editor(page).locator('#event-start').fill('');
+  await editor(page).getByRole('button', { name: 'Save Changes' }).click();
+  await expect(editor(page)).toContainText('Enter a start time');
+  await editor(page).locator('#event-start').fill('09:00');
+  await editor(page).locator('#event-end').fill('');
+  await editor(page).getByRole('button', { name: 'Save Changes' }).click();
+  await expect(editor(page)).toContainText('Enter an end time');
+  const unsaved = await savedEvent(page, 'ev-work');
+  expect(unsaved.startTime).toEqual(t(9));
+  expect(unsaved.endTime).toEqual(t(11));
+
   await editor(page).locator('#event-end').fill('13:00');
   await editor(page).getByRole('button', { name: 'Save Changes' }).click();
   await expect(editor(page)).toHaveCount(0);
@@ -184,27 +199,6 @@ test('editing an event keeps its id and moves its block', async ({ page }) => {
 
   const after = await block.boundingBox();
   expect(after!.height).toBeGreaterThan(before!.height);
-});
-
-test('a blank start or end time is rejected, not saved as midnight', async ({
-  page,
-}) => {
-  await openSchedule(page);
-  await seedEvents(page);
-  await openManager(page);
-  await eventRows(page).nth(1).getByRole('button', { name: /^Edit/ }).click();
-
-  await editor(page).locator('#event-start').fill('');
-  await editor(page).getByRole('button', { name: 'Save Changes' }).click();
-  await expect(editor(page)).toContainText('Enter a start time');
-  await editor(page).locator('#event-start').fill('09:00');
-  await editor(page).locator('#event-end').fill('');
-  await editor(page).getByRole('button', { name: 'Save Changes' }).click();
-  await expect(editor(page)).toContainText('Enter an end time');
-
-  const saved = await savedEvent(page, 'ev-work');
-  expect(saved.startTime).toEqual(t(9));
-  expect(saved.endTime).toEqual(t(11));
 });
 
 test('Delete event in Edit names what it removes and closes both modals', async ({

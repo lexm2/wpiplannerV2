@@ -30,22 +30,14 @@ const spansCriteria = (page: Page) =>
         ?.semesterSpansQuarters,
   );
 
-test('semester toggle appears with conflict checking, on by default', async ({
+test('the semester toggle comes on with conflict checking, and off switches to exact-term conflicts', async ({
   page,
 }) => {
   await openFilters(page);
   await expect(page.locator(SPANS)).toHaveCount(0);
-
   await page.locator(AVOID).check();
   await expect(page.locator(SPANS)).toBeChecked();
   expect(await spansCriteria(page)).not.toBe(false);
-});
-
-test('turning the semester toggle off switches to exact-term conflicts', async ({
-  page,
-}) => {
-  await openFilters(page);
-  await page.locator(AVOID).check();
 
   await page.locator(SPANS).uncheck();
   expect(await spansCriteria(page)).toBe(false);
@@ -58,7 +50,6 @@ test('turning the semester toggle off switches to exact-term conflicts', async (
   });
   await expect.poll(() => spansCriteria(page)).toBe(false);
   await expect(page.locator(SPANS)).not.toBeChecked();
-
   await page.locator(SPANS).check();
   expect(await spansCriteria(page)).toBe(true);
 });

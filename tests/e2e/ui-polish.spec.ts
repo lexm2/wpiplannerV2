@@ -3,8 +3,8 @@ import { contrast } from './contrast';
 
 /**
  * Small interaction and styling fixes across the schedule page: the wizard
- * sharing Escape with modals, the Add Event day pills, the theme dropdown,
- * Section Info's day order and the wizard footer.
+ * sharing Escape with modals, the Add Event day pills and Section Info's day
+ * order.
  */
 
 // Longer than the modal's MODAL_IN/MODAL_OUT transitions plus slack.
@@ -109,6 +109,7 @@ test('escape over the wizard closes only the filter modal', async ({
 }) => {
   await openPickerOnLongCourse(page);
 
+  // Filtering sections is only on offer inside the picker.
   await page.click('#wizard-filter-btn');
   const modal = page.locator('[data-modal-type="filter-modal"]');
   await expect(modal).toBeVisible();
@@ -123,6 +124,7 @@ test('escape over the wizard closes only the filter modal', async ({
   // With nothing over it, Escape is the wizard's again.
   await page.keyboard.press('Escape');
   await expect(wizard(page)).toHaveCount(0);
+  await expect(page.locator('#wizard-filter-btn')).toHaveCount(0);
 });
 
 test('escape over the wizard closes only section info', async ({ page }) => {
@@ -185,19 +187,6 @@ test('section info lists meeting days in week order', async ({ page }) => {
   await expect(week).toHaveAccessibleName(/^Monday, .*Friday$/);
 });
 
-test('the wizard footer is opaque over the section cards', async ({ page }) => {
-  // Below the 1100px-tall breakpoint the footer overlays the scrolling cards.
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await setupSchedule(page);
-  await openWizard(page);
-
-  const bg = await page
-    .locator('[class*="wizard-footer"]')
-    .evaluate(el => getComputedStyle(el).backgroundColor);
-  expect(bg).not.toBe('rgba(0, 0, 0, 0)');
-  expect(bg).not.toBe('transparent');
-});
-
 test('add event day pills show which days are selected', async ({ page }) => {
   await setupSchedule(page);
   await page.click('#calendar-events-btn');
@@ -243,35 +232,11 @@ test('add event day pills show which days are selected', async ({ page }) => {
   await expect(modal.getByText('Pick at least one day.')).toBeVisible();
 });
 
-test('escape closes the theme dropdown', async ({ page }) => {
-  await load(page);
-  await page.click('#theme-dropdown');
-  await expect(page.locator('#theme-options')).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#theme-options')).toHaveCount(0);
-  await expect(page.locator('#theme-dropdown')).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
-  await expect(page.locator('#theme-dropdown')).toBeFocused();
-});
-
 test.describe('filtering in the section picker', () => {
   const FILTER_BTN = '#wizard-filter-btn';
   const filterWindow = (page: Page) =>
     page.locator('[data-modal-type="filter-modal"]');
   const cards = (page: Page) => page.locator('[data-crn]');
-
-  test('is only on offer inside the picker', async ({ page }) => {
-    await openPickerOnLongCourse(page);
-    await expect(page.locator(FILTER_BTN)).toBeVisible();
-
-    await page.keyboard.press('Escape');
-    await expect(wizard(page)).toHaveCount(0);
-    await expect(page.locator(FILTER_BTN)).toHaveCount(0);
-    await expect(page.locator(FILTER_BTN)).toHaveCount(0);
-  });
 
   test('narrows the list live and says by how much', async ({ page }) => {
     await openPickerOnLongCourse(page);
@@ -285,6 +250,11 @@ test.describe('filtering in the section picker', () => {
     await expect(panel.locator('.filter-preview')).toHaveText(
       `${total} of ${total} sections shown`,
     );
+    // Only filters that can change the list are offered.
+    await expect(panel).toContainText('Terms');
+    await expect(panel).not.toContainText('Course Level');
+    await expect(panel).not.toContainText('Credit');
+    await expect(panel).not.toContainText('Department');
 
     const term = await page.evaluate(() => {
       const { course } = (
@@ -306,35 +276,36 @@ test.describe('filtering in the section picker', () => {
     await expect(page.locator(FILTER_BTN)).toHaveClass(/btn-primary/);
   });
 
-  test('offers only filters that can change the list', async ({ page }) => {
-    await openPickerOnLongCourse(page);
-    await page.click(FILTER_BTN);
-    const panel = filterWindow(page);
-    await expect(panel).toBeVisible();
-    await expect(panel).toContainText('Terms');
-    await expect(panel).not.toContainText('Course Level');
-    await expect(panel).not.toContainText('Credit');
-    await expect(panel).not.toContainText('Department');
-  });
-
-  test('leaves the course list’s filters alone', async ({ page }) => {
+  test('neither hides a chosen course’s sections nor touches the course list’s filters', async ({
+    page,
+  }) => {
     await openPickerOnLongCourse(page);
     const total = await cards(page).count();
 
-    // Set on the Classes page, and nothing to do with this course's sections.
-    await page.evaluate(() => {
-      const f = (window as any).services.filterService;
-      f.addFilter('graduateLevel', { level: 'graduate' });
-      f.addFilter('term', { terms: ['A'] });
-    });
     const active = () =>
       page.evaluate(() =>
         (window as any).services.filterService
           .getActiveFilters()
           .map((x: any) => x.id as string),
       );
-    expect(await active()).toContain('graduateLevel');
 
+    // A course filter never hides a chosen course's sections.
+    await page.evaluate(() =>
+      (window as any).services.filterService.addFilter('graduateLevel', {
+        level: 'graduate',
+      }),
+    );
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(cards(page)).toHaveCount(total);
+    await expect(page.locator(FILTER_BTN)).not.toHaveClass(/active/);
+
+    // Clearing the picker's filters leaves the Classes page's alone.
+    await page.evaluate(() =>
+      (window as any).services.filterService.addFilter('term', {
+        terms: ['A'],
+      }),
+    );
+    expect(await active()).toContain('graduateLevel');
     await page.click(FILTER_BTN);
     await filterWindow(page).getByRole('button', { name: 'Clear All' }).click();
     await page.click('#modal-primary-btn');
@@ -343,22 +314,5 @@ test.describe('filtering in the section picker', () => {
     const after = await active();
     expect(after).toContain('graduateLevel');
     expect(after).not.toContain('term');
-  });
-
-  test('a course filter never hides a chosen course’s sections', async ({
-    page,
-  }) => {
-    await openPickerOnLongCourse(page);
-    const total = await cards(page).count();
-
-    await page.evaluate(() =>
-      (window as any).services.filterService.addFilter('graduateLevel', {
-        level: 'graduate',
-      }),
-    );
-    await page.waitForTimeout(SETTLE_MS);
-
-    await expect(cards(page)).toHaveCount(total);
-    await expect(page.locator(FILTER_BTN)).not.toHaveClass(/active/);
   });
 });

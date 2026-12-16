@@ -3,54 +3,55 @@ import { test, expect } from './fixtures';
 /**
  * An over-enrolled section arrives with a negative seatsAvailable (QA saw
  * AB1531 A01 at -1 of 20). The course description must call it full rather
- * than print "Seats: -1/20 available".
+ * than print "Seats: -1/20 available". One course per count, all on one page.
  */
-for (const [available, taken] of [
-  [-1, 20],
-  [0, 20],
-  [1, 19],
-  [5, 15],
-  [20, 0],
-]) {
-  test(`seat meter fills to ${taken}/20 with ${available} available`, async ({
-    page,
-  }) => {
-    await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-    await page.goto('/');
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          ?.length > 0,
-      undefined,
-      { timeout: 30000 },
+test('the seat meter fills to what is taken at every count', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
+  await page.goto('/');
+  await page.waitForFunction(
+    () =>
+      (window as any).services?.courseDataService?.getAllDepartments()?.length >
+      0,
+    undefined,
+    { timeout: 30000 },
+  );
+
+  for (const [index, available] of [-1, 0, 1, 5, 20].entries()) {
+    // Set a listed course's enrollment, whatever the live data says today,
+    // before its description is first rendered.
+    const courseId = await page.evaluate(
+      ([i, remaining]) => {
+        const el = document.querySelectorAll('[data-course-item]')[i];
+        const id = el.getAttribute('data-course-id')!;
+        const course = (window as any).services.courseDataService
+          .getAllDepartments()
+          .flatMap((d: any) => d.courses)
+          .find((c: any) => c.id === id);
+        const sections = [
+          ...(course.lectures ?? []).flatMap((l: any) => [
+            l.section,
+            ...l.compatibleDiscussions,
+            ...l.compatibleLabs,
+          ]),
+          ...(course.standaloneLabs ?? []),
+        ];
+        for (const s of sections) {
+          s.seats = 20;
+          s.seatsAvailable = remaining;
+        }
+        return id;
+      },
+      [index, available],
     );
 
-    // Set the first listed course's enrollment, whatever the live
-    // data says today, before its description is first rendered.
-    const courseId = await page.evaluate(remaining => {
-      const el = document.querySelector('[data-course-item]')!;
-      const id = el.getAttribute('data-course-id')!;
-      const course = (window as any).services.courseDataService
-        .getAllDepartments()
-        .flatMap((d: any) => d.courses)
-        .find((c: any) => c.id === id);
-      const sections = [
-        ...(course.lectures ?? []).flatMap((l: any) => [
-          l.section,
-          ...l.compatibleDiscussions,
-          ...l.compatibleLabs,
-        ]),
-        ...(course.standaloneLabs ?? []),
-      ];
-      for (const s of sections) {
-        s.seats = 20;
-        s.seatsAvailable = remaining;
-      }
-      return id;
-    }, available);
-
     await page.click(`[data-course-item][data-course-id="${courseId}"]`);
-    const meter = page.getByRole('meter', { name: 'Seats taken' }).first();
+    const meter = page
+      .locator('#course-description')
+      .getByRole('meter', { name: 'Seats taken' })
+      .first();
+    const taken = 20 - Math.max(available, 0);
     await expect(meter).toHaveJSProperty('max', 20);
     await expect(meter).toHaveJSProperty('value', taken);
     await expect(meter).toHaveAttribute('data-full', String(available <= 0));
@@ -68,8 +69,8 @@ for (const [available, taken] of [
         el => el.clientWidth / el.parentElement!.clientWidth,
       ),
     ).toBeGreaterThan(0.98);
-  });
-}
+  }
+});
 
 test('an interest list is not called full in the course details', async ({
   page,

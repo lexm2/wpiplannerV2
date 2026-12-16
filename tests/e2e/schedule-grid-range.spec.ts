@@ -123,7 +123,7 @@ test('an ordinary schedule keeps the 8 AM-8 PM grid', async ({ page }) => {
   expect(text).toHaveLength(12);
 });
 
-test('a section before 8 AM widens the grid and starts on its hour', async ({
+test('a section before 8 AM widens every term’s grid and starts on its hour', async ({
   page,
 }) => {
   const { card, block, startMin } = await selectSection(page, 'earliest');
@@ -132,6 +132,16 @@ test('a section before 8 AM widens the grid and starts on its hour', async ({
 
   const top = (await block.boundingBox())!.y;
   expect(Math.abs(top - (await yOf(card, startMin)))).toBeLessThanOrEqual(2);
+
+  // Every term shares the one time axis, so side-by-side terms line up hour
+  // for hour and paging between them keeps the same axis.
+  const axes = await Promise.all(
+    ['A', 'B', 'C', 'D'].map(term =>
+      labels(page.locator(`.term-graph[data-term="${term}"]`)),
+    ),
+  );
+  expect(axes[0][0]).toBe(hourText(startMin));
+  for (const axis of axes.slice(1)) expect(axis).toEqual(axes[0]);
 });
 
 test('a section ending after 8 PM is drawn to its end, not clipped', async ({
@@ -143,17 +153,4 @@ test('a section ending after 8 PM is drawn to its end, not clipped', async ({
   const bottom = box.y + box.height;
   expect(Math.abs(bottom - (await yOf(card, endMin)))).toBeLessThanOrEqual(2);
   expect((await labels(card)).at(-1)).toBe(hourText(endMin - 1));
-});
-
-test('every term shares one time axis', async ({ page }) => {
-  // One early section in one term widens all four grids alike, so side-by-side
-  // terms line up hour for hour and paging between them keeps the same axis.
-  const { startMin } = await selectSection(page, 'earliest');
-  const axes = await Promise.all(
-    ['A', 'B', 'C', 'D'].map(term =>
-      labels(page.locator(`.term-graph[data-term="${term}"]`)),
-    ),
-  );
-  expect(axes[0][0]).toBe(hourText(startMin));
-  for (const axis of axes.slice(1)) expect(axis).toEqual(axes[0]);
 });

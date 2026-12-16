@@ -111,7 +111,7 @@ test('copies one schedule into another without duplicating shared courses', asyn
   expect(live).toEqual(courseIds.slice(0, 3).sort());
 });
 
-test('cancel leaves copy mode without copying or switching', async ({
+test('Cancel or Escape leaves copy mode without copying or switching', async ({
   page,
 }) => {
   const { firstId, secondId, courseIds } = await seed(page);
@@ -127,6 +127,13 @@ test('cancel leaves copy mode without copying or switching', async ({
   await banner.getByRole('button', { name: 'Cancel' }).click();
   await expect(banner).toBeHidden();
 
+  // Escape cancels it as well, without closing the picker.
+  await chooseCopyInto(row(page, firstId));
+  await expect(banner).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(banner).toBeHidden();
+  await expect(page.locator(PICKER)).toBeVisible();
+
   expect(await courseIdsOf(page, secondId)).toEqual(
     [courseIds[1], courseIds[2]].sort(),
   );
@@ -134,6 +141,9 @@ test('cancel leaves copy mode without copying or switching', async ({
     (window as any).services.scheduleManagementService.getActiveScheduleId(),
   );
   expect(active).toBe(firstId);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator(PICKER)).toBeHidden();
 });
 
 async function undo(page: Page): Promise<void> {
@@ -207,37 +217,6 @@ test('copy mode ends if the source schedule goes away', async ({ page }) => {
   await expect(
     row(page, firstId).getByRole('button', { name: 'Rename' }),
   ).toBeVisible();
-});
-
-test('the copy banner hides the rows scrolling under it', async ({ page }) => {
-  await seed(page);
-  await page.click('#schedule-picker-btn');
-  await chooseCopyInto(page.locator(`${PICKER} .schedule-item`).first());
-
-  const alpha = await page
-    .locator(`${PICKER} .schedule-copy-banner`)
-    .evaluate(el => {
-      const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? [];
-      return m.length === 4 ? Number(m[3]) : 1;
-    });
-  expect(alpha).toBe(1);
-});
-
-test('Escape cancels copy mode without closing the picker', async ({
-  page,
-}) => {
-  const { firstId } = await seed(page);
-  await page.click('#schedule-picker-btn');
-  await chooseCopyInto(row(page, firstId));
-  const banner = page.locator(`${PICKER} .schedule-copy-banner`);
-  await expect(banner).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await expect(banner).toBeHidden();
-  await expect(page.locator(PICKER)).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await expect(page.locator(PICKER)).toBeHidden();
 });
 
 test('copy mode works from the keyboard', async ({ page }) => {

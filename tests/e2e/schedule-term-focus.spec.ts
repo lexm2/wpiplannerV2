@@ -135,7 +135,9 @@ test('clicking a section block opens its info rather than unfocusing', async ({
   expect(await focusedTerm(page)).toBe('A');
 });
 
-test('escape exits term focus, arrows page between terms', async ({ page }) => {
+test('escape exits term focus and arrows page between terms, but not from another page', async ({
+  page,
+}) => {
   await setupSchedule(page);
 
   await page
@@ -150,26 +152,15 @@ test('escape exits term focus, arrows page between terms', async ({ page }) => {
   );
   await page.waitForTimeout(SETTLE_MS);
 
-  await page.keyboard.press('Escape');
-  expect(await focusedTerm(page)).toBeNull();
-});
-
-/**
- * The schedule page stays mounted behind display:none, so its key handler has to
- * ignore keys typed on another page - Escape used to unfocus a grid nobody could
- * see, and arrows would now swallow keystrokes there too.
- */
-test('leaves keys alone while another page is showing', async ({ page }) => {
-  await setupSchedule(page);
-
-  await page
-    .locator('.term-graph[data-term="B"]')
-    .click({ position: { x: 5, y: 5 } });
-  await page.waitForTimeout(SETTLE_MS);
-
+  // The schedule page stays mounted behind display:none, so its key handler
+  // has to ignore keys typed on another page - Escape used to unfocus a grid
+  // nobody could see, and arrows would swallow keystrokes there too.
   await page.click('#planner-tab');
   await page.keyboard.press('Escape');
   await page.keyboard.press('ArrowDown');
+  await page.click('#schedule-tab');
+  expect(await focusedTerm(page)).toBe('D');
 
-  expect(await focusedTerm(page)).toBe('B');
+  await page.keyboard.press('Escape');
+  expect(await focusedTerm(page)).toBeNull();
 });

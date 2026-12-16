@@ -28,10 +28,15 @@ const criteria = (page: Page) =>
         { excludedCourses: string[]; label?: string } | undefined,
   );
 
-test('Find courses lists what fits an empty box, and says so', async ({
+test('Find courses lists what fits an empty course box, and says so', async ({
   page,
 }) => {
   await openSheet(page, ['CS 4120']);
+  // A project box has nothing to find.
+  await box(page, BOX.mqp).click();
+  await expect(page.locator('.sheet-status')).toContainText('MQP');
+  await expect(findCourses(page)).toHaveCount(0);
+
   await box(page, BOX.theory).click();
   await findCourses(page).click();
   await expect(page.locator('#planner-page')).toBeVisible();
@@ -50,13 +55,6 @@ test('Find courses lists what fits an empty box, and says so', async ({
   await page.locator('.degree-filter-banner-clear').click();
   await expect(banner(page)).toHaveCount(0);
   expect(await criteria(page)).toBeUndefined();
-});
-
-test('a project box has nothing to find', async ({ page }) => {
-  await openSheet(page);
-  await box(page, BOX.mqp).click();
-  await expect(page.locator('.sheet-status')).toContainText('MQP');
-  await expect(findCourses(page)).toHaveCount(0);
 });
 
 test('switching schedules while browsing changes what is left out', async ({

@@ -36,7 +36,7 @@ test.beforeEach(async ({ page }) => {
   await importRecord(page);
 });
 
-test('taps a course and then a box', async ({ page }) => {
+test('taps a course and then a box, or just beside one', async ({ page }) => {
   await tile(page, 'CS 3733').tap();
   await expect(page.locator('.sheet-status')).toContainText('CS 3733');
   await box(page, BOX.hua1).tap();
@@ -48,18 +48,16 @@ test('taps a course and then a box', async ({ page }) => {
   await expect(tile(page, 'CS 3733')).toBeVisible();
   // Not in the box it left: that would open the phone's keyboard.
   await expect(box(page, BOX.hua1)).not.toBeFocused();
-});
 
-test('a tap just beside a box counts as on it', async ({ page }) => {
-  const target = box(page, BOX.hua1);
-  await target.scrollIntoViewIfNeeded();
-  const at = (await target.boundingBox())!;
+  // A tap just beside a box counts as on it.
+  await box(page, BOX.hua1).scrollIntoViewIfNeeded();
+  const at = (await box(page, BOX.hua1).boundingBox())!;
   await tile(page, 'CS 3733').tap();
   await page.touchscreen.tap(at.x - 5, at.y + at.height / 2);
   await expect(placed(page, BOX.hua1)).toContainText('CS 3733');
 });
 
-test('only the sheet and the strip scroll, never the page', async ({
+test('only the sheet and the strip scroll, and every control off the sheet is tall enough to tap', async ({
   page,
 }) => {
   const size = await page.evaluate(() => ({
@@ -68,9 +66,8 @@ test('only the sheet and the strip scroll, never the page', async ({
   }));
   expect(size.across).toBe(390);
   expect(size.pane).toBeGreaterThan(390);
-});
 
-test('every control off the sheet is at least 40px tall', async ({ page }) => {
+  // Every control off the sheet is at least 40px tall.
   await tile(page, 'CS 3733').tap();
   await page.locator('#degree-more-btn').tap();
   const short = await page.evaluate(() =>

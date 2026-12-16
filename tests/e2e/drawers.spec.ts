@@ -53,7 +53,9 @@ const focusIsWithin = (panel: Locator) =>
 test.describe('at 1440x900', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('no drawer buttons, panels stay inline', async ({ page }) => {
+  test('no drawer buttons, panels stay inline, and a course opens no drawer', async ({
+    page,
+  }) => {
     await boot(page);
     await expect(button(page, 'Departments')).toBeHidden();
     await expect(button(page, 'Details')).toBeHidden();
@@ -68,10 +70,9 @@ test.describe('at 1440x900', () => {
     await expect(
       page.getByRole('separator', { name: 'Resize schedule sidebar' }),
     ).toBeVisible();
-  });
 
-  test('clicking a course opens no drawer', async ({ page }) => {
-    await boot(page);
+    // Clicking a course opens no drawer.
+    await page.click('#planner-tab');
     await page.locator('[data-course-item]').first().click();
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
     await expect(page.locator('.side-panel-backdrop')).toHaveCount(0);
@@ -81,7 +82,7 @@ test.describe('at 1440x900', () => {
 test.describe('at 1100x800', () => {
   test.use({ viewport: { width: 1100, height: 800 } });
 
-  test('clicking a course shows its description in a drawer', async ({
+  test('clicking a course, or Details, shows its description in a drawer', async ({
     page,
   }) => {
     await boot(page);
@@ -104,10 +105,8 @@ test.describe('at 1100x800', () => {
 
     await page.keyboard.press('Escape');
     await expect(details(page)).toBeHidden();
-  });
 
-  test('the Details button opens the details drawer', async ({ page }) => {
-    await boot(page);
+    // The Details button opens it too, and its close button hands focus back.
     await button(page, 'Details').click();
     await expectShown(details(page));
     await details(page).getByRole('button', { name: 'Close Details' }).click();
@@ -115,7 +114,9 @@ test.describe('at 1100x800', () => {
     await expect(button(page, 'Details')).toBeFocused();
   });
 
-  test('the Departments drawer filters the list', async ({ page }) => {
+  test('the Departments drawer filters the list, and a backdrop click closes it', async ({
+    page,
+  }) => {
     await boot(page);
     await expect(departments(page)).toBeHidden();
     const opener = button(page, 'Departments');
@@ -148,11 +149,9 @@ test.describe('at 1100x800', () => {
       codes,
     );
     expect(new Set(depts)).toEqual(new Set(['CS']));
-  });
 
-  test('a backdrop click closes the drawer', async ({ page }) => {
-    await boot(page);
-    await button(page, 'Departments').click();
+    // A backdrop click closes it.
+    await opener.click();
     await expectShown(departments(page));
     // Right of the left drawer, so on the backdrop rather than the panel.
     await page.mouse.click(1050, 400);
@@ -248,6 +247,13 @@ for (const { name, ...options } of SCHEDULE_CASES) {
       await page.keyboard.press('Escape');
       await expect(sidebar).toBeHidden();
       await expect(opener).toBeFocused();
+
+      // So does its close button.
+      await opener.click();
+      await expectShown(sidebar);
+      await sidebar.getByRole('button', { name: 'Close Courses' }).click();
+      await expect(sidebar).toBeHidden();
+      await expect(opener).toBeFocused();
     });
 
     test('the section picker opens its filters over the drawer', async ({
@@ -272,15 +278,6 @@ for (const { name, ...options } of SCHEDULE_CASES) {
       await expect(filter).toHaveCount(0);
       await expectShown(sidebar);
       await expect(sidebar.locator('#wizard-filter-btn')).toBeVisible();
-    });
-
-    test('the close button closes the schedule drawer', async ({ page }) => {
-      const opener = await openCourses(page);
-      await scheduleSidebar(page)
-        .getByRole('button', { name: 'Close Courses' })
-        .click();
-      await expect(scheduleSidebar(page)).toBeHidden();
-      await expect(opener).toBeFocused();
     });
   });
 }

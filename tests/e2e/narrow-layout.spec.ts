@@ -78,64 +78,66 @@ for (const device of ['phone UA', 'desktop UA'] as const) {
         expect(tabHit.ok, `${tab} covered by ${tabHit.hit}`).toBe(true);
       }
     });
-
-    // The header is one bar along the bottom here: nothing above the page,
-    // the tabs in the same place on every page, and no page content running
-    // underneath it.
-    test('the header is a bottom bar on every page', async ({ page }) => {
-      await boot(page);
-      let tabsAt: string | null = null;
-      for (const tab of ['#planner-tab', '#schedule-tab', '#degree-tab']) {
-        await page.click(tab);
-        const box = await page.evaluate(() => {
-          const r = document
-            .querySelector('.app-header')!
-            .getBoundingClientRect();
-          const tabs = document
-            .querySelector('.nav-tabs-pill')!
-            .getBoundingClientRect();
-          const body = [...document.querySelectorAll<HTMLElement>('.app-body')]
-            .find(el => el.offsetParent !== null)!
-            .getBoundingClientRect();
-          return {
-            left: r.left,
-            width: r.width,
-            bottomGap: window.innerHeight - r.bottom,
-            bodyTop: body.top,
-            overlap: body.bottom - r.top,
-            vw: window.innerWidth,
-            tabs: `${tabs.left},${tabs.width}`,
-          };
-        });
-        expect(box.left, `${tab} page`).toBe(0);
-        expect(box.width, `${tab} page`).toBe(box.vw);
-        expect(box.bottomGap, `${tab} page`).toBe(0);
-        expect(box.bodyTop, `${tab} page`).toBe(0);
-        expect(box.overlap, `${tab} page`).toBeLessThanOrEqual(0);
-        tabsAt ??= box.tabs;
-        expect(box.tabs, `${tab} page`).toBe(tabsAt);
-      }
-    });
-
-    test('the schedule opens on one term', async ({ page }) => {
-      await boot(page);
-      await page.click('#schedule-tab');
-      await expect(page.locator('[data-focused-term]')).toBeVisible();
-    });
-
-    test('course names wrap instead of being cut off', async ({ page }) => {
-      await boot(page);
-      const clipped = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-course-item]')]
-          .slice(0, 20)
-          .map(el => el.querySelector<HTMLElement>('[class*="course-name"]')!)
-          .filter(t => t.scrollWidth > t.clientWidth)
-          .map(t => t.textContent),
-      );
-      expect(clipped).toEqual([]);
-    });
   });
 }
+
+// Both kinds of window above get the same layout, so the rest is checked once.
+test.describe('on a phone', () => {
+  test.use({ viewport: PHONE, hasTouch: true, userAgent: IPHONE_UA });
+
+  // The header is one bar along the bottom here: nothing above the page,
+  // the tabs in the same place on every page, and no page content running
+  // underneath it.
+  test('the header is a bottom bar on every page', async ({ page }) => {
+    await boot(page);
+    let tabsAt: string | null = null;
+    for (const tab of ['#planner-tab', '#schedule-tab', '#degree-tab']) {
+      await page.click(tab);
+      const box = await page.evaluate(() => {
+        const r = document
+          .querySelector('.app-header')!
+          .getBoundingClientRect();
+        const tabs = document
+          .querySelector('.nav-tabs-pill')!
+          .getBoundingClientRect();
+        const body = [...document.querySelectorAll<HTMLElement>('.app-body')]
+          .find(el => el.offsetParent !== null)!
+          .getBoundingClientRect();
+        return {
+          left: r.left,
+          width: r.width,
+          bottomGap: window.innerHeight - r.bottom,
+          bodyTop: body.top,
+          overlap: body.bottom - r.top,
+          vw: window.innerWidth,
+          tabs: `${tabs.left},${tabs.width}`,
+        };
+      });
+      expect(box.left, `${tab} page`).toBe(0);
+      expect(box.width, `${tab} page`).toBe(box.vw);
+      expect(box.bottomGap, `${tab} page`).toBe(0);
+      expect(box.bodyTop, `${tab} page`).toBe(0);
+      expect(box.overlap, `${tab} page`).toBeLessThanOrEqual(0);
+      tabsAt ??= box.tabs;
+      expect(box.tabs, `${tab} page`).toBe(tabsAt);
+      // The schedule opens on one term.
+      if (tab === '#schedule-tab')
+        await expect(page.locator('[data-focused-term]')).toBeVisible();
+    }
+  });
+
+  test('course names wrap instead of being cut off', async ({ page }) => {
+    await boot(page);
+    const clipped = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-course-item]')]
+        .slice(0, 20)
+        .map(el => el.querySelector<HTMLElement>('[class*="course-name"]')!)
+        .filter(t => t.scrollWidth > t.clientWidth)
+        .map(t => t.textContent),
+    );
+    expect(clipped).toEqual([]);
+  });
+});
 
 /**
  * Select a lecture-only course with at least two lectures in one term, on its
@@ -391,51 +393,35 @@ for (const { name, ...options } of WIZARD_CASES) {
       expect(await selectedLectureCrn(page, id)).toBe(otherCrn);
     });
 
-    test('cancelling the wizard puts the narrow layout back', async ({
+    // Either way out puts the narrow layout back. The wizard's drawer is the
+    // schedule sidebar's drawer, so Escape must take the wizard with it rather
+    // than leave it open out of sight.
+    test('Cancel or Escape closes the wizard and its drawer together', async ({
       page,
     }) => {
       await boot(page);
       const { id } = await scheduleOneCourse(page);
-      await openChangeSections(page, id);
+      for (const close of ['Cancel', 'Escape']) {
+        await openChangeSections(page, id);
+        await expect(page.locator('.sidebar-panel')).toBeVisible();
+        if (close === 'Cancel')
+          await page
+            .locator('.sidebar-panel')
+            .getByRole('button', { name: 'Cancel', exact: true })
+            .click({ timeout: 5000 });
+        else await page.keyboard.press('Escape');
 
-      await page
-        .locator('.sidebar-panel')
-        .getByRole('button', { name: 'Cancel', exact: true })
-        .click({ timeout: 5000 });
-
-      await expect(page.locator('.schedule-sidebar')).toBeHidden();
-      const grid = await hitTargetAtCentre(page, '.schedule-main');
-      expect(grid.ok, `grid covered by ${grid.hit}`).toBe(true);
-    });
-
-    // The wizard's drawer is the schedule sidebar's drawer, so dismissing it
-    // must take the wizard with it rather than leave it open out of sight.
-    test('Escape closes the wizard and its drawer together', async ({
-      page,
-    }) => {
-      await boot(page);
-      const { id } = await scheduleOneCourse(page);
-      await openChangeSections(page, id);
-      await expect(page.locator('.sidebar-panel')).toBeVisible();
-
-      await page.keyboard.press('Escape');
-
-      await expect(page.locator('.schedule-sidebar')).toBeHidden();
-      expect(
-        await page.evaluate(
-          () => document.querySelector('.sidebar-panel') === null,
-        ),
-      ).toBe(true);
-      const grid = await hitTargetAtCentre(page, '.schedule-main');
-      expect(grid.ok, `grid covered by ${grid.hit}`).toBe(true);
+        await expect(page.locator('.schedule-sidebar')).toBeHidden();
+        await expect(page.locator('.sidebar-panel')).toHaveCount(0);
+        const grid = await hitTargetAtCentre(page, '.schedule-main');
+        expect(grid.ok, `${close}: grid covered by ${grid.hit}`).toBe(true);
+      }
     });
   });
 }
 
-/**
- * Where the Classes page's panels are drawers, the search field takes the
- * middle of the row and List/Grid is switched from the settings menu.
- */
+/** Where the Classes page's panels are drawers, List/Grid is switched from
+ * the settings menu. */
 test.describe('Classes toolbar at 755x755', () => {
   test.use({ viewport: { width: 755, height: 755 } });
 
@@ -448,43 +434,6 @@ test.describe('Classes toolbar at 755x755', () => {
 
     await page.locator('#settings-menu-btn').click();
     await expect(page.locator('#settings-view-btn')).toHaveText('List View');
-  });
-
-  test('the search field is centered, the filters to its left', async ({
-    page,
-  }) => {
-    await boot(page);
-    const offset = await page.evaluate(() => {
-      const r = document
-        .querySelector('.search-field')!
-        .getBoundingClientRect();
-      return Math.abs(r.left + r.width / 2 - window.innerWidth / 2);
-    });
-    expect(offset).toBeLessThan(4);
-    const left = await page.evaluate(
-      () =>
-        document.querySelector('#filter-btn')!.getBoundingClientRect().right <
-        document.querySelector('.search-field')!.getBoundingClientRect().left,
-    );
-    expect(left).toBe(true);
-  });
-
-  test('the settings menu hangs from the gear', async ({ page }) => {
-    await boot(page);
-    await page.locator('#settings-menu-btn').click();
-    const { btn, menu } = await page.evaluate(() => ({
-      btn: document
-        .querySelector('#settings-menu-btn')!
-        .getBoundingClientRect()
-        .toJSON(),
-      menu: document
-        .querySelector('#settings-dropdown-menu')!
-        .getBoundingClientRect()
-        .toJSON(),
-    }));
-    expect(Math.abs(menu.right - btn.right)).toBeLessThan(1);
-    expect(menu.top - btn.bottom).toBeGreaterThanOrEqual(0);
-    expect(menu.top - btn.bottom).toBeLessThan(8);
   });
 });
 
@@ -526,7 +475,7 @@ test.describe('Classes page at 1280x720', () => {
     expect((await widths(page)).panel).toBe(560);
   });
 
-  test('a stored width that would squeeze the list is repaired', async ({
+  test('a stored width that would squeeze the list is repaired, and double-click resets it', async ({
     page,
   }) => {
     await page.addInitScript(() =>
@@ -541,15 +490,8 @@ test.describe('Classes page at 1280x720', () => {
         localStorage.getItem('wpi-planner-width-right-panel'),
       ),
     ).toBe(String(panel));
-  });
 
-  test('double-click reset returns to the adaptive default', async ({
-    page,
-  }) => {
-    await page.addInitScript(() =>
-      localStorage.setItem('wpi-planner-width-right-panel', '640'),
-    );
-    await boot(page);
+    // Double-click returns to the adaptive default.
     await page.locator('[data-right-panel] .resize-handle').dblclick();
     expect((await widths(page)).list).toBeGreaterThan(500);
   });

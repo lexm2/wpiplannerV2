@@ -87,9 +87,32 @@ test('drags a course into a box, keeps it there, and drags it back', async ({
   await expect(placed(page, BOX.hua1)).toHaveCount(0);
 });
 
-test('swaps two courses dropped onto each other', async ({ page }) => {
+test('a drag can be called off, undone, and swapped with what it lands on', async ({
+  page,
+}) => {
   await openSheet(page, ['CS 3733']);
+  // Escape cancels a drag.
+  await dragOver(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
+  await expect(page.locator('.sheet-target')).toBeVisible();
+  await expect(page.locator('.course-ghost')).toHaveText('CS 3733');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.locator('.course-ghost')).toHaveCount(0);
+  await expect(page.locator('.sheet-target')).toHaveCount(0);
+  await expect(placed(page, BOX.cs2000)).toHaveCount(0);
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+
+  // The placement is the last thing done, so it is what Undo takes back; the
+  // course stays in the schedule.
   await drag(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
+  await expect(placed(page, BOX.cs2000)).toContainText('CS 3733');
+  await page.click('#undo-btn');
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+  await expect(placed(page, BOX.cs2000)).toHaveCount(0);
+  await page.click('#redo-btn');
+  await expect(placed(page, BOX.cs2000)).toContainText('CS 3733');
+
+  // Dropped onto another course, the two swap.
   await drag(page, placed(page, BOX.cs2000), box(page, BOX.systems));
   await expect(placed(page, BOX.systems)).toContainText('CS 3733');
   await expect(placed(page, BOX.cs2000)).toContainText('CS 3013');
@@ -114,20 +137,6 @@ test('a drag scrolls the sheet when it rests at an edge, not as it crosses', asy
   await expect.poll(top).toBeGreaterThan(100);
   await page.keyboard.press('Escape');
   await page.mouse.up();
-});
-
-test('Escape cancels a drag', async ({ page }) => {
-  await openSheet(page, ['CS 3733']);
-  await dragOver(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
-  await expect(page.locator('.sheet-target')).toBeVisible();
-  await expect(page.locator('.course-ghost')).toHaveText('CS 3733');
-
-  await page.keyboard.press('Escape');
-  await page.mouse.up();
-  await expect(page.locator('.course-ghost')).toHaveCount(0);
-  await expect(page.locator('.sheet-target')).toHaveCount(0);
-  await expect(placed(page, BOX.cs2000)).toHaveCount(0);
-  await expect(tile(page, 'CS 3733')).toBeVisible();
 });
 
 test('clicks a course and then its box', async ({ page }) => {
@@ -192,23 +201,6 @@ test('typing in the boxes is kept, and gives way to a course', async ({
 
   await drag(page, tile(page, 'CS 3733'), box(page, BOX.free));
   await expect(placed(page, BOX.free)).toContainText('CS 3733');
-});
-
-test('undo steps back through a placement before any schedule edit', async ({
-  page,
-}) => {
-  await openSheet(page, ['CS 3733']);
-  await drag(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
-  await expect(placed(page, BOX.cs2000)).toContainText('CS 3733');
-
-  // The placement is the last thing done, so it is what Undo takes back; the
-  // course stays in the schedule.
-  await page.click('#undo-btn');
-  await expect(tile(page, 'CS 3733')).toBeVisible();
-  await expect(placed(page, BOX.cs2000)).toHaveCount(0);
-
-  await page.click('#redo-btn');
-  await expect(placed(page, BOX.cs2000)).toContainText('CS 3733');
 });
 
 test('downloads the sheet with everything on it', async ({ page }) => {
@@ -286,10 +278,16 @@ test('switching sheets quickly ends on the last one', async ({ page }) => {
   await expect(page.locator('.sheet-picture canvas')).toHaveCount(1);
 });
 
-test('clearing the record keeps what the student placed from the schedule', async ({
+test('undoing all changes puts the Workday courses back, and clearing the record keeps what the student placed', async ({
   page,
 }) => {
   await openSheet(page, ['CS 3733']);
+  await drag(page, tile(page, 'CS 3733'), box(page, BOX.systems));
+  await page.click('#degree-more-btn');
+  await page.getByRole('menuitem', { name: 'Undo all my changes' }).click();
+  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
+  await expect(tile(page, 'CS 3733')).toBeVisible();
+
   await drag(page, tile(page, 'CS 3733'), box(page, BOX.cs2000));
   await page.click('#degree-more-btn');
   await page.getByRole('menuitem', { name: 'Clear Workday record' }).click();
@@ -306,26 +304,13 @@ test('clearing the record keeps what the student placed from the schedule', asyn
   await expect(placed(page, BOX.anyCs)).toContainText('CS 1102');
 });
 
-test('undoing all changes puts the Workday courses back', async ({ page }) => {
-  await openSheet(page, ['CS 3733']);
-  await drag(page, tile(page, 'CS 3733'), box(page, BOX.systems));
-  await page.click('#degree-more-btn');
-  await page.getByRole('menuitem', { name: 'Undo all my changes' }).click();
-  await expect(placed(page, BOX.systems)).toContainText('CS 3013');
-  await expect(tile(page, 'CS 3733')).toBeVisible();
-});
-
-test('keeps all pages mounted when switching to Degree', async ({ page }) => {
-  await loadApp(page);
-  await page.click('#degree-tab');
-  await expect(page.locator('#planner-page')).toHaveCount(1);
-  await expect(page.locator('#schedule-page')).toHaveCount(1);
-  await expect(page.locator('#degree-page')).toBeVisible();
-});
-
 test('explains a file that is not an Excel workbook', async ({ page }) => {
   await loadApp(page);
   await page.click('#degree-tab');
+  // The other pages stay mounted behind it.
+  await expect(page.locator('#planner-page')).toHaveCount(1);
+  await expect(page.locator('#schedule-page')).toHaveCount(1);
+  await expect(page.locator('#degree-page')).toBeVisible();
   await page.setInputFiles('#degree-import-file', {
     name: 'notes.xlsx',
     mimeType:

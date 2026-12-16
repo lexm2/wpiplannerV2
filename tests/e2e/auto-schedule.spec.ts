@@ -62,32 +62,24 @@ function weeklyEvent(
   };
 }
 
-test('calendar-events toggle reflects its state and turns off cleanly', async ({
+test('calendar-events toggle counts visible weekly events, reflects its state and turns off cleanly', async ({
   page,
 }) => {
   await loadApp(page);
-  // A recurring local event on two days, with the id format localEventService
-  // gives new events.
-  await page.evaluate(() => {
-    const psm = (window as any).services.profileStateManager;
-    const schedule = psm.getActiveSchedule();
-    psm.updateSchedule(schedule.id, {
-      localEvents: [
-        {
-          id: 'local-1760000000000-abc123def',
-          title: 'Practice',
-          eventType: 'recurring',
-          days: ['M', 'W'],
-          startTime: { hours: 15, minutes: 0 },
-          endTime: { hours: 17, minutes: 0 },
-          terms: ['A', 'B'],
-          visible: true,
-          createdAt: 1,
-          updatedAt: 1,
-        },
-      ],
-    });
-  });
+  // One recurring event with the id format localEventService gives new
+  // events, and two the toggle must not count: a hidden one and a one-time one.
+  await setEvents(page, [
+    {
+      ...weeklyEvent('1', 'Practice', ['M', 'W'], 15, 17, ['A', 'B']),
+      id: 'local-1760000000000-abc123def',
+    },
+    { ...weeklyEvent('2', 'Hidden', ['T'], 15, 17), visible: false },
+    {
+      ...weeklyEvent('3', 'Once', ['W'], 15, 17),
+      eventType: 'one-time',
+      date: '2026-11-10',
+    },
+  ]);
 
   await page.click('#filter-btn');
   await page.click('#more-filters-toggle');
@@ -114,26 +106,6 @@ test('calendar-events toggle reflects its state and turns off cleanly', async ({
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   expect(await conflictCriteria(page)).toBeUndefined();
-});
-
-test('the toggle counts only visible recurring events', async ({ page }) => {
-  await loadApp(page);
-  await setEvents(page, [
-    weeklyEvent('1', 'Practice', ['M'], 15, 17),
-    { ...weeklyEvent('2', 'Hidden', ['T'], 15, 17), visible: false },
-    {
-      ...weeklyEvent('3', 'Once', ['W'], 15, 17),
-      eventType: 'one-time',
-      date: '2026-11-10',
-    },
-  ]);
-  await page.click('#filter-btn');
-  await page.click('#more-filters-toggle');
-  await expect(
-    page.getByLabel(
-      'Hide sections that conflict with calendar events (1 event)',
-    ),
-  ).toBeVisible();
 });
 
 test('the course list follows calendar events added and deleted while the toggle is on', async ({
@@ -203,7 +175,21 @@ async function generateFromIntro(page: Page): Promise<void> {
 
 const COURSES = ['CS2102', 'MA1022', 'PH1110', 'CH1010'];
 
-test('Restart with the intro defaults regenerates every course', async ({
+/** Section CRNs chosen in the active schedule, by course. */
+function pickedCrns(page: Page): Promise<number> {
+  return page.evaluate(() =>
+    (window as any).services.courseSelectionService.getSelectedCourses().reduce(
+      (n: number, sc: any) =>
+        n +
+        Object.values(sc.selected ?? {})
+          .flat()
+          .filter(Boolean).length,
+      0,
+    ),
+  );
+}
+
+test('Restart with the intro defaults regenerates every course, and announces "N of M"', async ({
   page,
 }) => {
   await loadApp(page);
@@ -215,11 +201,39 @@ test('Restart with the intro defaults regenerates every course', async ({
 
   await page.getByRole('button', { name: 'Restart auto-schedule' }).click();
   await generateFromIntro(page);
-
   await expect(page.locator('.error-banner')).toHaveCount(0);
+
+  // The results keep focus off the page body.
+  const status = page.locator('.schedule-result-status');
+  await expect(status).toHaveAttribute('role', 'status');
+  await expect(status).toHaveText(/^Schedule 1 of \d+$/);
+  await expect(
+    page.getByRole('button', { name: 'Next schedule' }),
+  ).toBeFocused();
+  await page.getByRole('button', { name: 'Next schedule' }).click();
+  await expect(status).toHaveText(/^Schedule 2 of \d+$/);
   await expect(
     page.getByRole('button', { name: 'Restart auto-schedule' }),
   ).toBeVisible();
+});
+
+test('one Undo after Generate returns to the schedule from before it', async ({
+  page,
+}) => {
+  await loadApp(page);
+  await selectCourses(page, COURSES);
+  await page.click('#auto-schedule-btn');
+  await generateFromIntro(page);
+  expect(await pickedCrns(page)).toBeGreaterThan(0);
+
+  await page.evaluate(() =>
+    (window as any).services.profileStateManager.undo(),
+  );
+  expect(await pickedCrns(page)).toBe(0);
+  await page.evaluate(() =>
+    (window as any).services.profileStateManager.redo(),
+  );
+  expect(await pickedCrns(page)).toBeGreaterThan(0);
 });
 
 test('no generated option overlaps the courses locked in the intro', async ({
@@ -389,7 +403,7 @@ async function setEarlyClasses(page: Page, time: string): Promise<void> {
   await row.getByRole('combobox').selectOption(time);
 }
 
-test('a ranking row shows its options only while it is not Off', async ({
+test('a ranking row shows its options only while not Off, on the hourly class grid', async ({
   page,
 }) => {
   await loadApp(page);
@@ -403,15 +417,8 @@ test('a ranking row shows its options only while it is not Off', async ({
 
   await row.getByRole('radio', { name: 'Off' }).check();
   await expect(row.getByRole('combobox')).toHaveCount(0);
-});
 
-test('the time settings offer what the hourly class grid can give', async ({
-  page,
-}) => {
-  await loadApp(page);
-  await selectCourses(page, ['CS2102']);
-  await openSettings(page);
-
+  // The time settings offer what the hourly class grid can give.
   const options = (row: Locator, index: number) =>
     row.getByRole('combobox').nth(index).locator('option').allTextContents();
   const gaps = rankingRow(page, 'gaps');
@@ -682,20 +689,6 @@ async function delayWorker(page: Page, ms: number): Promise<void> {
   }, ms);
 }
 
-/** Section CRNs chosen in the active schedule, by course. */
-function pickedCrns(page: Page): Promise<number> {
-  return page.evaluate(() =>
-    (window as any).services.courseSelectionService.getSelectedCourses().reduce(
-      (n: number, sc: any) =>
-        n +
-        Object.values(sc.selected ?? {})
-          .flat()
-          .filter(Boolean).length,
-      0,
-    ),
-  );
-}
-
 test('a run finished after switching schedules is discarded', async ({
   page,
 }) => {
@@ -726,45 +719,6 @@ test('a run finished after switching schedules is discarded', async ({
   );
   expect(active).toBe(otherId);
   await expect(page.locator('#auto-schedule-btn')).toBeVisible();
-});
-
-test('one Undo after Generate returns to the schedule from before it', async ({
-  page,
-}) => {
-  await loadApp(page);
-  await selectCourses(page, COURSES);
-  await page.click('#auto-schedule-btn');
-  await generateFromIntro(page);
-  expect(await pickedCrns(page)).toBeGreaterThan(0);
-
-  const undone = await page.evaluate(async () => {
-    await (window as any).services.profileStateManager.undo();
-    return true;
-  });
-  expect(undone).toBe(true);
-  expect(await pickedCrns(page)).toBe(0);
-  await page.evaluate(() =>
-    (window as any).services.profileStateManager.redo(),
-  );
-  expect(await pickedCrns(page)).toBeGreaterThan(0);
-});
-
-test('results announce "N of M" and keep focus off the page body', async ({
-  page,
-}) => {
-  await loadApp(page);
-  await selectCourses(page, COURSES);
-  await page.click('#auto-schedule-btn');
-  await generateFromIntro(page);
-
-  const status = page.locator('.schedule-result-status');
-  await expect(status).toHaveAttribute('role', 'status');
-  await expect(status).toHaveText(/^Schedule 1 of \d+$/);
-  await expect(
-    page.getByRole('button', { name: 'Next schedule' }),
-  ).toBeFocused();
-  await page.getByRole('button', { name: 'Next schedule' }).click();
-  await expect(status).toHaveText(/^Schedule 2 of \d+$/);
 });
 
 test('the folded Filters badge counts only what Auto-Schedule honours', async ({
