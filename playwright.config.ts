@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// A run given its own port starts its own server: reusing whatever answers on
+// a shared port could silently test another checkout.
+const port = Number(process.env.E2E_PORT ?? 3000);
+
 // Firefox only: it is the one Playwright browser cached locally, so this
 // avoids a Chromium download.
 export default defineConfig({
@@ -17,14 +21,14 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:3000/wpiplannerV2/',
+    baseURL: `http://localhost:${port}/wpiplannerV2/`,
     headless: true,
   },
   projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }],
   webServer: {
-    command: 'bun ./node_modules/vite/bin/vite.js --port 3000',
-    url: 'http://localhost:3000/wpiplannerV2/',
-    reuseExistingServer: true,
+    command: `bun ./node_modules/vite/bin/vite.js --port ${port} --strictPort`,
+    url: `http://localhost:${port}/wpiplannerV2/`,
+    reuseExistingServer: !process.env.E2E_PORT,
     timeout: 120_000,
   },
 });
