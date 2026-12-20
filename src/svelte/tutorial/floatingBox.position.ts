@@ -28,8 +28,7 @@ export function clickTarget(step: { selector: string; via?: string }): string {
 /**
  * Whether the student can actually get at a step's target: not hidden on another
  * page, parked off-canvas in a closed drawer, scrolled out of its container or
- * under another window. Under the tutorial box doesn't count, since the box moves
- * itself off the target.
+ * under another window, including the tutorial box after a manual scroll.
  */
 export function targetOnScreen(selector: string): boolean {
   const el = document.querySelector(selector);
@@ -41,11 +40,7 @@ export function targetOnScreen(selector: string): boolean {
     r.top + r.height / 2,
   );
   if (!at) return false;
-  return (
-    el.contains(at) ||
-    !!at.closest('label')?.contains(el) ||
-    !!at.closest('[data-tutorial-box]')
-  );
+  return el.contains(at) || !!at.closest('label')?.contains(el);
 }
 
 /** Whether everything a step needs (what to click, or what opens the way to it, and what it describes) is within the student's reach. */
@@ -80,7 +75,7 @@ export function clampToViewport(box: HTMLElement): void {
 }
 
 // The window each box was last placed against. See `placeBox`.
-const placedIn = new WeakMap<HTMLElement, Element>();
+const placedIn = new WeakMap<HTMLElement, Element | undefined>();
 
 const INSET = 8;
 const SPOT_SPACING = 24;
@@ -117,38 +112,35 @@ function overlap(a: Area, b: Area): number {
  * mostly empty space until it fills up, and judging it as one block leaves the
  * box nowhere to go, so a scroller counts as the rows showing in it.
  */
-function targetAreas(box: HTMLElement, selectors: string[]): Area[] {
-  return selectors.flatMap(selector => {
-    const el = document.querySelector(selector);
-    if (!el || box.contains(el)) return [];
-    const rect = el.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return [];
+function targetAreas(el: Element | null): Area[] {
+  if (!el?.isConnected) return [];
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return [];
 
-    const { overflowY } = getComputedStyle(el);
-    if (overflowY === 'auto' || overflowY === 'scroll') {
-      const rows = [...el.children]
-        .filter(child => !(child instanceof SVGElement))
-        .map(child => {
-          const r = child.getBoundingClientRect();
-          return {
-            left: Math.max(r.left, rect.left),
-            top: Math.max(r.top, rect.top),
-            right: Math.min(r.right, rect.right),
-            bottom: Math.min(r.bottom, rect.bottom),
-          };
-        })
-        .filter(r => r.right > r.left && r.bottom > r.top);
-      if (rows.length > 0) return rows;
-    }
-    return [
-      {
-        left: rect.left - HIGHLIGHT_RING,
-        top: rect.top - HIGHLIGHT_RING,
-        right: rect.right + HIGHLIGHT_RING,
-        bottom: rect.bottom + HIGHLIGHT_RING,
-      },
-    ];
-  });
+  const { overflowY } = getComputedStyle(el);
+  if (overflowY === 'auto' || overflowY === 'scroll') {
+    const rows = [...el.children]
+      .filter(child => !(child instanceof SVGElement))
+      .map(child => {
+        const r = child.getBoundingClientRect();
+        return {
+          left: Math.max(r.left, rect.left),
+          top: Math.max(r.top, rect.top),
+          right: Math.min(r.right, rect.right),
+          bottom: Math.min(r.bottom, rect.bottom),
+        };
+      })
+      .filter(r => r.right > r.left && r.bottom > r.top);
+    if (rows.length > 0) return rows;
+  }
+  return [
+    {
+      left: rect.left - HIGHLIGHT_RING,
+      top: rect.top - HIGHLIGHT_RING,
+      right: rect.right + HIGHLIGHT_RING,
+      bottom: rect.bottom + HIGHLIGHT_RING,
+    },
+  ];
 }
 
 /** What the student could click right now, so not whatever a window is hiding. */
@@ -178,57 +170,72 @@ function reachableControls(box: HTMLElement): Area[] {
   return controls;
 }
 
-/** Whether the box sits on anything the current step points at. */
-export function coversTarget(box: HTMLElement, selectors: string[]): boolean {
-  const area = boxArea(box);
-  return targetAreas(box, selectors).some(a => overlap(area, a) > 0);
+interface Placement {
+  here: Area;
+  targets: Area[];
+  navigation: Area[];
+  dialog?: Area;
+  arriving: boolean;
 }
 
-/** Changes when the targets move or the box changes size. */
-export function layoutKey(box: HTMLElement, selectors: string[]): string {
-  const areas = targetAreas(box, selectors).map(
-    a => `${a.left},${a.top},${a.right},${a.bottom}`,
-  );
-  return [box.offsetWidth, box.offsetHeight, ...areas].join('|');
+function measure(box: HTMLElement, target: Element | null): Placement {
+  const dialog = target?.closest('[role="dialog"]') ?? undefined;
+  const arriving =
+    !placedIn.has(box) || (!!dialog && placedIn.get(box) !== dialog);
+  placedIn.set(box, dialog);
+  // Page navigation is unavailable behind a modal.
+  const tabs = dialog ? null : document.querySelector('.header-navigation');
+  return {
+    here: boxArea(box),
+    targets: targetAreas(target),
+    navigation: tabs ? [tabs.getBoundingClientRect()] : [],
+    dialog: dialog?.getBoundingClientRect(),
+    arriving,
+  };
 }
 
-/**
- * Move the box to the spot that gets in the way least. In order, a spot should:
- * clear the step's targets, cover as few things the student can click as
- * possible, cover as little of the targets as it must when none is clear, and sit
- * outside the open window as far as it can. Staying put wins any tie, because a
- * box that jumps between steps loses the student's place and moves Next out from
- * under the pointer. For the same reason the window only sets where the box goes
- * when that window arrives: within it, the box moves only to uncover something.
- * All of which makes this safe to call repeatedly, since once placed nothing else
- * beats the current spot.
- *
- * Reads hundreds of rects, so it's for when the layout has changed. Use
- * `coversTarget` to watch between times. `onlyOffTarget` is for a box the student
- * dragged: their spot stands unless it's on what the step needs.
- */
+const covers = (spot: Area, regions: Area[]) =>
+  regions.some(region => overlap(spot, region) > 0);
+
+function needsPlacement(
+  { here, targets, navigation, arriving }: Placement,
+  dragged: boolean,
+): boolean {
+  if (covers(here, targets)) return true;
+  if (dragged) return false;
+  return arriving || covers(here, navigation);
+}
+
+/** Only a blocked or newly arriving popup needs the expensive control scan. */
 export function placeBox(
   box: HTMLElement,
-  selectors: string[],
-  { onlyOffTarget = false } = {},
+  target: Element | null,
+  dragged: boolean,
 ): void {
-  if (onlyOffTarget && !coversTarget(box, selectors)) return;
-  const targets = targetAreas(box, selectors);
-  const here = boxArea(box);
+  clampToViewport(box);
+  const layout = measure(box, target);
+  if (!needsPlacement(layout, dragged)) return;
+  const best = bestSpot(
+    layout,
+    reachableControls(box),
+    window.innerWidth,
+    window.innerHeight,
+  );
+  if (best.left === layout.here.left && best.top === layout.here.top) return;
+  box.style.left = `${best.left}px`;
+  box.style.top = `${best.top}px`;
+  box.style.bottom = 'auto';
+}
 
-  const controls = reachableControls(box);
-  const openWindow = [...document.querySelectorAll('[role="dialog"]')]
-    .filter(el => !box.contains(el))
-    .at(-1);
-  const windowArea = openWindow?.getBoundingClientRect();
-  const settledInWindow = openWindow && placedIn.get(box) === openWindow;
-  if (openWindow) placedIn.set(box, openWindow);
-  else placedIn.delete(box);
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const width = box.offsetWidth;
-  const height = box.offsetHeight;
+/** Rank geometry alone, in priority order, keeping the current spot on ties. */
+function bestSpot(
+  { here, targets, navigation, dialog }: Placement,
+  controls: Area[],
+  vw: number,
+  vh: number,
+) {
+  const width = here.right - here.left;
+  const height = here.bottom - here.top;
   const quarterOfBox = (width * height) / 4;
 
   const score = (left: number, top: number, staying: boolean): number[] => {
@@ -236,12 +243,11 @@ export function placeBox(
     const tucked =
       Math.min(left, vw - spot.right) + Math.min(top, vh - spot.bottom);
     return [
-      targets.some(a => overlap(spot, a) > 0) ? 1 : 0,
+      covers(spot, targets) ? 1 : 0,
+      covers(spot, navigation) ? 1 : 0,
       controls.filter(c => overlap(spot, c) > 0).length,
       targets.reduce((sum, a) => sum + overlap(spot, a), 0),
-      windowArea && !(staying && settledInWindow)
-        ? Math.round(overlap(spot, windowArea) / quarterOfBox)
-        : 0,
+      dialog ? Math.round(overlap(spot, dialog) / quarterOfBox) : 0,
       staying ? -1 : tucked,
     ];
   };
@@ -269,8 +275,5 @@ export function placeBox(
     }
   }
 
-  if (best.left === here.left && best.top === here.top) return;
-  box.style.left = `${best.left}px`;
-  box.style.top = `${best.top}px`;
-  box.style.bottom = 'auto';
+  return best;
 }

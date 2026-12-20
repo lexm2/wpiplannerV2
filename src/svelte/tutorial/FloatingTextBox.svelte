@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { tick } from 'svelte';
   import type { TutorialService } from '../../services/tutorial/TutorialService';
   import { tutorialOverlayState } from './tutorialOverlayState.svelte';
   import { animateFindDot } from './findDot';
@@ -7,8 +6,6 @@
   import {
     clampToViewport,
     clickTarget,
-    coversTarget,
-    layoutKey,
     placeBox,
     stepOnScreen,
     targetOnScreen,
@@ -25,15 +22,8 @@
 
   const SETTLE_MS = 1200;
   const FIND_WAIT_MS = 1500;
-  const TARGET_WATCH_MS = 500;
 
   let backDisabled = $state(false);
-
-  // Everything on the page the step is about: what to click, what opens the way
-  // to it, and what the text describes.
-  function stepSelectors(s: NonNullable<typeof step>): string[] {
-    return [s.selector, s.via, s.about].filter((sel): sel is string => !!sel);
-  }
 
   // Bound inside an {#if}, so it must be reactive.
   let boxEl = $state<HTMLElement | null>(null);
@@ -53,86 +43,50 @@
   // it's on what the step needs.
   let dragged = false;
 
-  // Move the box out of the way of what the step points at and describes.
-  // tick() (not rAF) is used so the first placement runs after Svelte has
-  // flushed the new description, which changes the box's size.
-  //
-  // Placing once isn't enough, since a step's window or page is often still
-  // arriving when this runs. So the first moments of a step watch each frame and
-  // place again whenever the target has moved and come to rest, then once more at
-  // the end for anything that changed without moving the target. The rAF here only
-  // throttles measurement; it drives no animation.
-  //
-  // After that only the target matters. Scrolling a list slides rows under the box
-  // and that shouldn't send it anywhere, but TutorialService scrolling the target
-  // itself under the box should, as should a menu the step's click opened.
+  // A step or its revealed target changed. Wait for Svelte to finish
+  // rendering the popup and for the target's entrance transition to finish.
   $effect(() => {
     if (!step || !boxEl) {
       dragged = false;
       return;
     }
     const box = boxEl;
-    const selectors = stepSelectors(step);
-
-    let disposed = false;
-    let placedFor = '';
-    // A list full of schedules leaves no clear spot. Once the box has done its
-    // best, re-placing it on every scroll would only make it hop around.
-    let nowhereClear = false;
+    const target = tutorialOverlayState.target;
+    if (!target && (step.about || step.waitFor === 'click')) return;
     const place = () => {
-      placedFor = layoutKey(box, selectors);
-      placeBox(box, selectors, { onlyOffTarget: dragged });
-      clampToViewport(box);
-      nowhereClear = coversTarget(box, selectors);
+      if (!dragging) placeBox(box, target, dragged);
     };
-    void tick().then(() => {
-      if (disposed) return;
-      place();
-    });
-
-    const settleUntil = performance.now() + SETTLE_MS;
-    let lastKey = '';
-    let settleFrame = 0;
-    const settle = () => {
-      if (performance.now() >= settleUntil) {
-        place();
-        return;
+    let disposed = false;
+    const frame = requestAnimationFrame(() => {
+      const entering: Promise<Animation>[] = [];
+      for (let el = target; el; el = el.parentElement) {
+        for (const animation of el.getAnimations()) {
+          if (
+            animation.playState === 'running' &&
+            animation.effect?.getComputedTiming().iterations !== Infinity
+          )
+            entering.push(animation.finished);
+        }
       }
-      const key = layoutKey(box, selectors);
-      if (key === lastKey && key !== placedFor) place();
-      lastKey = key;
-      settleFrame = requestAnimationFrame(settle);
-    };
-    settleFrame = requestAnimationFrame(settle);
-
-    let frame = 0;
-    const onNextFrame = (work: () => void) => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        work();
+      void Promise.allSettled(entering).then(() => {
+        if (!disposed) place();
       });
-    };
-    const keepOffTarget = () => {
-      if (!nowhereClear && coversTarget(box, selectors)) place();
-    };
-    const onScroll = () => onNextFrame(keepOffTarget);
-    const onResize = () => onNextFrame(place);
-    const watch = setInterval(keepOffTarget, TARGET_WATCH_MS);
-
-    document.addEventListener('scroll', onScroll, {
-      capture: true,
-      passive: true,
     });
-    window.addEventListener('resize', onResize);
+    window.addEventListener('resize', place);
     return () => {
       disposed = true;
-      if (frame) cancelAnimationFrame(frame);
-      cancelAnimationFrame(settleFrame);
-      clearInterval(watch);
-      document.removeEventListener('scroll', onScroll, { capture: true });
-      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', place);
     };
+  });
+
+  // Resizing the popup or showing the lost hint can push it offscreen.
+  $effect(() => {
+    if (!boxEl) return;
+    const box = boxEl;
+    const resize = new ResizeObserver(() => clampToViewport(box));
+    resize.observe(box);
+    return () => resize.disconnect();
   });
 
   // Once a step has settled, notice when its target is out of reach (the student

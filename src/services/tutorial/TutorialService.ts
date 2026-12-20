@@ -368,6 +368,7 @@ export class TutorialService {
     if (cutOff && r.height <= bottom - top) {
       el.scrollIntoView({ block: 'center', inline: 'nearest' });
     }
+    tutorialOverlayState.target = el;
   }
 
   // While a step's target is missing, page the course list forward until it
@@ -548,6 +549,7 @@ export class TutorialService {
     this.applyRun++;
     this.clearSettleTimers();
     this.currentSelector = null;
+    tutorialOverlayState.target = null;
     this.layoutObserver?.disconnect();
     this.layoutObserver = null;
     this.removeHighlight();

@@ -26,14 +26,27 @@
   animation: tutorial-march 0.6s linear infinite;
 }
 
-/* What a step is talking about, against the dashed outline on what to click.
-   Solid and still rather than just another color, since high contrast makes
-   both black. A real outline needs no measuring and stays on the edge of a list
-   that scrolls; drawn inward, a parent can't clip it. A focused control clears
-   its own outline, hence !important. */
+/* Keep reading targets still and solid so they remain distinct from the
+   moving dashes even in high contrast. Leave a gap around text and buttons. */
 [data-tutorial-about] {
-  outline: 2px solid var(--color-text) !important;
-  outline-offset: -2px !important;
+  --tutorial-ring: color-mix(
+    in srgb,
+    var(--color-primary) 80%,
+    var(--color-text)
+  );
+  outline: 2px solid var(--tutorial-ring) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px var(--color-primary-background);
+}
+
+/* Flush panels already have padded gutters. Paint at their inside edge
+   because their parents clip outside outlines. Shadows sit behind the rows. */
+:is(#course-container, #course-description)[data-tutorial-about] {
+  outline-offset: -1px !important;
+  outline-width: 1px !important;
+  box-shadow:
+    inset 0 0 0 2px var(--tutorial-ring),
+    inset 0 0 0 5px var(--color-primary-background);
 }
 
 .tutorial-scroll-arrow {

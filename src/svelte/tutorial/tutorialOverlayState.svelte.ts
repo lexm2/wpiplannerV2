@@ -9,6 +9,9 @@ import type { ResolvedStep } from '../../types/tutorial';
  */
 class TutorialOverlayState {
   step = $state.raw<ResolvedStep | null>(null);
+  // The element outside the popup that the service has actually revealed.
+  // A menu can replace its trigger without advancing the step.
+  target = $state.raw<Element | null>(null);
   index = $state(0);
   total = $state(0);
 
