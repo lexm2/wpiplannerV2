@@ -1,7 +1,6 @@
 <script lang="ts">
   import styles from '../styles/components/right-panel.module.css';
   import { slide } from 'svelte/transition';
-  import { flip } from 'svelte/animate';
   import { cubicOut } from 'svelte/easing';
   import { slideFade, dur } from './transitions';
   import { appState } from '../core/state/appState.svelte';
@@ -53,8 +52,7 @@
 
   // stopPropagation so the row's own click handler (handleSelect) doesn't also
   // fire when the remove button is clicked. The repeat clicks of a
-  // double-click are dropped: the row is gone after the first, and with no
-  // outro the next row has already moved under the pointer.
+  // double-click are dropped so a second click cannot remove the next row.
   function handleRemove(e: MouseEvent, course: Course): void {
     e.stopPropagation();
     if (e.detail > 1) return;
@@ -90,11 +88,7 @@
     id="selected-courses-list"
     transition:slide={{ duration: dur(280), easing: cubicOut }}
   >
-    {#if courses.length === 0}
-      <div class="empty-state" transition:slideFade={{ duration: 220 }}>
-        No courses selected yet
-      </div>
-    {:else}
+    {#if courses.length > 0}
       <!-- Adding a course here only selects it; its sections are picked on the
            Schedule page, which nothing else on this page says. First in the
            list so it never scrolls out of reach of a long one. -->
@@ -102,7 +96,7 @@
         type="button"
         class="btn btn-primary {styles['pick-sections']}"
         id="pick-sections-btn"
-        transition:slideFade={{ duration: 220 }}
+        transition:slideFade
         onclick={onPickSections}
       >
         {@html getInlineSVG('CALENDAR', styles['pick-sections-icon'])}
@@ -112,14 +106,14 @@
         {@html getInlineSVG('CHEVRON_RIGHT', styles['pick-sections-chevron'])}
       </button>
     {/if}
+    <!-- Keep exiting rows in flow so slideFade shrinks the panel with them. -->
     {#each courses as sc (sc.course.id)}
       {@const course = sc.course}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (mouse convenience; the course code button is the keyboard route) -->
       <div
         class={styles['selected-course-item']}
         data-course-id={course.id}
-        transition:slideFade={{ duration: 260 }}
-        animate:flip={{ duration: dur(260), easing: cubicOut }}
+        transition:slideFade
         onclick={() => handleSelect(course)}
       >
         <div class={styles['selected-course-info']}>
@@ -144,6 +138,10 @@
           onclick={e => handleRemove(e, course)}
           >{@html getInlineSVG('TRASH', 'trash-icon')}</button
         >
+      </div>
+    {:else}
+      <div class="empty-state" transition:slideFade>
+        No courses selected yet
       </div>
     {/each}
   </div>

@@ -47,7 +47,8 @@ export function slideFade(
     delay,
     easing: cubicOut,
     css: (t: number) =>
-      `overflow: hidden;` +
+      // Let controls shrink below their minimum size during the transition.
+      `overflow: hidden; min-height: 0;` +
       `opacity: ${t * opacity};` +
       `height: ${t * height}px;` +
       `padding-top: ${t * paddingTop}px;` +
