@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { FilterService } from '../../src/services/filtering/FilterService';
 import { BookmarkFilter } from '../../src/core/filtering/filters/BookmarkFilter';
 import { SearchTextFilter } from '../../src/core/filtering/filters/SearchTextFilter';
-import { SearchIndex } from '../../src/utils/searchUtils';
+import { SearchIndex } from '../../src/utils/search/searchIndex';
 import type { Course } from '../../src/types/types';
 
 const searchIndex = new SearchIndex();

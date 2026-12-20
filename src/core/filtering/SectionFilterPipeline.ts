@@ -2,7 +2,7 @@ import type * as z from 'zod';
 import type { Course, Section, LectureGroup } from '../../types/types';
 import { SectionType } from '../../types/types';
 import type { FilterableSection } from '../../types/filterableUnit';
-import { noteCourseCopy } from '../../utils/searchUtils';
+import { noteCourseCopy } from '../../utils/search/vocabulary';
 
 export interface SectionBasedFilter {
   readonly id: string;

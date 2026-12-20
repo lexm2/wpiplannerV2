@@ -13,7 +13,7 @@ import { TermBoundsService } from '../utils/termBounds';
 import type { FilterableSection } from '../types/filterableUnit';
 import { flattenCoursesToSections } from '../core/filtering/SectionFilterPipeline';
 import { logger } from '../utils/logger';
-import { SearchIndex } from '../utils/searchUtils';
+import { SearchIndex } from '../utils/search/searchIndex';
 
 const CATALOG_FILE = 'course-data-constructed.json';
 const TERM_BOUNDS_FILE = 'term-bounds.json';

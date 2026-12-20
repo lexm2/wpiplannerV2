@@ -127,3 +127,27 @@ export function crossListedTwin(
       getAllSections(other).some(s => crns.has(s.crn)),
   );
 }
+
+/** The numeric part's first digit: 1-4 undergraduate, 5 and up graduate. */
+export function courseLevel(course: Course): number | null {
+  const digits = /\d+/.exec(course.number)?.[0];
+  return digits ? Number(digits[0]) : null;
+}
+
+/**
+ * Unique instructor names across all course sections, sorted.
+ */
+export function getAvailableProfessors(courses: Course[]): string[] {
+  const professors = new Set<string>();
+
+  courses.forEach(course => {
+    const sections = getAllSections(course);
+    sections.forEach(section => {
+      section.periods.forEach(period => {
+        for (const name of period.instructors) professors.add(name);
+      });
+    });
+  });
+
+  return Array.from(professors).sort();
+}

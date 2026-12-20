@@ -9,7 +9,7 @@ import type { DateSpan, TermLetter } from '../../api/calendar';
 import { termPhase, yearLabel } from '../../api/calendar';
 import type { Notice } from '../../api/notices';
 import { plural } from '../../api/text';
-import { escapeRegExp } from '../../utils/searchUtils';
+import { escapeRegExp } from '../../utils/escapeRegExp';
 import { isUncapped } from '../../utils/seats';
 import { ownDates } from '../../api/serialize';
 import { STATEMENT_HEADING } from '../../utils/statementHeadings';

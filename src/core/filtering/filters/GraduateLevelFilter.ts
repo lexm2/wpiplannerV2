@@ -4,7 +4,7 @@ import {
 } from '../../../types/filters';
 import { SectionBasedFilter } from '../SectionFilterPipeline';
 import type { FilterableSection } from '../../../types/filterableUnit';
-import { courseLevel } from '../../../utils/searchUtils';
+import { courseLevel } from '../../../utils/courseUtils';
 
 export class GraduateLevelFilter implements SectionBasedFilter {
   static readonly id = 'graduateLevel';

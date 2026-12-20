@@ -3,15 +3,15 @@
  * values, so these survive the weights being retuned.
  */
 import { describe, it, expect } from 'vitest';
+import { getAvailableProfessors } from '../../src/utils/courseUtils';
 import {
-  getAvailableProfessors,
   hasSearchableText,
   foldText,
-  MAX_QUERY_WORDS,
   namesHaveWord,
-  SearchIndex,
   textHasWord,
-} from '../../src/utils/searchUtils';
+} from '../../src/utils/search/text';
+import { MAX_QUERY_WORDS } from '../../src/utils/search/query';
+import { SearchIndex } from '../../src/utils/search/searchIndex';
 import { editDistance } from '../../src/utils/editDistance';
 import type { Course } from '../../src/types/types';
 
@@ -845,5 +845,45 @@ describe('hasSearchableText', () => {
     expect(hasSearchableText('c++')).toBe(true);
     expect(hasSearchableText('1101')).toBe(true);
     expect(hasSearchableText('Frédéric')).toBe(true);
+  });
+});
+
+describe('a half-typed code', () => {
+  it('lists courses by number, whatever the name length', () => {
+    const make = (number: string, name: string) =>
+      course({ id: `CS${number}`, number, name });
+    const list = [
+      make('2303', 'Logic'),
+      make('2011', 'Introduction To Machine Organization And Assembly'),
+      make('2102', 'Object-Oriented Design Concepts'),
+    ];
+    const own = new SearchIndex(list);
+    expect(own.rank([...list], 'cs 2').map(c => c.number)).toEqual([
+      '2011',
+      '2102',
+      '2303',
+    ]);
+  });
+});
+
+describe('words too short to start another', () => {
+  it('reads two letters, or a department code, alone as a whole word', () => {
+    const matter = course({ id: 'A', name: 'Soft Matter Physics' });
+    const psyche = course({ id: 'B', name: 'The Psyche In Film' });
+    const psy = course({
+      id: 'C',
+      name: 'Memory',
+      departmentAbbr: 'PSY',
+      departmentName: 'Psychological Science',
+    });
+    const own = new SearchIndex([matter, psyche, psy]);
+    const found = (c: Course, q: string) =>
+      own.matchCourseWords(c, own.parse(q)).all;
+    expect(found(matter, 'ma')).toBe(false);
+    expect(found(matter, 'mat')).toBe(true);
+    expect(found(psyche, 'psy')).toBe(false);
+    expect(found(psy, 'psy')).toBe(true);
+    // In a phrase they are the next word half typed.
+    expect(found(matter, 'soft ma')).toBe(true);
   });
 });

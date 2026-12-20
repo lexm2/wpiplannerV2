@@ -6,7 +6,7 @@
   } from '../../utils/departmentUtils';
   import ModalSection from '../modals/ModalSection.svelte';
   import { appState } from '../../core/state/appState.svelte';
-  import { foldText } from '../../utils/searchUtils';
+  import { foldText } from '../../utils/search/text';
   import TextField from '../ui/TextField.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { Course } from '../../types/types';

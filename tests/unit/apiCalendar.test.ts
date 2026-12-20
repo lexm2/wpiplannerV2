@@ -18,7 +18,7 @@ import {
   readAlternatingYears,
 } from '../../src/utils/alternatingYears';
 import { TermBoundsService } from '../../src/utils/termBounds';
-import { SearchIndex } from '../../src/utils/searchUtils';
+import { SearchIndex } from '../../src/utils/search/searchIndex';
 import type { Course } from '../../src/types/types';
 
 const bounds = new TermBoundsService();

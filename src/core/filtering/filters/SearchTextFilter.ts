@@ -12,10 +12,9 @@ import {
   foldWords,
   namesHaveWord,
   textHasWord,
-  type CourseWordMatch,
   type FoldedText,
-  type SearchIndex,
-} from '../../../utils/searchUtils';
+} from '../../../utils/search/text';
+import { type SearchIndex } from '../../../utils/search/searchIndex';
 
 /** The section's own searchable text: number, instructors, type. */
 function sectionText(section: Section): string {
@@ -72,9 +71,9 @@ function sectionWords(section: Section): SectionWords {
 const PLACE_WORDS = new Set(['lab', 'labs', 'hall', 'center', 'room']);
 
 /**
- * Matches the query against each lecture group as searchUtils describes:
- * a code query by course code, a word query word by word, where each word
- * may match the course or the section.
+ * Matches the query against each lecture group as utils/search describes:
+ * by course code when it names one, and word by word, where each word may
+ * match the course or the section ("CS 3733 wong", "ma 1022 lab").
  *
  * Rooms count only when the query names a building ("fuller labs",
  * "higgins labs 116"): room names are full of common words ("Computer Lab", "Music
@@ -117,28 +116,18 @@ export class SearchTextFilter implements SectionBasedFilter {
     // A match anywhere in a lecture group keeps the whole group: searching
     // a lecturer's name has to bring their lecture's labs along with it.
     if (criteria.professorOnly) {
+      // Names are taken as typed: "1022" is no instructor, not a code.
+      const names = foldWords(criteria.query).tokens;
       return keepMatchingGroups(sections, fs => {
         const { instructors } = sectionWords(fs.section);
-        return query.words.every(word => namesHaveWord(instructors, word));
+        return names.every(name => namesHaveWord(instructors, name));
       });
     }
 
-    // The course-level verdict is the same for each of its sections.
-    const byCourse = new Map<Course, CourseWordMatch>();
-    const courseMatch = (course: Course) => {
-      let result = byCourse.get(course);
-      if (!result) {
-        result = index.matchCourseWords(course, query);
-        byCourse.set(course, result);
-      }
-      return result;
-    };
-
     return keepMatchingGroups(sections, fs => {
-      const course = courseMatch(fs.course);
+      const course = index.matchCourseWords(fs.course, query);
       if (course.all) return true;
-      // A code query is about the course alone.
-      if (query.code) return false;
+      if (!course.code) return false;
       // Each word from the section or the course; the section's short text
       // first, so the course's words are read only when it lacks them.
       const { own, buildings, places } = sectionWords(fs.section);
