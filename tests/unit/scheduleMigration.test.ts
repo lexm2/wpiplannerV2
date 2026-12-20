@@ -125,7 +125,7 @@ describe('migrateStoredSchedule', () => {
     expect(pinned.allowedTerms).toEqual(['C']);
 
     // A section whose CRN no longer exists in the catalog is not the
-    // migration's problem - resolveCourseReferences drops it later.
+    // migration's problem - resolveSchedule drops it later.
     const stale = courseById(out, 'BB-2920-2025');
     expect(stale.selected.lecture.crn).toBe(999999);
     expect(stale.customColor).toBe('#00b3a4');
