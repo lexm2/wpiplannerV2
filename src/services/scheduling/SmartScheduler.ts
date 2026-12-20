@@ -32,8 +32,23 @@ interface Budget {
   expired: boolean;
 }
 
-/** The clock is read once per this many candidates visited. */
+/** The clock is read once per this many steps. */
 const CHECK_EVERY = 4096;
+
+/** Counts a step of the search; true once the deadline has passed. */
+function outOfTime(budget: Budget): boolean {
+  if (
+    budget.deadline !== undefined &&
+    ++budget.visits % CHECK_EVERY === 0 &&
+    performance.now() > budget.deadline
+  ) {
+    budget.expired = true;
+  }
+  return budget.expired;
+}
+
+/** Whether course `i` in one term and course `j` in another can both be taken. */
+type Fits = (i: number, termI: string, j: number, termJ: string) => boolean;
 
 /** Candidates for each course to schedule, or the courses that have none. */
 export type CandidateData =
@@ -133,21 +148,17 @@ export class SmartScheduler {
     ]);
 
     const numDistinctTerms = new Set(termOptionsPerCourse.flat()).size;
-    // Prefer at most 3 courses per term, relaxing only when no assignment
-    // fits. A relaxed cap of 3 or less admits nothing the first pass didn't.
+    // Prefer at most 3 courses per term, relaxing only when that leaves no
+    // schedule. A relaxed cap of 3 or less admits nothing the first didn't.
     const relaxed = Math.ceil(courses.length / Math.max(numDistinctTerms, 1));
-    const assignments = SmartScheduler.firstNonEmpty(
-      termOptionsPerCourse,
-      relaxed > 3 ? [3, relaxed, Infinity] : [3, Infinity],
-    );
+    const caps = relaxed > 3 ? [3, relaxed, Infinity] : [3, Infinity];
+    const fits = SmartScheduler.pairwiseFits(candidatesPerCourse);
 
     const scorer = new ScheduleScorer(preferences);
     const results: { schedule: ScheduleResult[]; cost: number }[] = [];
     const bestByGroup = new Map<string, GroupBest | null>();
 
-    for (const assignment of assignments) {
-      if (results.length >= maxResults || budget.expired) break;
-
+    const tryAssignment = (assignment: string[]): void => {
       const termGroups = new Map<string, number[]>();
       for (let i = 0; i < courses.length; i++) {
         const term = assignment[i];
@@ -193,7 +204,7 @@ export class SmartScheduler {
         });
       }
 
-      if (!valid) continue;
+      if (!valid) return;
 
       results.push({
         schedule: allSelections.map(({ courseIdx, combo }) => ({
@@ -202,6 +213,21 @@ export class SmartScheduler {
         })),
         cost,
       });
+    };
+
+    let tried = 0;
+    for (const cap of caps) {
+      for (const assignment of SmartScheduler.enumerateTermAssignments(
+        termOptionsPerCourse,
+        { cap, tried },
+        fits,
+        budget,
+      )) {
+        if (results.length >= maxResults || budget.expired) break;
+        tryAssignment(assignment);
+      }
+      if (results.length > 0 || budget.expired) break;
+      tried = cap;
     }
 
     // Stable, so schedules of equal cost keep their enumeration order.
@@ -212,43 +238,61 @@ export class SmartScheduler {
   }
 
   /**
-   * Assignments under the first cap that admits any, generated lazily: the
-   * caller stops at maxResults, long before the ~4^n full set.
+   * Whether any of two courses' sections fit together, each course in a given
+   * term. A pair that never does rules out every assignment holding it, which
+   * is what keeps the search through them short when nothing fits.
    */
-  private static firstNonEmpty(
-    termOptions: string[][],
-    caps: number[],
-  ): Iterable<string[]> {
-    for (const cap of caps) {
-      const assignments = SmartScheduler.enumerateTermAssignments(
-        termOptions,
-        cap,
-      );
-      const first = assignments.next();
-      if (first.done) continue;
-      return (function* () {
-        yield first.value;
-        yield* assignments;
-      })();
-    }
-    return [];
+  private static pairwiseFits(candidatesPerCourse: MaskedCandidate[][]): Fits {
+    const masks = candidatesPerCourse.map(candidates => {
+      const byTerm = new Map<string, Set<bigint>>();
+      for (const { term, mask } of candidates) {
+        if (!byTerm.has(term)) byTerm.set(term, new Set());
+        byTerm.get(term)!.add(mask);
+      }
+      return byTerm;
+    });
+    const known = new Map<string, boolean>();
+    return (i, termI, j, termJ) => {
+      const key = `${i}:${termI},${j}:${termJ}`;
+      let fits = known.get(key);
+      if (fits === undefined) {
+        const quarters = getDisplayTerms(termI);
+        const others = [...masks[j].get(termJ)!];
+        fits =
+          !getDisplayTerms(termJ).some(q => quarters.includes(q)) ||
+          [...masks[i].get(termI)!].some(a =>
+            others.some(b => !masksConflict(a, b)),
+          );
+        known.set(key, fits);
+      }
+      return fits;
+    };
   }
 
+  /**
+   * Terms for the courses with at most `cap` in any one, leaving out those
+   * already under `tried`. Generated lazily: the caller stops at maxResults,
+   * long before the ~4^n full set.
+   */
   private static *enumerateTermAssignments(
     termOptions: string[][],
-    maxPerTerm: number,
+    { cap, tried }: { cap: number; tried: number },
+    fits: Fits,
+    budget: Budget,
   ): Generator<string[], void, undefined> {
     const counts = new Map<string, number>();
     const current: string[] = [];
 
     function* dfs(i: number): Generator<string[], void, undefined> {
       if (i === termOptions.length) {
-        yield [...current];
+        if (Math.max(...counts.values()) > tried) yield [...current];
         return;
       }
       for (const term of termOptions[i]) {
+        if (outOfTime(budget)) return;
         const count = counts.get(term) ?? 0;
-        if (count >= maxPerTerm) continue;
+        if (count >= cap) continue;
+        if (!current.every((other, j) => fits(i, term, j, other))) continue;
         counts.set(term, count + 1);
         current.push(term);
         yield* dfs(i + 1);
@@ -318,15 +362,7 @@ export class SmartScheduler {
         return;
       }
       for (const candidate of candidatesPerCourse[i]) {
-        if (budget.expired) return;
-        if (
-          budget.deadline !== undefined &&
-          ++budget.visits % CHECK_EVERY === 0 &&
-          performance.now() > budget.deadline
-        ) {
-          budget.expired = true;
-          return;
-        }
+        if (outOfTime(budget)) return;
         // Costs are never negative, so nothing beats zero, and ties keep the
         // first found.
         if (bestCost === 0) return;
