@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, type App, type Page } from './fixtures';
 import legacyRows from '../fixtures/legacy-schedules.json' with { type: 'json' };
 
 /**
@@ -14,10 +14,8 @@ test.use({
     /not found in catalog, keeping original|Discarding a stored degree config/,
 });
 
-test('a schedule of courses no longer in the catalog still opens', async ({
-  app,
-  page,
-}) => {
+/** A visit that finds that schedule, and the old Degree page's layout. */
+async function storeOldData(app: App, page: Page): Promise<void> {
   await app.open();
   await app.saved();
   await page.evaluate(async stored => {
@@ -46,7 +44,34 @@ test('a schedule of courses no longer in the catalog still opens', async ({
       JSON.stringify({ schemaVersion: 1, assignments: {} }),
     );
   }, schedule);
+}
 
+test('both notices outlast the welcome tutorial starting', async ({
+  app,
+  page,
+}) => {
+  await storeOldData(app, page);
+  // Saved by a visit that never got as far as the tutorial.
+  await page.addInitScript(() => localStorage.removeItem('wpi_visited'));
+  await app.reload();
+  await expect(
+    page.getByRole('button', { name: 'Skip tutorial' }),
+  ).toBeVisible();
+  for (const name of [
+    'Your saved schedules have changed',
+    'The Degree page has changed',
+  ]) {
+    const notice = page.getByRole('dialog', { name });
+    await notice.getByRole('button', { name: 'OK' }).click();
+    await expect(notice).toBeHidden();
+  }
+});
+
+test('a schedule of courses no longer in the catalog still opens', async ({
+  app,
+  page,
+}) => {
+  await storeOldData(app, page);
   await app.reload();
   // Two things to tell, one after the other.
   const notice = (title: string) => page.getByRole('dialog', { name: title });

@@ -328,7 +328,7 @@ export class IndexedDBStorageManager {
    */
   async loadSchedule(
     scheduleId: string,
-  ): Promise<StorageResult<Schedule | null>> {
+  ): Promise<StorageResult<{ schedule: Schedule | null; accept: () => void }>> {
     try {
       await this.initialize();
       const db = this.ensureDbInitialized();
@@ -350,12 +350,14 @@ export class IndexedDBStorageManager {
                 dropped: 0,
               })
             : null;
-          if (decoded && stored) {
-            this.known.set(decoded.id, stored.timestamp ?? 0);
-          } else {
-            this.known.delete(scheduleId);
-          }
-          resolve({ success: true, data: decoded });
+          const accept = () => {
+            if (decoded && stored) {
+              this.known.set(decoded.id, stored.timestamp ?? 0);
+            } else {
+              this.known.delete(scheduleId);
+            }
+          };
+          resolve({ success: true, data: { schedule: decoded, accept } });
         };
         const fail = (error: DOMException | null) =>
           resolve({

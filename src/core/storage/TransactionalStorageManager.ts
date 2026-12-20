@@ -70,6 +70,14 @@ export class TransactionalStorageManager {
     };
   }
 
+  /** Calls `listener` when another tab changes what the Degree page stores. */
+  subscribeDegree(listener: (key: 'record' | 'config') => void): void {
+    window.addEventListener('storage', ({ key }) => {
+      if (key === STORAGE_KEYS.DEGREE_RECORD) listener('record');
+      else if (key === STORAGE_KEYS.DEGREE_CONFIG) listener('config');
+    });
+  }
+
   /**
    * Tells other tabs everything was cleared. Separate from clearAllDataComplete
    * so the caller can send it once the fresh state has been written: a tab that
@@ -110,15 +118,23 @@ export class TransactionalStorageManager {
     };
   }
 
-  /** One schedule re-read from storage; data is null if it is gone or unreadable. */
-  async loadSchedule(
-    scheduleId: string,
-  ): Promise<{ data: Schedule | null; valid: boolean; error?: string }> {
+  /**
+   * One schedule re-read from storage; data is null if it is gone or
+   * unreadable. Until `accept` is called this tab counts as not having seen
+   * it, so its own write over it is still refused as a conflict.
+   */
+  async loadSchedule(scheduleId: string): Promise<{
+    data: Schedule | null;
+    valid: boolean;
+    error?: string;
+    accept: () => void;
+  }> {
     const result = await this.indexedDBStorage.loadSchedule(scheduleId);
     return {
-      data: result.data ?? null,
+      data: result.data?.schedule ?? null,
       valid: result.success,
       error: result.error,
+      accept: () => result.data?.accept(),
     };
   }
 

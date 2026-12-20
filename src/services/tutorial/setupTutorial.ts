@@ -5,13 +5,11 @@ import { appState } from '../../core/state/appState.svelte';
 import { componentWizardService } from '../../services/scheduling/componentWizardService';
 import { autoScheduleService } from '../../services/scheduling/autoScheduleService';
 import { normalizeRankingPreferences } from '../../services/scheduling/rankingPreferences';
-import { modalState } from '../../svelte/modals/modalState.svelte';
 import {
-  uiState,
-  setPage,
-  openModal,
   closeAllModals,
-} from '../ui/uiState.svelte';
+  modalState,
+} from '../../svelte/modals/modalState.svelte';
+import { uiState, setPage, openModal } from '../ui/uiState.svelte';
 import type { ServiceContainer } from '../../bootstrap/ServiceContainer';
 import { tutorialsAvailable } from '../../svelte/phoneLayout.svelte';
 import { STORAGE_KEYS } from '../../utils/storageKeys';
@@ -329,7 +327,12 @@ export function setupTutorial(services: ServiceContainer): TutorialSetup {
 
   function establishModal(state: TutorialState): void {
     // Drawers are a step's view, set last, so only dialogs count here.
-    const open = uiState.openModals.filter(m => !isDrawerEntry(m));
+    // A notice is the student's to close, whatever the step.
+    const open = uiState.openModals.filter(
+      m =>
+        !isDrawerEntry(m) &&
+        !(m === 'confirm' && modalState.confirms[0]?.notice),
+    );
     const matches =
       state.modal === null
         ? open.length === 0

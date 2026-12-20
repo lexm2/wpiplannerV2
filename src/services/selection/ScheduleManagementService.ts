@@ -105,11 +105,7 @@ export class ScheduleManagementService {
 
       // Each step below saves on its own; batched, they save once.
       return await this.profileStateManager.withBatch(async () => {
-        const schedule = this.profileStateManager.createSchedule(
-          name,
-          'api',
-          id,
-        );
+        const schedule = this.profileStateManager.createSchedule(name, id);
 
         if (autoActivate) {
           const activateResult = await this.setActiveSchedule(schedule.id);
@@ -274,7 +270,6 @@ export class ScheduleManagementService {
       const duplicatedSchedule = this.profileStateManager.duplicateSchedule(
         scheduleId,
         this.generateUniqueScheduleName(newName),
-        'api',
       );
 
       if (!duplicatedSchedule) {
@@ -692,10 +687,8 @@ export class ScheduleManagementService {
 
     if (existingSchedules.length === 0) {
       // Use ProfileStateManager directly to avoid circular dependency
-      const defaultSchedule = this.profileStateManager.createSchedule(
-        'My Schedule',
-        'system',
-      );
+      const defaultSchedule =
+        this.profileStateManager.createSchedule('My Schedule');
       this.profileStateManager.setActiveSchedule(defaultSchedule.id, 'system');
     } else if (!this.profileStateManager.getActiveSchedule()) {
       // No active schedule recorded: fall back to the most recent one.

@@ -62,13 +62,6 @@ export function closeModal(typeId: string): void {
   uiState.openModals = uiState.openModals.filter(id => id !== typeId);
 }
 
-// ModalLayer unmounts each component when its id leaves
-// uiState.openModals (after its hide animation).
-export function closeAllModals(): void {
-  if (uiState.openModals.length === 0) return;
-  uiState.openModals = [];
-}
-
 export function showAppError(
   message: string,
   actions: Omit<AppError, 'message'> = {},

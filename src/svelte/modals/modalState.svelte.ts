@@ -24,7 +24,7 @@ export interface ConfirmPayload {
   defaultValue?: string;
   placeholder?: string;
   onConfirm: (value?: string) => void;
-  /** However it was closed. */
+  /** A notice was read. */
   onClose?: () => void;
 }
 
@@ -83,7 +83,8 @@ interface AutoScheduleIntroPayload {
 
 class ModalState {
   sectionInfo = $state.raw<SectionInfoPayload | null>(null);
-  confirm = $state.raw<ConfirmPayload | null>(null);
+  /** The question or notice on screen, then those waiting for it to close. */
+  confirms = $state.raw<ConfirmPayload[]>([]);
   localEvent = $state.raw<LocalEventPayload | null>(null);
   icsImport = $state.raw<IcsImportPayload | null>(null);
   /** What the last Workday import did with each year the catalog covers. */
@@ -98,11 +99,10 @@ export const modalState = new ModalState();
 
 /** Themed replacement for native confirm()/prompt(); works from .ts services too. */
 export function showConfirm(payload: ConfirmPayload): void {
-  modalState.confirm = payload;
+  // Ahead of any notice: it answers what the student just did.
+  modalState.confirms = [payload, ...modalState.confirms];
   openModal('confirm');
 }
-
-const waitingNotices: ConfirmPayload[] = [];
 
 /**
  * Tells the student something, with only an OK button. Waits for a dialog
@@ -117,14 +117,20 @@ export function showNotice(
     notice: true,
     onConfirm: () => {},
   };
-  if (uiState.openModals.includes('confirm')) waitingNotices.push(payload);
-  else showConfirm(payload);
+  modalState.confirms = [...modalState.confirms, payload];
+  openModal('confirm');
 }
 
-/** Closes the confirm dialog, or moves it on to the next waiting notice. */
-export function closeConfirm(): void {
-  modalState.confirm?.onClose?.();
-  const next = waitingNotices.shift();
-  if (next) modalState.confirm = next;
-  else closeModal('confirm');
+/** Closes one confirm dialog or notice; the next one waiting takes its place. */
+export function closeConfirm(payload: ConfirmPayload): void {
+  if (!modalState.confirms.includes(payload)) return;
+  modalState.confirms = modalState.confirms.filter(c => c !== payload);
+  if (modalState.confirms.length === 0) closeModal('confirm');
+  payload.onClose?.();
+}
+
+/** Closes every dialog and drawer but a notice, which stays until it is read. */
+export function closeAllModals(): void {
+  modalState.confirms = modalState.confirms.filter(c => c.notice);
+  uiState.openModals = modalState.confirms.length > 0 ? ['confirm'] : [];
 }

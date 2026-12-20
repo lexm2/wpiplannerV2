@@ -7,6 +7,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
 import { appState } from '../../src/core/state/appState.svelte';
 import type { Course, Department } from '../../src/types/types';
+import {
+  closeConfirm,
+  modalState,
+} from '../../src/svelte/modals/modalState.svelte';
 import { fakeStorage, makeProfileStateManager } from './profileStateFixtures';
 
 async function settled(psm: ProfileStateManager): Promise<void> {
@@ -17,6 +21,9 @@ beforeEach(() => {
   appState.schedules = [];
   appState.activeScheduleId = null;
 });
+
+/** Reads every open notice, so none is left for the next test. */
+const closeAll = () => [...modalState.confirms].forEach(closeConfirm);
 
 describe('ProfileStateManager save', () => {
   it('rewrites only the schedule that changed', async () => {
@@ -111,6 +118,44 @@ describe('ProfileStateManager undo with another tab open', () => {
       'Renamed',
       'Theirs',
     ]);
+  });
+});
+
+describe('ProfileStateManager edits while another tab writes', () => {
+  it('says so when an edit lands while the other copy is being read', async () => {
+    const { storage, saveElsewhere } = fakeStorage();
+    const psm = makeProfileStateManager(storage);
+    const mine = psm.createSchedule('Mine');
+    await settled(psm);
+
+    saveElsewhere({ ...mine, name: 'Theirs' });
+    psm.renameSchedule(mine.id, 'Edited');
+    await settled(psm);
+
+    expect(psm.getAllSchedules().map(s => s.name)).toEqual(['Theirs']);
+    expect(modalState.confirms.map(c => c.title)).toEqual([
+      'Schedule changed in another tab',
+    ]);
+    closeAll();
+  });
+
+  it('keeps the undo history when only the theme changed there', () => {
+    const { storage, savePreferencesElsewhere } = fakeStorage();
+    const psm = makeProfileStateManager(storage);
+    const mine = psm.createSchedule('Mine');
+    psm.seedUndoBaseline();
+    psm.renameSchedule(mine.id, 'Renamed');
+
+    const { bookmarkedCourseIds } = psm.getPreferences();
+    savePreferencesElsewhere({ theme: 'wpi-light', bookmarkedCourseIds });
+    expect(psm.getPreferences().theme).toBe('wpi-light');
+    expect(psm.canUndo()).toBe(true);
+
+    savePreferencesElsewhere({
+      theme: 'wpi-light',
+      bookmarkedCourseIds: ['CS-2102-2026'],
+    });
+    expect(psm.canUndo()).toBe(false);
   });
 });
 

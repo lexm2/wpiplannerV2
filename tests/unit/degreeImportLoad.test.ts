@@ -16,6 +16,7 @@ function load(data: unknown) {
   const storage = {
     loadDegreeRecord: () => ({ valid: true, data }),
     saveDegreeRecord,
+    subscribeDegree: () => undefined,
   } as unknown as TransactionalStorageManager;
   new DegreeImportService(storage, {} as ScheduleManagementService).load();
   return saveDegreeRecord;
