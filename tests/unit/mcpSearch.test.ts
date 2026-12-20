@@ -1,5 +1,5 @@
 /**
- * How the MCP search tools read a query and its filters (src/mcp/render.ts),
+ * How the MCP search tools read a query and its filters (src/mcp/render/),
  * and the messages that come back when it cannot be answered.
  */
 import { describe, expect, it } from 'vitest';
