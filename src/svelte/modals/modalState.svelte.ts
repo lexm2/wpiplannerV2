@@ -1,5 +1,9 @@
 import type { Course, Section } from '../../types/types';
-import { openModal } from '../../services/ui/uiState.svelte';
+import {
+  closeModal,
+  openModal,
+  uiState,
+} from '../../services/ui/uiState.svelte';
 import type { LocalCalendarEvent, SelectedCourse } from '../../types/schedule';
 import type { WorkdayScheduleResult } from '../../services/degree/degreeImportService';
 import type { IcsImportResult } from '../../services/scheduling/weeklyEventDetection';
@@ -20,6 +24,8 @@ export interface ConfirmPayload {
   defaultValue?: string;
   placeholder?: string;
   onConfirm: (value?: string) => void;
+  /** However it was closed. */
+  onClose?: () => void;
 }
 
 interface LocalEventPayload {
@@ -94,4 +100,31 @@ export const modalState = new ModalState();
 export function showConfirm(payload: ConfirmPayload): void {
   modalState.confirm = payload;
   openModal('confirm');
+}
+
+const waitingNotices: ConfirmPayload[] = [];
+
+/**
+ * Tells the student something, with only an OK button. Waits for a dialog
+ * already open to close, as startup can have more than one thing to say.
+ */
+export function showNotice(
+  notice: Pick<ConfirmPayload, 'title' | 'message' | 'onClose'>,
+): void {
+  const payload: ConfirmPayload = {
+    ...notice,
+    confirmLabel: 'OK',
+    notice: true,
+    onConfirm: () => {},
+  };
+  if (uiState.openModals.includes('confirm')) waitingNotices.push(payload);
+  else showConfirm(payload);
+}
+
+/** Closes the confirm dialog, or moves it on to the next waiting notice. */
+export function closeConfirm(): void {
+  modalState.confirm?.onClose?.();
+  const next = waitingNotices.shift();
+  if (next) modalState.confirm = next;
+  else closeModal('confirm');
 }

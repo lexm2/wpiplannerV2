@@ -3,7 +3,7 @@
   import Button from '../ui/Button.svelte';
   import { tick } from 'svelte';
   import Modal from './Modal.svelte';
-  import { showConfirm } from './modalState.svelte';
+  import { showConfirm, showNotice } from './modalState.svelte';
   import { appState } from '../../core/state/appState.svelte';
   import IconButton from '../ui/IconButton.svelte';
   import { triggerFileDownload } from '../../utils/download';
@@ -389,12 +389,9 @@
         (note): note is string => !!note,
       );
       if (notes.length > 0) {
-        showConfirm({
+        showNotice({
           title: 'Import finished',
           message: notes.join('\n'),
-          confirmLabel: 'OK',
-          notice: true,
-          onConfirm: () => {},
         });
       }
     } catch (error) {

@@ -32,7 +32,8 @@ import { appState } from './appState.svelte';
 import { TermBoundsService } from '../../utils/termBounds';
 import { isYearPublished } from '../../utils/yearPublished';
 import { showAppError } from '../../services/ui/uiState.svelte';
-import { showConfirm } from '../../svelte/modals/modalState.svelte';
+import { showNotice } from '../../svelte/modals/modalState.svelte';
+import { reportCatalogDrift, type CatalogDrift } from './catalogDrift';
 
 export interface ProfileState {
   activeScheduleId: string | null;
@@ -62,16 +63,9 @@ export type ImportParse =
     }
   | { ok: false; error: string };
 
-/** A saved piece of a schedule that no longer matches the catalog. */
-interface CatalogDrift {
-  kind: 'section' | 'course';
-  scheduleName: string;
-  label: string;
-}
-
 /** Where resolveCourseReferences records what it could not match. */
 interface DriftSink {
-  scheduleName: string;
+  schedule: Schedule;
   into: CatalogDrift[];
 }
 
@@ -114,7 +108,6 @@ export class ProfileStateManager {
   // only nag.
   private discardingState = false;
   private isBatchUpdate = false;
-  private driftReported = false;
 
   private constructor(storageManager?: TransactionalStorageManager) {
     this.storageManager = storageManager || new TransactionalStorageManager();
@@ -163,6 +156,7 @@ export class ProfileStateManager {
    * counts. Not an edit: nothing is saved and no undo step is recorded.
    */
   setCourseData(departments: Department[]): void {
+    const firstCatalog = this.allDepartments.length === 0;
     this.allDepartments = departments;
     logger.log(
       `[CATALOG] Course catalog set with ${departments.length} departments`,
@@ -174,7 +168,7 @@ export class ProfileStateManager {
       const resolved = {
         ...s,
         selectedCourses: this.resolveCourseReferences(s.selectedCourses, {
-          scheduleName: s.name,
+          schedule: s,
           into: drift,
         }),
       };
@@ -185,43 +179,9 @@ export class ProfileStateManager {
       }
       return resolved;
     });
-    this.reportCatalogDrift(drift);
-  }
-
-  /**
-   * Tells the student, once per page load, which saved sections vanished from
-   * the catalog and which saved courses are from an older catalog year. Both
-   * stay quiet otherwise: a section that is silently dropped looks like a
-   * lost schedule.
-   */
-  private reportCatalogDrift(drift: CatalogDrift[]): void {
-    if (this.driftReported || drift.length === 0) return;
-    this.driftReported = true;
-
-    const lines: string[] = [];
-    const missing = drift.filter(d => d.kind === 'section');
-    const stale = drift.filter(d => d.kind === 'course');
-    if (missing.length > 0) {
-      lines.push('These saved sections are no longer offered:');
-      lines.push(...missing.map(d => `${d.scheduleName}: ${d.label}`));
-    }
-    if (stale.length > 0) {
-      lines.push(
-        'These saved courses are not in the current catalog, so their times and seats may be out of date. Add the current version from the course list to replace each:',
-      );
-      lines.push(...stale.map(d => `${d.scheduleName}: ${d.label}`));
-    }
-    const shown = lines.slice(0, 14);
-    if (lines.length > shown.length) {
-      shown.push(`...and ${lines.length - shown.length} more`);
-    }
-    showConfirm({
-      title: 'Your saved schedules have changed',
-      message: shown.join('\n'),
-      confirmLabel: 'OK',
-      notice: true,
-      onConfirm: () => {},
-    });
+    // Later calls (the tutorial adding its courses) find the sections already
+    // dropped, so only the first sees all there is to tell.
+    if (firstCatalog) reportCatalogDrift(drift);
   }
 
   getActiveSchedule(): Schedule | null {
@@ -885,7 +845,6 @@ export class ProfileStateManager {
         logger.error('Could not load saved schedules:', schedulesResult.error);
       }
 
-      const drift: CatalogDrift[] = [];
       if (schedulesResult.valid && schedulesResult.data) {
         // Tutorial schedules aren't saved any more, but older builds left one
         // behind on every reload mid-tutorial.
@@ -898,17 +857,13 @@ export class ProfileStateManager {
           .filter(s => !s.id.startsWith('tutorial_'))
           .map(s => ({
             ...s,
-            selectedCourses: this.resolveCourseReferences(s.selectedCourses, {
-              scheduleName: s.name,
-              into: drift,
-            }),
+            selectedCourses: this.resolveCourseReferences(s.selectedCourses),
           }));
         // As loaded, every schedule is what storage holds: only an edit makes
         // one dirty, so this tab's first save writes just what it changed.
         for (const schedule of this.state.schedules) {
           this.savedSchedules.set(schedule.id, schedule);
         }
-        this.reportCatalogDrift(drift);
         this.reportUnreadable(schedulesResult.report);
       }
 
@@ -1020,7 +975,8 @@ export class ProfileStateManager {
         if (sink && !selectedCourse.course.transient) {
           sink.into.push({
             kind: 'course',
-            scheduleName: sink.scheduleName,
+            scheduleId: sink.schedule.id,
+            scheduleName: sink.schedule.name,
             label: courseLabel(selectedCourse.course),
           });
         }
@@ -1048,7 +1004,8 @@ export class ProfileStateManager {
           );
           sink?.into.push({
             kind: 'section',
-            scheduleName: sink.scheduleName,
+            scheduleId: sink.schedule.id,
+            scheduleName: sink.schedule.name,
             label: `${courseLabel(liveCourse)} ${section.number ?? section.crn}`,
           });
           return null;
@@ -1206,12 +1163,9 @@ export class ProfileStateManager {
     }
     if (lines.length === 0) return;
     lines.push('Nothing was deleted from storage.');
-    showConfirm({
+    showNotice({
       title: 'Some saved data could not be loaded',
       message: lines.join('\n'),
-      confirmLabel: 'OK',
-      notice: true,
-      onConfirm: () => {},
     });
   }
 
@@ -1294,15 +1248,12 @@ export class ProfileStateManager {
       await this.adoptStoredSchedule(schedule.id);
     }
     this.seedUndoBaseline();
-    showConfirm({
+    showNotice({
       title: 'Schedule changed in another tab',
       message:
         conflict === 'deleted'
           ? `"${schedule.name}" was deleted in another tab, so your latest change to it was not saved.`
           : `"${schedule.name}" was changed in another tab, so your latest change to it was not saved. The newer version is shown.`,
-      confirmLabel: 'OK',
-      notice: true,
-      onConfirm: () => {},
     });
   }
 }

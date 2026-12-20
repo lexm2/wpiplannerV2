@@ -25,6 +25,8 @@ export const STORAGE_KEYS = {
   DEGREE_VIEW: 'wpi-planner-degree-view',
   /** Which "More…" disclosures the user left open, as { [id]: boolean }. */
   DISCLOSURES: 'wpi-planner-disclosures',
+  /** Catalog changes to saved schedules the student was told of; see catalogDrift.ts. */
+  CATALOG_DRIFT_TOLD: 'wpi-planner-catalog-drift-told',
   /** Set on first visit; gates the welcome tutorial auto-start. */
   VISITED: 'wpi_visited',
   /** Expanded/collapsed state of the selected-courses panel. */

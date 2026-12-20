@@ -15,18 +15,10 @@
 
   let { onRequestClose }: { onRequestClose: () => void } = $props();
 
-  const payload = $derived(modalState.confirm);
-
-  // Keyed on payload identity so reopening re-seeds the field.
-  let inputValue = $state('');
-  let seededFor: unknown = null;
-  $effect(() => {
-    const p = modalState.confirm;
-    if (p !== seededFor) {
-      seededFor = p;
-      inputValue = p?.defaultValue ?? '';
-    }
-  });
+  // Read once: ModalLayer mounts a dialog per payload, and this one keeps its
+  // own while it fades out.
+  const payload = modalState.confirm;
+  let inputValue = $state(payload?.defaultValue ?? '');
 
   function submit(close: () => void): void {
     const p = payload;

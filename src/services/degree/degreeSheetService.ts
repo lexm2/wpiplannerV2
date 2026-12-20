@@ -3,7 +3,7 @@ import type { TransactionalStorageManager } from '../../core/storage/Transaction
 import type { DegreeSheetConfig, StudentRecord } from '../../types/degree';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { logger } from '../../utils/logger';
-import { showConfirm } from '../../svelte/modals/modalState.svelte';
+import { showNotice } from '../../svelte/modals/modalState.svelte';
 import { autofill } from './sheet/autofill';
 import { applyMove, placeAll } from './sheet/placement';
 import { withoutWriting } from './sheet/writing';
@@ -65,13 +65,10 @@ class DegreeSheetService {
     } else {
       logger.warn('Discarding a stored degree config that cannot be read');
       this.storage.saveDegreeConfig(null);
-      showConfirm({
+      showNotice({
         title: 'The Degree page has changed',
         message:
           "It now uses WPI's own tracking sheets, so the requirements you edited and the courses you placed on the old page could not be kept. Your schedules are not affected.",
-        confirmLabel: 'OK',
-        notice: true,
-        onConfirm: () => {},
       });
     }
   }

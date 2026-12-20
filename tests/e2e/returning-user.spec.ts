@@ -9,7 +9,10 @@ import legacyRows from '../fixtures/legacy-schedules.json' with { type: 'json' }
  */
 const { schedule } = legacyRows.find(r => r.schedule.name === 'v3-edge-cases')!;
 
-test.use({ expectedConsole: /not found in catalog, keeping original/ });
+test.use({
+  expectedConsole:
+    /not found in catalog, keeping original|Discarding a stored degree config/,
+});
 
 test('a schedule of courses no longer in the catalog still opens', async ({
   app,
@@ -37,13 +40,32 @@ test('a schedule of courses no longer in the catalog still opens', async ({
     });
     db.close();
     localStorage.setItem('wpi-planner-active-schedule-id', stored.id);
+    // The old Degree page's layout, which has a notice of its own.
+    localStorage.setItem(
+      'wpi-planner-degree-buckets',
+      JSON.stringify({ schemaVersion: 1, assignments: {} }),
+    );
   }, schedule);
 
   await app.reload();
-  // The notice naming the courses the catalog dropped.
-  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  // Two things to tell, one after the other.
+  const notice = (title: string) => page.getByRole('dialog', { name: title });
+  const changed = notice('Your saved schedules have changed');
+  const degree = notice('The Degree page has changed');
+  await expect(changed).toContainText('AE2320');
+  await changed.getByRole('button', { name: 'OK' }).click();
+  await expect(degree).toBeVisible();
+  await expect(changed).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(degree).toBeHidden();
+
   await page.click('#schedule-tab');
   await expect(page.locator('#schedule-page')).toBeVisible();
   await page.click('#degree-tab');
   await expect(page.locator('#degree-page')).toBeVisible();
+
+  // Neither is told again.
+  await app.reload();
+  await app.frames();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
