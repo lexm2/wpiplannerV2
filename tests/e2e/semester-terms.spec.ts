@@ -45,13 +45,17 @@ test('a fall-only course shows an F badge that opens its sections', async ({
     .filter({ visible: true });
   await expect(badge).toBeVisible();
   await badge.click();
-  await expect(
-    page
-      .locator(
-        `[data-course-id="${id}"] [data-term-sections][data-term="F"] [data-section-badge]`,
-      )
-      .filter({ visible: true }),
-  ).not.toHaveCount(0);
+  const section = page
+    .locator(
+      `[data-course-id="${id}"] [data-term-sections][data-term="F"] [data-section-badge]`,
+    )
+    .filter({ visible: true })
+    .first();
+  const crn = await section.getAttribute('data-crn');
+  await section.getByRole('button').click();
+  const card = page.locator('#course-description [aria-current="true"]');
+  await expect(card).toContainText(`CRN: ${crn}`);
+  await expect(card).toBeInViewport();
 });
 
 test('the catalog chart follows filters and survives opening course details', async ({
@@ -149,4 +153,44 @@ test('term buttons stay in place and keep focus when switching sections', async 
   await second.press('Space');
   await expect(row.locator('[data-term-sections]')).toHaveCount(0);
   await expect(second).toBeFocused();
+});
+
+test('a section badge reveals its card even after switching component tabs', async ({
+  app,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await app.open();
+  const { id, code, term, crn } = await page.evaluate(() => {
+    for (const dept of window.services.courseDataService.getAllDepartments()) {
+      for (const course of dept.courses) {
+        for (const lecture of course.lectures ?? []) {
+          const lab = lecture.compatibleLabs.at(-1);
+          if (lab && !lecture.section.isInterestList) {
+            return {
+              id: course.id,
+              code: course.departmentAbbr + course.number,
+              term: lab.computedTerm,
+              crn: lab.crn,
+            };
+          }
+        }
+      }
+    }
+    throw new Error('No lecture with a lab');
+  });
+  await page.fill('#search-input', code);
+  const row = page.locator(`[data-course-item][data-course-id="${id}"]`);
+  await row.locator(`button[data-term="${term}"]`).click();
+  const badge = row.locator(`[data-crn="${crn}"] button`).first();
+  const details = page.locator('#course-description');
+  const card = details.locator('[data-panel="labs"] [aria-current="true"]');
+  await badge.click();
+  await expect(card).toContainText(`CRN: ${crn}`);
+  await expect(card).toBeInViewport();
+  await details.locator('[data-tab="lectures"]').click();
+  await badge.press('Enter');
+  await expect(card).toBeInViewport();
+  await row.locator('[data-open-btn]').click();
+  await expect(details.locator('[aria-current="true"]')).toHaveCount(0);
 });

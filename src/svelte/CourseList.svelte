@@ -124,8 +124,12 @@
   // on Course identity. See courseView.ts.
   const courseViews = $derived(displayed.map(buildCourseView));
 
-  function selectCourse(course: Course): void {
+  function selectCourse(course: Course, event: MouseEvent): void {
+    const crn = (event.target as Element).closest<HTMLElement>(
+      '[data-section-badge][data-crn]',
+    )?.dataset.crn;
     courseListState.selectedCourse = course;
+    if (crn) courseListState.sectionTarget = { crn: Number(crn) };
     // Where the details panel is hidden, bring it in to show the course.
     openDrawer('details');
   }
@@ -284,7 +288,7 @@
         data-active={courseListState.selectedCourseId === course.id
           ? ''
           : undefined}
-        onclick={() => selectCourse(course)}
+        onclick={event => selectCourse(course, event)}
       >
         <div class={listStyles['course-card-header']}>
           <!-- Code above name, buttons stacked at the right: the same layout
@@ -325,7 +329,7 @@
         data-active={courseListState.selectedCourseId === course.id
           ? ''
           : undefined}
-        onclick={() => selectCourse(course)}
+        onclick={event => selectCourse(course, event)}
         use:termFlip={open?.term}
       >
         <div class={listStyles['course-header']}>

@@ -24,6 +24,7 @@
       class={[badges.badge, listStyles['section-badge']]}
       data-status={badge.status}
       data-section={badge.number}
+      data-crn={badge.crn}
       data-section-badge
       title={`${badge.number}: ${badge.instructors.join(', ') || NO_INSTRUCTOR}${full ? ' (full)' : ''}`}
     >

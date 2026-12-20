@@ -69,8 +69,14 @@
     ].filter(tab => tab.sections.length > 0);
   });
 
-  // Opens on the first tab; a click holds until the course changes.
-  let activeId = $derived(tabs[0]?.id);
+  // Manual tab changes hold until the next course or section request.
+  let activeId = $derived.by(() => {
+    const target = courseListState.sectionTarget;
+    return (
+      (target && tabs.find(tab => tab.sections.some(s => s.crn === target.crn)))
+        ?.id ?? tabs[0]?.id
+    );
+  });
   const activeTab = $derived(tabs.find(tab => tab.id === activeId));
 </script>
 
@@ -128,7 +134,12 @@
         <h3>{activeTab.heading} ({activeTab.sections.length})</h3>
         <div class={styles['sections-list']}>
           {#each activeTab.sections as section (section.crn)}
-            <div class="planner-card">
+            <div
+              class="planner-card"
+              aria-current={section.crn === courseListState.sectionTarget?.crn
+                ? 'true'
+                : undefined}
+            >
               <SectionSummary {section} kind={activeTab.kind} />
             </div>
           {/each}

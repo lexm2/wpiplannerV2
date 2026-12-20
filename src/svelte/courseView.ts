@@ -13,6 +13,7 @@ import type { Course, Section } from '../types/types';
 const MAX_BADGES = 100;
 
 interface SectionBadge {
+  crn: number;
   key: string;
   number: string;
   status: SeatStatus;
@@ -105,6 +106,7 @@ export function buildCourseView(course: Course): CourseView {
     const display = deduped.slice(0, MAX_BADGES);
     const badges: SectionBadge[] = display.map((section, i) => ({
       key: `${section.number}-${i}`,
+      crn: section.crn,
       number: section.number,
       status: seatStatus([section]),
       instructors: instructorsOf(section),

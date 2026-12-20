@@ -165,12 +165,15 @@
   // when a swipe happens, so the effect itself tracks nothing and runs once.
   $effect(() => installPageSwipe(() => uiState.currentPage, switchToPageView));
 
-  // A newly picked course opens at its title, not wherever the last one was
-  // scrolled to.
+  // Open at the course title unless a section badge requested a specific card.
   let descriptionEl = $state<HTMLElement | null>(null);
   $effect(() => {
     courseListState.selectedCourseId;
-    descriptionEl?.scrollTo({ top: 0 });
+    const card =
+      courseListState.sectionTarget &&
+      descriptionEl?.querySelector('.planner-card[aria-current="true"]');
+    if (card) card.scrollIntoView({ block: 'center' });
+    else descriptionEl?.scrollTo({ top: 0 });
   });
 
   const catalog = untrack(() => createCatalogResults(services.filterService));
