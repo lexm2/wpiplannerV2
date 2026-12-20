@@ -7,6 +7,7 @@ import type { FilterableSection } from '../../../types/filterableUnit';
 
 export class CreditRangeFilter implements SectionBasedFilter {
   static readonly id = 'creditRange';
+  static readonly judges = 'course';
   static readonly criteria = CreditRangeFilterCriteriaSchema;
   readonly id = CreditRangeFilter.id;
   readonly criteria = CreditRangeFilter.criteria;

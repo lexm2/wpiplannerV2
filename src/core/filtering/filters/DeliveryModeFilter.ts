@@ -13,6 +13,7 @@ import { SectionBasedFilter } from '../SectionFilterPipeline';
  */
 export class DeliveryModeFilter implements SectionBasedFilter {
   static readonly id = 'deliveryMode';
+  static readonly judges = 'section';
   static readonly criteria = DeliveryModeFilterCriteriaSchema;
   readonly id = DeliveryModeFilter.id;
   readonly criteria = DeliveryModeFilter.criteria;

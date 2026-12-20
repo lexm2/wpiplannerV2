@@ -45,6 +45,7 @@ export function setActiveScheduleSource(
 
 export class ConflictFilter implements SectionBasedFilter {
   static readonly id = 'periodConflict';
+  static readonly judges = 'section';
   static readonly criteria = ConflictCriteriaSchema;
   readonly id = ConflictFilter.id;
   readonly criteria = ConflictFilter.criteria;

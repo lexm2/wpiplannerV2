@@ -12,6 +12,7 @@ import { SectionBasedFilter } from '../SectionFilterPipeline';
  */
 export class BookmarkFilter implements SectionBasedFilter {
   static readonly id = 'bookmark';
+  static readonly judges = 'course';
   static readonly criteria = BookmarkFilterCriteriaSchema;
   readonly id = BookmarkFilter.id;
   readonly criteria = BookmarkFilter.criteria;

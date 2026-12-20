@@ -197,4 +197,25 @@ test.describe('degree page menu', () => {
     await expect(menu(page)).toHaveCount(0);
     await expect(page.locator('[data-modal-type="confirm"]')).toBeVisible();
   });
+
+  test('opens from the keyboard with focus inside, and Escape gives it back', async ({
+    app,
+    page,
+  }) => {
+    await openSheet(app, page);
+    await toggle(page).focus();
+    for (const [key, at] of [
+      ['Enter', 'first'],
+      ['ArrowDown', 'first'],
+      ['ArrowUp', 'last'],
+    ] as const) {
+      await page.keyboard.press(key);
+      await expect(
+        menu(page).locator('[role="menuitem"]:not(:disabled)')[at](),
+      ).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(menu(page)).toHaveCount(0);
+      await expect(toggle(page)).toBeFocused();
+    }
+  });
 });

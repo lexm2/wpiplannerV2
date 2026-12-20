@@ -1,6 +1,6 @@
 /**
  * Which sections the MCP tools show or leave out, and how they read them
- * (src/mcp/render.ts): terms, years, availability and labs.
+ * (src/mcp/render/): terms, years, availability and labs.
  */
 import { describe, expect, it } from 'vitest';
 import {

@@ -22,7 +22,7 @@ export interface ValidatedSchedule {
 
 // Loose throughout: only what the app dereferences without a guard is
 // checked. Course and Section trees are the catalog's shape and are
-// reconciled against the live catalog later (resolveCourseReferences).
+// reconciled against the live catalog later (resolveSchedule).
 const StoredCourseSchema = z.looseObject({
   course: z.looseObject({ id: z.string() }),
   selected: z.record(z.string(), z.unknown()).catch({}),

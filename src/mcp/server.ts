@@ -2,7 +2,7 @@
  * The course catalog as an MCP server, for students' AI assistants. Every
  * tool is a thin wrapper over the same src/api functions the HTTP routes
  * call; nothing here filters or looks anything up on its own. Text content
- * is a compact rendering (src/mcp/render.ts); structuredContent carries the
+ * is a compact rendering (src/mcp/render/); structuredContent carries the
  * same result as data, for get_course trimmed to what the text shows.
  */
 import * as z from 'zod';
@@ -34,17 +34,11 @@ import {
   lookupCourse,
   MAX_COURSE_INPUT,
 } from '../api/lookup';
-import {
-  conflictData,
-  courseDigest,
-  renderCatalogInfo,
-  renderConflicts,
-  renderCourse,
-  renderDepartments,
-  renderPlan,
-  renderSchedules,
-  renderSearch,
-} from './render';
+import { renderCatalogInfo, renderDepartments } from './render/catalog';
+import { conflictData, renderConflicts } from './render/conflicts';
+import { courseDigest, renderCourse, renderPlan } from './render/course';
+import { renderSchedules } from './render/schedules';
+import { renderSearch } from './render/search';
 
 const INSTRUCTIONS = `\
 The course catalog of WPI (Worcester Polytechnic Institute), with the same data \

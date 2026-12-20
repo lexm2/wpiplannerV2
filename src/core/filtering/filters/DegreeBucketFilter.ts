@@ -26,6 +26,7 @@ import type { SlotAccepts } from '../../../types/trackingSheet';
  */
 export class DegreeBucketFilter implements SectionBasedFilter {
   static readonly id = 'degreeBucket';
+  static readonly judges = 'course';
   static readonly criteria = DegreeBucketFilterCriteriaSchema;
   // Set by the Degree page itself, never chosen in the filter panel.
   static readonly internal = true;

@@ -38,6 +38,11 @@ export interface FilterDeps {
 export interface FilterClass {
   readonly id: string;
   readonly criteria: z.ZodObject;
+  /**
+   * Whether it keeps or drops whole courses, or single sections of one. The
+   * section picker and Auto-Schedule leave the course ones out.
+   */
+  readonly judges: 'course' | 'section';
   /** Not offered by the course API as a filter input. */
   readonly internal?: true;
   new (deps: FilterDeps): SectionBasedFilter;

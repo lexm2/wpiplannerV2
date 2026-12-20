@@ -214,17 +214,22 @@ function parseQuery(vocab: Vocabulary, query: string): ParsedQuery {
 const SHORT_WORD = 3;
 const isShort = (word: string) => word.length <= SHORT_WORD;
 
-/** A short word, or its plural, as a token: "art" matches "arts". */
-const shortWordIs = (word: string, token: string) =>
-  token === word || token === `${word}s` || token === `${word}es`;
+const isPlural = (word: string, token: string) =>
+  token.startsWith(word) && /^e?s$/.test(token.slice(word.length));
+
+/** A free text folded (foldText) and split into words, once for many words. */
+export interface FoldedText {
+  text: string;
+  tokens: string[];
+}
 
 /**
- * `word` appears in `text`: anywhere for a longer word, as a whole token for
- * a short one, so "ai" is not found in "aircraft".
+ * `word` appears in a text: anywhere for a longer word, as a whole token or
+ * its plural for a short one, so "ai" is not found in "aircraft".
  */
-function wordIn(word: string, text: string, tokens: string[]): boolean {
+function wordIn(word: string, { text, tokens }: FoldedText): boolean {
   return isShort(word)
-    ? tokens.some(t => shortWordIs(word, t))
+    ? tokens.some(t => t === word || isPlural(word, t))
     : text.includes(word);
 }
 
@@ -256,8 +261,9 @@ function sameExpansion(run: string[], expansion: string): boolean {
 }
 
 /**
- * A 2-4 letter word spelled by the initials of consecutive name words:
- * "ai" in "Introduction To Artificial Intelligence". Initials alone spell
+ * Where in the name the words start whose initials spell `word` (2-4
+ * letters), or -1: "ai" in "Introduction To Artificial Intelligence".
+ * Initials alone spell
  * too much ("Accelerated Introduction"), so the words must be what the
  * catalog defines the acronym as somewhere, or the course's own text must
  * use the acronym, or they must be the whole name, numbering aside, of a
@@ -267,8 +273,31 @@ function sameExpansion(run: string[], expansion: string): boolean {
  * Evaluation"), where a subject taught at both levels is a field with a
  * name of its own.
  */
-function acronymIn(vocab: Vocabulary, word: string, text: CourseText): boolean {
-  return acronymStart(vocab, word, text) !== -1;
+function acronymStart(
+  vocab: Vocabulary,
+  word: string,
+  text: CourseText,
+): number {
+  if (word.length < 2 || word.length > 4 || !/^[a-z]+$/.test(word)) {
+    return -1;
+  }
+  const defined = vocab.definedAcronyms.get(word);
+  const usedHere = text.description.tokens.includes(word);
+  const { tokens } = text.name;
+  const spells = (run: string[]) =>
+    run.length === word.length &&
+    run.every(t => t.length >= 3 && !ACRONYM_STOP.has(t)) &&
+    run.map(t => t[0]).join('') === word;
+  if (!defined && !usedHere) {
+    const subject = subjectOf(tokens);
+    const codes = vocab.subjectCodes.get(subject.join(' '))?.size ?? 0;
+    return codes >= 2 && spells(subject) ? 0 : -1;
+  }
+  return tokens.findIndex((_, i) => {
+    const run = tokens.slice(i, i + word.length);
+    if (!spells(run)) return false;
+    return usedHere || [...defined!].some(e => sameExpansion(run, e));
+  });
 }
 
 /** A name's words without the number ending a sequel's: "deep learning". */
@@ -289,49 +318,17 @@ function learnSubject(
   subjectCodes.get(subject)!.add(code);
 }
 
-/** Where in the name the words `word` stands for start; -1 when they don't. */
-function acronymStart(
-  vocab: Vocabulary,
-  word: string,
-  text: CourseText,
-): number {
-  if (word.length < 2 || word.length > 4 || !/^[a-z]+$/.test(word)) {
-    return -1;
-  }
-  const defined = vocab.definedAcronyms.get(word);
-  const usedHere = text.descriptionTokens.includes(word);
-  const tokens = text.nameTokens;
-  const spells = (run: string[]) =>
-    run.length === word.length &&
-    run.every(t => t.length >= 3 && !ACRONYM_STOP.has(t)) &&
-    run.map(t => t[0]).join('') === word;
-  if (!defined && !usedHere) {
-    const subject = subjectOf(tokens);
-    const codes = vocab.subjectCodes.get(subject.join(' '))?.size ?? 0;
-    return codes >= 2 && spells(subject) ? 0 : -1;
-  }
-  return tokens.findIndex((_, i) => {
-    const run = tokens.slice(i, i + word.length);
-    if (!spells(run)) return false;
-    return usedHere || [...defined!].some(e => sameExpansion(run, e));
-  });
-}
-
 interface CourseText {
-  /** Everything searchable about the course, lowercased, space-joined. */
-  haystack: string;
-  /** Its distinct words, numerals also as digits, for whole-word matching. */
-  tokens: string[];
-  name: string;
-  /** The name's words, Roman numerals as digits. */
-  nameTokens: string[];
+  /** Everything searchable about the course, its numerals also as digits. */
+  all: FoldedText;
+  /** The name, its words with Roman numerals as digits. */
+  name: FoldedText;
   /** "computer science" and "cs", for a query naming the department. */
   departmentNames: string[];
-  departmentTokens: string[];
-  tagText: string;
-  tagTokens: string[];
-  description: string;
-  descriptionTokens: string[];
+  department: FoldedText;
+  /** Degree attributes and course types. */
+  tags: FoldedText;
+  description: FoldedText;
   /** "ma1022", then each cross-listed code the same way. */
   codes: string[];
 }
@@ -363,47 +360,43 @@ function courseText(vocab: Vocabulary, given: Course): CourseText {
     code,
     ...course.crossListedWith.map(c => foldText(c).replace(/[\s-]/g, '')),
   ];
-  const name = foldText(course.name);
-  const description = foldText(course.description);
-  const department = foldText(
+  const name = foldWords(course.name);
+  const description = foldWords(course.description);
+  const department = foldWords(
     `${course.departmentAbbr} ${course.departmentName}`,
   );
-  const tagText = foldText(
+  const tags = foldWords(
     [...course.degreeAttributes, ...course.courseTypes].join(' '),
   );
-  const haystack = [
+  const all = [
     foldText(`${course.departmentAbbr} ${course.number}`),
     ...codes,
     ...course.crossListedWith.map(foldText),
-    name,
-    description,
-    department,
-    tagText,
+    name.text,
+    description.text,
+    department.text,
+    tags.text,
   ].join(' ');
 
   learnAcronyms(vocab, stripMarks(`${course.name} ${course.description}`));
   for (const c of codes) {
     vocab.knownDepartments.add(c.replace(/[^a-z].*$/, ''));
   }
-  const nameTokens = tokenize(name).map(numeral);
+  const nameTokens = name.tokens.map(numeral);
   learnSubject(vocab, nameTokens, code);
-  const tokens = tokenize(haystack);
+  const tokens = tokenize(all);
   const distinct = [...new Set([...tokens, ...tokens.map(numeral)])];
   learnTokens(vocab, distinct);
   text = {
-    haystack,
-    tokens: distinct,
-    name,
-    nameTokens,
+    all: { text: all, tokens: distinct },
+    name: { text: name.text, tokens: nameTokens },
     departmentNames: [
       departmentPhrase(tokenize(foldText(course.departmentName))),
       foldText(course.departmentAbbr),
     ],
-    departmentTokens: tokenize(department),
-    tagText,
-    tagTokens: tokenize(tagText),
+    department,
+    tags,
     description,
-    descriptionTokens: tokenize(description),
     codes,
   };
   vocab.texts.set(course, text);
@@ -436,8 +429,14 @@ function learnTokens(vocab: Vocabulary, tokens: string[]): void {
   }
 }
 
-/** The tokens of any course text that `word` is a typo of. */
-function nearTokens(vocab: Vocabulary, word: string): Set<string> {
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * The tokens of any course text that `word` is a typo of: nearPrefix over
+ * each, worked out once.
+ */
+function nearTokens(vocab: Vocabulary, word: string): ReadonlySet<string> {
+  if (typoAllowance(word) === 0) return NONE;
   const { nearCache } = vocab;
   let near = nearCache.get(word);
   if (near) return near;
@@ -448,17 +447,6 @@ function nearTokens(vocab: Vocabulary, word: string): Set<string> {
   }
   nearCache.set(word, near);
   return near;
-}
-
-/** Some token is one `word` is a typo of; nearPrefix over each, but faster. */
-function hasNearToken(
-  vocab: Vocabulary,
-  word: string,
-  tokens: string[],
-): boolean {
-  if (typoAllowance(word) === 0) return false;
-  const near = nearTokens(vocab, word);
-  return near.size > 0 && tokens.some(t => near.has(t));
 }
 
 /** Endings a word may drop and still be the same word, for shortenedTo. */
@@ -489,18 +477,58 @@ const startsToken = (vocab: Vocabulary, word: string, token: string) =>
   (!isShort(word) ||
     (/^[a-z]{2,}$/.test(word) && !vocab.definedAcronyms.has(word)));
 
-/** How a word matches one name word, best first; null when it doesn't. */
-type NameHit = 'exact' | 'prefix' | 'typo';
+/**
+ * The ways a word can match a course or department name. `inside` is anywhere
+ * in the text, so it is told of a whole name, never of one token.
+ */
+type Hit = 'exact' | 'plural' | 'start' | 'shortened' | 'inside' | 'typo';
 
-function nameHit(
+/**
+ * Every way `word` matches some token of a name; empty when it doesn't.
+ * Collected in one pass, as a search asks this of every course it rules out.
+ */
+function tokenHits(vocab: Vocabulary, word: string, tokens: string[]): Hit[] {
+  const hits: Hit[] = [];
+  const near = nearTokens(vocab, word);
+  for (const token of tokens) {
+    if (token === word) hits.push('exact');
+    if (isShort(word) && isPlural(word, token)) hits.push('plural');
+    if (startsToken(vocab, word, token)) hits.push('start');
+    if (near.has(token)) hits.push('typo');
+  }
+  return hits;
+}
+
+/** tokenHits for words of a course name, which may also be a shorter form. */
+function nameTokenHits(
   vocab: Vocabulary,
   word: string,
-  token: string,
-): NameHit | null {
-  if (isShort(word) ? shortWordIs(word, token) : token === word) return 'exact';
-  if (startsToken(vocab, word, token) || shortenedTo(word, token))
-    return 'prefix';
-  return nearPrefix(word, token) ? 'typo' : null;
+  tokens: string[],
+): Hit[] {
+  const hits = tokenHits(vocab, word, tokens);
+  if (tokens.some(t => shortenedTo(word, t))) hits.push('shortened');
+  return hits;
+}
+
+const isInside = (word: string, name: FoldedText) =>
+  !isShort(word) && name.text.includes(word);
+
+/** How the course name has the word; an acronym it spells out is the word. */
+function nameHits(vocab: Vocabulary, text: CourseText, word: string): Hit[] {
+  const hits = nameTokenHits(vocab, word, text.name.tokens);
+  if (isInside(word, text.name)) hits.push('inside');
+  if (acronymStart(vocab, word, text) !== -1) hits.push('exact');
+  return hits;
+}
+
+function departmentHits(
+  vocab: Vocabulary,
+  text: CourseText,
+  word: string,
+): Hit[] {
+  const hits = tokenHits(vocab, word, text.department.tokens);
+  if (isInside(word, text.department)) hits.push('inside');
+  return hits;
 }
 
 type Code = NonNullable<ParsedQuery['code']>;
@@ -516,7 +544,7 @@ function codeMatches(course: Course, text: CourseText, code: Code) {
 function mentionsCode(text: CourseText, code: Code) {
   if (!code.dept) return false;
   return new RegExp(`\\b${code.dept}\\s*-?${code.number}\\b`).test(
-    text.description,
+    text.description.text,
   );
 }
 
@@ -526,14 +554,12 @@ function wordMatches(
   text: CourseText,
   word: string,
 ): boolean {
+  if (wordIn(word, text.all)) return true;
+  const near = nearTokens(vocab, word);
   return (
-    wordIn(word, text.haystack, text.tokens) ||
-    hasNearToken(vocab, word, text.tokens) ||
-    text.nameTokens.some(
-      t => startsToken(vocab, word, t) || shortenedTo(word, t),
-    ) ||
-    text.departmentTokens.some(t => startsToken(vocab, word, t)) ||
-    acronymIn(vocab, word, text)
+    (near.size > 0 && text.all.tokens.some(t => near.has(t))) ||
+    nameHits(vocab, text, word).length > 0 ||
+    departmentHits(vocab, text, word).length > 0
   );
 }
 
@@ -573,12 +599,6 @@ function matchWords(
   return { all: query.words.every((_, i) => word(i)), word };
 }
 
-/** A free text folded (foldText) and split into words, once for many words. */
-export interface FoldedText {
-  text: string;
-  tokens: string[];
-}
-
 export function foldWords(text: string): FoldedText {
   const folded = foldText(text);
   return { text: folded, tokens: tokenize(folded) };
@@ -593,8 +613,7 @@ const asFolded = (text: string | FoldedText) =>
  * whole words only when short. The text is folded here if it is not yet.
  */
 export function textHasWord(text: string | FoldedText, word: string): boolean {
-  const folded = asFolded(text);
-  return wordIn(word, folded.text, folded.tokens);
+  return wordIn(word, asFolded(text));
 }
 
 /**
@@ -612,12 +631,6 @@ export function namesHaveWord(
     : folded.text.includes(word);
 }
 
-/** `word` matches description token `token`, as matchCourseWords reads it. */
-function tokenMatches(word: string, token: string): boolean {
-  if (isShort(word)) return shortWordIs(word, token);
-  return token.includes(word) || nearPrefix(word, token);
-}
-
 /** Tokens a match may stretch over and still count as one phrase. */
 const NEAR_SPAN = 6;
 
@@ -626,12 +639,17 @@ const NEAR_SPAN = 6;
  * when some word is not there: 2 for "procedural generation" written as a
  * phrase.
  */
-function descriptionSpan(text: CourseText, words: string[]): number | null {
-  const positions = words.map(word =>
-    text.descriptionTokens.flatMap((t, i) =>
-      tokenMatches(word, t) ? [i] : [],
-    ),
-  );
+function descriptionSpan(
+  vocab: Vocabulary,
+  text: CourseText,
+  words: string[],
+): number | null {
+  const positions = words.map(word => {
+    const near = nearTokens(vocab, word);
+    return text.description.tokens.flatMap((t, i) =>
+      near.has(t) || wordIn(word, { text: t, tokens: [t] }) ? [i] : [],
+    );
+  });
   if (positions.some(p => p.length === 0)) return null;
   let best = Infinity;
   // Anchor on each match of the first word; nearest match of each other.
@@ -653,19 +671,6 @@ function descriptionSpan(text: CourseText, words: string[]): number | null {
 const isNear = (span: number | null, words: number) =>
   span !== null && span <= NEAR_SPAN + words - 2;
 
-/** The word in the name: a whole word, initials, a prefix or a typo. */
-function wordInName(
-  vocab: Vocabulary,
-  text: CourseText,
-  word: string,
-): boolean {
-  return (
-    wordIn(word, text.name, text.nameTokens) ||
-    text.nameTokens.some(t => nameHit(vocab, word, t) !== null) ||
-    acronymIn(vocab, word, text)
-  );
-}
-
 /**
  * Where the words run through the name in order, one name word each: the
  * index of the first, and whether any was a typo. Each word may be the
@@ -679,13 +684,14 @@ function phraseInName(
   text: CourseText,
   words: string[],
 ): { at: number; typo: boolean } | null {
-  const tokens = text.nameTokens;
+  const { tokens } = text.name;
   for (let at = 0; at + words.length <= tokens.length; at++) {
     let typo = false;
     const runs = words.every((word, k) => {
-      const hit = nameHit(vocab, word, tokens[at + k]);
-      if (hit === 'typo') typo = true;
-      return hit !== null;
+      const hits = nameTokenHits(vocab, word, [tokens[at + k]]);
+      if (hits.length === 0) return false;
+      if (hits.every(h => h === 'typo')) typo = true;
+      return true;
     });
     if (runs) return { at, typo };
   }
@@ -741,16 +747,13 @@ function describe(
     return fromTitles ? 'sectionTitle' : 'section';
   }
   const inTitle = (word: string) =>
-    wordInName(vocab, text, word) ||
+    nameHits(vocab, text, word).length > 0 ||
+    departmentHits(vocab, text, word).length > 0 ||
     text.codes.some(c => c.startsWith(word)) ||
-    wordIn(word, text.departmentTokens.join(' '), text.departmentTokens) ||
-    text.departmentTokens.some(
-      t => startsToken(vocab, word, t) || nearPrefix(word, t),
-    ) ||
-    wordIn(word, text.tagText, text.tagTokens);
+    wordIn(word, text.tags);
   if (parsed.words.every(inTitle)) return 'title';
   if (parsed.words.length === 1) return 'description';
-  return isNear(descriptionSpan(text, parsed.words), parsed.words.length)
+  return isNear(descriptionSpan(vocab, text, parsed.words), parsed.words.length)
     ? 'description'
     : 'scattered';
 }
@@ -777,6 +780,26 @@ function codeScore(course: Course, text: CourseText, code: Code) {
   return score;
 }
 
+const NAME_POINTS: Record<Hit, number> = {
+  exact: 120,
+  plural: 100,
+  start: 90,
+  shortened: 80,
+  inside: 60,
+  typo: 50,
+};
+const DEPARTMENT_POINTS: Record<Hit, number> = {
+  exact: 60,
+  plural: 0,
+  start: 40,
+  shortened: 0,
+  inside: 0,
+  typo: 20,
+};
+/** What the best of the hits is worth. */
+const points = (hits: Hit[], worth: Record<Hit, number>) =>
+  Math.max(0, ...hits.map(h => worth[h]));
+
 /**
  * The words against the name, department, tags and description. A word's
  * description points count only when the name lacks it, so a description
@@ -794,11 +817,11 @@ function wordScore(
   // "calculus", "intro to programming" for "Introduction To Program
   // Design"); a run with a typo in it counts for less.
   const phrase = phraseInName(vocab, text, words);
-  if (text.nameTokens.join(' ') === words.join(' ')) score += 850;
+  if (text.name.tokens.join(' ') === words.join(' ')) score += 850;
   else if (
     phrase?.at === 0 &&
     words.length > 1 &&
-    words.length === text.nameTokens.length
+    words.length === text.name.tokens.length
   ) {
     // The whole name, misspelt or shortened: "machine lerning".
     score += 450;
@@ -815,38 +838,19 @@ function wordScore(
 
   let wordsInName = 0;
   for (const word of words) {
-    const short = isShort(word);
-    let inName = 0;
-    // An acronym the name spells out counts as the word itself.
-    if (text.nameTokens.includes(word) || acronymIn(vocab, word, text)) {
-      inName = 120;
-    } else if (short && text.nameTokens.some(t => shortWordIs(word, t)))
-      inName = 100;
-    else if (text.nameTokens.some(t => startsToken(vocab, word, t)))
-      inName = 90;
-    else if (!short && text.nameTokens.some(t => shortenedTo(word, t)))
-      inName = 80;
-    else if (!short && text.name.includes(word)) inName = 60;
-    else if (text.nameTokens.some(t => nearPrefix(word, t))) inName = 50;
+    const inName = points(nameHits(vocab, text, word), NAME_POINTS);
     if (inName > 0) wordsInName++;
-
-    let department = 0;
-    if (text.departmentTokens.includes(word)) department = 60;
-    else if (text.departmentTokens.some(t => startsToken(vocab, word, t)))
-      department = 40;
-    // Misspelt as names are: "acounting" for ACC, Accounting.
-    else if (text.departmentTokens.some(t => nearPrefix(word, t)))
-      department = 20;
-
-    const tags = wordIn(word, text.tagText, text.tagTokens) ? 30 : 0;
+    const department = points(
+      departmentHits(vocab, text, word),
+      DEPARTMENT_POINTS,
+    );
+    const tags = wordIn(word, text.tags) ? 30 : 0;
 
     let description = 0;
-    if (inName === 0) {
-      const bounded = new RegExp(
-        `\\b${escapeRegExp(word)}${short ? '(?:e?s)?\\b' : ''}`,
-      );
-      if (bounded.test(text.description)) description = 8;
-      else if (!short && text.description.includes(word)) description = 3;
+    if (inName === 0 && wordIn(word, text.description)) {
+      const whole =
+        isShort(word) || text.description.tokens.some(t => t.startsWith(word));
+      description = whole ? 8 : 3;
     }
 
     score += inName + department + tags + description;
@@ -854,7 +858,7 @@ function wordScore(
   if (words.length > 1 && wordsInName === words.length) score += 150;
   // Words written together in the description read as its topic.
   if (words.length > 1 && wordsInName < words.length) {
-    const span = descriptionSpan(text, words);
+    const span = descriptionSpan(vocab, text, words);
     if (span === words.length) score += 25;
     else if (isNear(span, words.length)) score += 12;
   }
@@ -915,7 +919,7 @@ function relevanceScore(
   const level = courseLevel(course);
   if (level !== null) score += (9 - Math.min(level, 9)) * 0.05;
   score += numberOrder(course) * 0.04;
-  score += 0.2 / (1 + text.name.length / 20);
+  score += 0.2 / (1 + text.name.text.length / 20);
   return score;
 }
 
