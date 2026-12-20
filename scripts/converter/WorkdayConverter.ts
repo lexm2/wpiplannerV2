@@ -10,6 +10,7 @@ import {
   getDepartment,
 } from './transformers/departmentTransformer.js';
 import type { TermBoundsData, TermBoundInfo } from '../../src/utils/termBounds';
+import { estimatedQuarter } from '../../src/utils/estimatedTerms';
 import { indexCrossListings } from './utils/crossListings.js';
 import { courseCodeOf, isListedRow } from './utils/workdayRow.js';
 
@@ -169,41 +170,15 @@ export class WorkdayConverter {
     };
 
     for (const fallYear of uniqueYears) {
-      const springYear = fallYear + 1;
       const yearSections = sections.filter(
         s => parseInt(s.Academic_Year) === fallYear,
       );
 
-      const FALLBACK_DATES = {
-        A: {
-          start: `${fallYear}-07-25`,
-          end: `${fallYear}-09-13`,
-          period: `${fallYear} Fall A Term`,
-        },
-        B: {
-          start: `${fallYear}-09-21`,
-          end: `${fallYear}-11-13`,
-          period: `${fallYear} Fall B Term`,
-        },
-        C: {
-          start: `${springYear}-01-06`,
-          end: `${springYear}-03-07`,
-          period: `${springYear} Spring C Term`,
-        },
-        D: {
-          start: `${springYear}-03-17`,
-          end: `${springYear}-05-09`,
-          period: `${springYear} Spring D Term`,
-        },
-      };
-
       const boundsFor = (term: 'A' | 'B' | 'C' | 'D'): TermBoundInfo => {
-        const fallback: TermBoundInfo = {
-          startDate: FALLBACK_DATES[term].start,
-          endDate: FALLBACK_DATES[term].end,
-          offeringPeriod: FALLBACK_DATES[term].period,
-          sampleSize: 0,
-        };
+        const period =
+          term === 'A' || term === 'B'
+            ? `${fallYear} Fall ${term} Term`
+            : `${fallYear + 1} Spring ${term} Term`;
         const termSections = yearSections.filter(
           s => this.extractTermFromOfferingPeriod(s.Offering_Period) === term,
         );
@@ -226,9 +201,13 @@ export class WorkdayConverter {
 
         if (datePairs.size === 0) {
           console.warn(
-            `[TermBounds] No valid dates for year ${fallYear} term ${term}, using fallback`,
+            `[TermBounds] No valid dates for year ${fallYear} term ${term}, using an estimate`,
           );
-          return fallback;
+          return {
+            ...estimatedQuarter(term, fallYear),
+            offeringPeriod: period,
+            sampleSize: 0,
+          };
         }
 
         let maxCount = 0;
@@ -253,8 +232,7 @@ export class WorkdayConverter {
         return {
           startDate,
           endDate,
-          offeringPeriod:
-            sampleSection?.Offering_Period || FALLBACK_DATES[term].period,
+          offeringPeriod: sampleSection?.Offering_Period || period,
           sampleSize: maxCount,
         };
       };

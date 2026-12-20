@@ -5,13 +5,12 @@
  */
 import type { Course } from '../types/types';
 import { formatLocalDate } from '../utils/localDate';
-import { QUARTERS } from '../utils/typeGuards';
+import { QUARTERS, type Quarter } from '../utils/typeGuards';
 import { isYearPublished } from '../utils/yearPublished';
 import { currentAcademicYear, type Catalog } from './catalog';
 
 export { yearLabel } from '../utils/yearLabel';
 
-type Quarter = 'A' | 'B' | 'C' | 'D';
 export type TermLetter = Quarter | 'F' | 'S';
 
 export interface DateSpan {

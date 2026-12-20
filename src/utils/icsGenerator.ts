@@ -7,6 +7,8 @@ import { Schedule, SelectedCourse, EventType } from '../types/schedule';
 import { Section, Period, DayOfWeek } from '../types/types';
 import type { DateRange } from '../types/common';
 import { TermBoundsService } from './termBounds';
+import { estimatedQuarter } from './estimatedTerms';
+import type { Quarter } from './typeGuards';
 import { getSelectedSections } from './courseUtils';
 import { parseLocalDate } from './localDate';
 import { zonedWallToUtcMs } from './timezone';
@@ -15,8 +17,6 @@ import {
   PLANNER_KIND_PROPERTY,
   PLANNER_NOTE,
 } from './plannerExportMarker';
-
-type Quarter = 'A' | 'B' | 'C' | 'D';
 
 /**
  * The quarters a term runs across, first to last. Semester sections (F/S) and
@@ -149,47 +149,14 @@ export class ICSGenerator {
 
     const first = this.getQuarterDates(span[0], year);
     const last = this.getQuarterDates(span[1], year);
-    if (!first || !last) {
-      return null;
-    }
     return { start: first.start, end: last.end };
   }
 
-  private static getQuarterDates(
-    quarter: Quarter,
-    year: number,
-  ): DateRange | null {
-    const termBoundsService = TermBoundsService.getInstance();
-    const boundsFromService = termBoundsService.getTermDates(quarter, year);
-
-    if (boundsFromService) {
-      return boundsFromService;
-    }
-
-    switch (quarter) {
-      case 'A':
-        return {
-          start: new Date(year, 7, 21),
-          end: new Date(year, 9, 10),
-        };
-      case 'B':
-        return {
-          start: new Date(year, 9, 20),
-          end: new Date(year, 11, 12),
-        };
-      case 'C':
-        return {
-          start: new Date(year + 1, 0, 14),
-          end: new Date(year + 1, 2, 6),
-        };
-      case 'D':
-        return {
-          start: new Date(year + 1, 2, 16),
-          end: new Date(year + 1, 4, 6),
-        };
-      default:
-        return null;
-    }
+  private static getQuarterDates(quarter: Quarter, year: number): DateRange {
+    const known = TermBoundsService.getInstance().getTermDates(quarter, year);
+    if (known) return known;
+    const { startDate, endDate } = estimatedQuarter(quarter, year);
+    return { start: parseLocalDate(startDate), end: parseLocalDate(endDate) };
   }
 
   private static createDateTime(
