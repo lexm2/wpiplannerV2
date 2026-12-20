@@ -257,6 +257,27 @@ test('downloads the sheet with everything on it', async ({ app, page }) => {
   expect(bytes.equals(original)).toBe(false);
 });
 
+test('the course import chevron follows keyboard expansion', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await app.select(['CS 3733']);
+  await page.click('#degree-tab');
+  await sheetShown(page);
+  const summary = page.locator('.degree-import-help summary');
+  const icon = summary.locator('[aria-hidden="true"]');
+  const choose = page.getByRole('button', { name: 'Choose the file' });
+  await expect(icon.locator('svg')).toBeVisible();
+  await expect(summary).toHaveCSS('list-style-type', 'none');
+  await summary.press('Enter');
+  await expect(choose).toBeVisible();
+  await expect(icon).toHaveCSS('transform', 'matrix(0, 1, -1, 0, 0, 0)');
+  await summary.press('Space');
+  await expect(choose).toBeHidden();
+  await expect(icon).toHaveCSS('transform', 'none');
+});
+
 test('shows a sheet without an import, and follows the record after one', async ({
   app,
   page,

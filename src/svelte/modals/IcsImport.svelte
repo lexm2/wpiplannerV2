@@ -1,6 +1,7 @@
 <script lang="ts">
   import ModalFooter from './ModalFooter.svelte';
   import Button from '../ui/Button.svelte';
+  import Disclosure from '../ui/Disclosure.svelte';
   import EventSummary from '../ui/EventSummary.svelte';
   import { untrack } from 'svelte';
   import Modal from './Modal.svelte';
@@ -318,8 +319,7 @@
         {@const skipped = skippedSummary(result, payload.year)}
         {#snippet notAdded()}
           {#if skipped}
-            <details class={styles.skipped} data-skipped>
-              <summary>{skipped}</summary>
+            <Disclosure class={styles.skipped} data-skipped label={skipped}>
               <div class={styles['skipped-groups']}>
                 {#each skippedGroups(result, payload.year) as g (g.reason)}
                   <div data-skip-reason={g.reason}>
@@ -341,7 +341,7 @@
                   </div>
                 {/each}
               </div>
-            </details>
+            </Disclosure>
           {/if}
         {/snippet}
         {#if candidates.length > 0}

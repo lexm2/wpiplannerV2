@@ -298,8 +298,10 @@
           onclick={() => wizardState.jumpToStep(step)}
         >
           <span class={styles['breadcrumb-label']}>{STEP_LABELS[step]}</span>
-          {#if selections[step]}<span class={styles['breadcrumb-check']}>✓</span
-            >{/if}
+          {#if selections[step]}{@html getInlineSVG(
+              'CHECK',
+              styles['breadcrumb-check'],
+            )}{/if}
         </button>
       {/each}
     </div>

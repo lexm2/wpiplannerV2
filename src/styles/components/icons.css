@@ -42,8 +42,7 @@
   color: inherit;
 }
 
-/* Also targeted by schedule-page.css and conflict-modal.css, and rendered as a
-   literal class on an inline <svg> in SelectedCourseItem. */
+/* Also targeted by schedule-page.css and conflict-modal.css. */
 .warning-icon {
   color: var(--color-warning);
   width: var(--icon-medium);

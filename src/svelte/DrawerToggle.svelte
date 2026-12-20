@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getInlineSVG } from '../utils/iconPaths';
   import {
     openDrawer,
     isDrawerOpen,
@@ -24,6 +25,14 @@
     icon?: 'panel' | 'list';
     count?: number;
   } = $props();
+
+  const drawerIcon = $derived(
+    icon === 'list'
+      ? 'LIST'
+      : side === 'left'
+        ? 'LAYOUT_SIDEBAR'
+        : 'LAYOUT_SIDEBAR_RIGHT',
+  );
 </script>
 
 <button
@@ -34,32 +43,7 @@
   title={count ? `${label} (${count})` : label}
   onclick={() => openDrawer(drawer)}
 >
-  <svg
-    class="drawer-toggle-icon"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    aria-hidden="true"
-  >
-    {#if icon === 'list'}
-      <line x1="9" y1="6" x2="20" y2="6" />
-      <line x1="9" y1="12" x2="20" y2="12" />
-      <line x1="9" y1="18" x2="20" y2="18" />
-      <line x1="4" y1="6" x2="4.01" y2="6" />
-      <line x1="4" y1="12" x2="4.01" y2="12" />
-      <line x1="4" y1="18" x2="4.01" y2="18" />
-    {:else}
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <line
-        x1={side === 'left' ? 9 : 15}
-        y1="4"
-        x2={side === 'left' ? 9 : 15}
-        y2="20"
-      />
-    {/if}
-  </svg>
+  {@html getInlineSVG(drawerIcon, 'drawer-toggle-icon')}
   <span class="drawer-toggle-label">{label}</span>
   {#if count}
     <span class="drawer-toggle-count" aria-hidden="true">{count}</span>

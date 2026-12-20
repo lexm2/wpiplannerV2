@@ -555,39 +555,23 @@ html.is-mobile .time-grid-modal .modal-footer .toggle-switch-label {
   box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), 0.2);
 }
 
-.department-checkbox:checked {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-mark);
-}
-
-.department-checkbox:checked::before {
-  content: '✓';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: var(--font-size-detail);
-  font-weight: bold;
-  color: var(--color-mark);
-  line-height: 1;
-}
-
+.department-checkbox:checked,
 .department-checkbox:indeterminate {
   background: var(--color-primary);
   border-color: var(--color-primary);
 }
 
+.department-checkbox:checked::before,
 .department-checkbox:indeterminate::before {
-  content: '-';
+  content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: var(--font-size-card);
-  font-weight: bold;
-  color: var(--color-mark);
-  line-height: 1;
+  inset: 0;
+  background: var(--color-mark);
+  mask: url('../../assets/icons/check.svg') center / contain no-repeat;
+}
+
+.department-checkbox:indeterminate::before {
+  mask-image: url('../../assets/icons/minus.svg');
 }
 
 .department-checkbox-label {

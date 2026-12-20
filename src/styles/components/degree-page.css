@@ -665,7 +665,6 @@ html.is-course-dragging * {
 }
 
 .degree-import-help summary {
-  cursor: pointer;
   color: var(--color-primary);
 }
 

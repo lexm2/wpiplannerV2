@@ -5,6 +5,7 @@
   import { statusWords } from '../../services/degree/sheet/writing';
   import { listStacked } from '../phoneLayout.svelte';
   import Button from '../ui/Button.svelte';
+  import Disclosure from '../ui/Disclosure.svelte';
   import { courseDrag, draggableCourse } from './courseDrag.svelte';
   import { degreeState } from './degreeState.svelte';
   import { courseElement, refocusAfter } from './focusHelpers';
@@ -104,8 +105,10 @@
     </p>
   {/each}
   {#if !degreeState.record}
-    <details class="degree-import-help">
-      <summary>Fill in courses you've finished</summary>
+    <Disclosure
+      class="degree-import-help"
+      label="Fill in courses you've finished"
+    >
       <ol>
         <li>In Workday, open <strong>View My Academic Progress</strong>.</li>
         <li>
@@ -122,6 +125,6 @@
         go in a schedule too.
       </p>
       <p>The file is read in your browser and never uploaded.</p>
-    </details>
+    </Disclosure>
   {/if}
 </div>

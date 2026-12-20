@@ -105,7 +105,8 @@
 
 .breadcrumb-check {
   color: var(--color-success);
-  font-weight: bold;
+  width: var(--icon-small);
+  height: var(--icon-small);
 }
 
 .wizard-breadcrumb.active .breadcrumb-check {
