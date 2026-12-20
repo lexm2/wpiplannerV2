@@ -110,9 +110,15 @@
       label="Fill in courses you've finished"
     >
       <ol>
-        <li>In Workday, open <strong>View My Academic Progress</strong>.</li>
         <li>
-          Click <strong>Export to Excel</strong> at the top of the requirements grid.
+          Open <a
+            href="https://wd5.myworkday.com/wpi/d/task/2998$43459.htmld"
+            target="_blank"
+            rel="noopener noreferrer">View My Academic Progress</a
+          > in Workday.
+        </li>
+        <li>
+          Click <strong>Export to Excel</strong> at the top right of the page.
         </li>
       </ol>
       <Button

@@ -39,7 +39,8 @@
   color: var(--color-text-secondary);
 }
 
-.degree-note a {
+.degree-note a,
+.degree-import-help a {
   color: var(--color-primary);
 }
 

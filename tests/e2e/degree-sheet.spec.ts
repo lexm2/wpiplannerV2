@@ -272,6 +272,12 @@ test('the course import chevron follows keyboard expansion', async ({
   await expect(summary).toHaveCSS('list-style-type', 'none');
   await summary.press('Enter');
   await expect(choose).toBeVisible();
+  const workday = page.getByRole('link', { name: 'View My Academic Progress' });
+  await expect(workday).toHaveAttribute(
+    'href',
+    'https://wd5.myworkday.com/wpi/d/task/2998$43459.htmld',
+  );
+  await expect(workday).toHaveAttribute('target', '_blank');
   await expect(icon).toHaveCSS('transform', 'matrix(0, 1, -1, 0, 0, 0)');
   await summary.press('Space');
   await expect(choose).toBeHidden();
