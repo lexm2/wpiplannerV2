@@ -207,7 +207,10 @@ function parseQuery(vocab: Vocabulary, query: string): ParsedQuery {
   return { text, ...queryWords(text), code: null };
 }
 
-/** Words this short match only whole words, never inside one. */
+/**
+ * Words this short match only whole words, never inside one; in a course or
+ * department name, also the start of one (startsToken).
+ */
 const SHORT_WORD = 3;
 const isShort = (word: string) => word.length <= SHORT_WORD;
 
@@ -475,13 +478,28 @@ function shortenedTo(word: string, token: string): boolean {
   return ENDINGS.has(ending) || ING.test(ending);
 }
 
+/**
+ * `word` starts `token`, a word of a course or department name: "software
+ * eng", "intro to bio", "operating sys" half typed. Not a lone letter or
+ * digit, nor an acronym the catalog defines: "ai" is not the start of
+ * "aircraft".
+ */
+const startsToken = (vocab: Vocabulary, word: string, token: string) =>
+  token.startsWith(word) &&
+  (!isShort(word) ||
+    (/^[a-z]{2,}$/.test(word) && !vocab.definedAcronyms.has(word)));
+
 /** How a word matches one name word, best first; null when it doesn't. */
 type NameHit = 'exact' | 'prefix' | 'typo';
 
-function nameHit(word: string, token: string): NameHit | null {
-  if (isShort(word)) return shortWordIs(word, token) ? 'exact' : null;
-  if (token === word) return 'exact';
-  if (token.startsWith(word) || shortenedTo(word, token)) return 'prefix';
+function nameHit(
+  vocab: Vocabulary,
+  word: string,
+  token: string,
+): NameHit | null {
+  if (isShort(word) ? shortWordIs(word, token) : token === word) return 'exact';
+  if (startsToken(vocab, word, token) || shortenedTo(word, token))
+    return 'prefix';
   return nearPrefix(word, token) ? 'typo' : null;
 }
 
@@ -511,7 +529,10 @@ function wordMatches(
   return (
     wordIn(word, text.haystack, text.tokens) ||
     hasNearToken(vocab, word, text.tokens) ||
-    text.nameTokens.some(t => shortenedTo(word, t)) ||
+    text.nameTokens.some(
+      t => startsToken(vocab, word, t) || shortenedTo(word, t),
+    ) ||
+    text.departmentTokens.some(t => startsToken(vocab, word, t)) ||
     acronymIn(vocab, word, text)
   );
 }
@@ -640,7 +661,7 @@ function wordInName(
 ): boolean {
   return (
     wordIn(word, text.name, text.nameTokens) ||
-    text.nameTokens.some(t => nameHit(word, t) !== null) ||
+    text.nameTokens.some(t => nameHit(vocab, word, t) !== null) ||
     acronymIn(vocab, word, text)
   );
 }
@@ -654,6 +675,7 @@ function wordInName(
  * together.
  */
 function phraseInName(
+  vocab: Vocabulary,
   text: CourseText,
   words: string[],
 ): { at: number; typo: boolean } | null {
@@ -661,7 +683,7 @@ function phraseInName(
   for (let at = 0; at + words.length <= tokens.length; at++) {
     let typo = false;
     const runs = words.every((word, k) => {
-      const hit = nameHit(word, tokens[at + k]);
+      const hit = nameHit(vocab, word, tokens[at + k]);
       if (hit === 'typo') typo = true;
       return hit !== null;
     });
@@ -722,7 +744,9 @@ function describe(
     wordInName(vocab, text, word) ||
     text.codes.some(c => c.startsWith(word)) ||
     wordIn(word, text.departmentTokens.join(' '), text.departmentTokens) ||
-    text.departmentTokens.some(t => nearPrefix(word, t)) ||
+    text.departmentTokens.some(
+      t => startsToken(vocab, word, t) || nearPrefix(word, t),
+    ) ||
     wordIn(word, text.tagText, text.tagTokens);
   if (parsed.words.every(inTitle)) return 'title';
   if (parsed.words.length === 1) return 'description';
@@ -769,7 +793,7 @@ function wordScore(
   // The whole query against the name, word for word ("calc" for
   // "calculus", "intro to programming" for "Introduction To Program
   // Design"); a run with a typo in it counts for less.
-  const phrase = phraseInName(text, words);
+  const phrase = phraseInName(vocab, text, words);
   if (text.nameTokens.join(' ') === words.join(' ')) score += 850;
   else if (
     phrase?.at === 0 &&
@@ -798,7 +822,7 @@ function wordScore(
       inName = 120;
     } else if (short && text.nameTokens.some(t => shortWordIs(word, t)))
       inName = 100;
-    else if (!short && text.nameTokens.some(t => t.startsWith(word)))
+    else if (text.nameTokens.some(t => startsToken(vocab, word, t)))
       inName = 90;
     else if (!short && text.nameTokens.some(t => shortenedTo(word, t)))
       inName = 80;
@@ -808,7 +832,7 @@ function wordScore(
 
     let department = 0;
     if (text.departmentTokens.includes(word)) department = 60;
-    else if (!short && text.departmentTokens.some(t => t.startsWith(word)))
+    else if (text.departmentTokens.some(t => startsToken(vocab, word, t)))
       department = 40;
     // Misspelt as names are: "acounting" for ACC, Accounting.
     else if (text.departmentTokens.some(t => nearPrefix(word, t)))

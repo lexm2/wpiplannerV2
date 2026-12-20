@@ -289,10 +289,42 @@ describe('short words, acronyms and numerals', () => {
   );
   const accelerated = make('CS', '1102', 'Accelerated Introduction');
 
-  it('matches a short word only as a whole word', () => {
+  it('matches an acronym only as a whole word', () => {
+    search.add([definer]);
     expect(matches('AI', aircraft)).toBe(false);
     expect(matches('AI', writing)).toBe(true);
     expect(matches('art', make('HU', '1', 'Humanities and Arts'))).toBe(true);
+  });
+
+  it('reads a short word as the start of a name or department word', () => {
+    const software = make('CS', '3733', 'Software Engineering');
+    const biology = make('BB', '1001', 'Introduction to Biology');
+    const java = make('CS', '2119', 'Java', '', 'Computer Science');
+    for (const [query, c] of [
+      ['software eng', software],
+      ['software en', software],
+      ['soft eng', software],
+      ['intro to bio', biology],
+      ['comp sci', java],
+    ] as const) {
+      expect(matches(query, c), query).toBe(true);
+      expect(search.describeMatch(c, query), query).toBe('title');
+    }
+  });
+
+  it('reads no short word inside one, or at the start of a description word', () => {
+    const course = make('ME', '1', 'Mobiology', 'Bionic arms.');
+    expect(matches('bio', course)).toBe(false);
+    // A lone letter starts too much to mean anything.
+    expect(matches('m', course)).toBe(false);
+  });
+
+  it('ranks the whole word above the start of one', () => {
+    const list = [
+      make('AR', '101', 'Artistic Practice'),
+      make('AR', '102', 'Art Practice'),
+    ];
+    expect(ids(list, 'art')[0]).toBe('AR-102-2026');
   });
 
   it('reads an acronym as the name words the catalog defines it as', () => {
