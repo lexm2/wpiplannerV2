@@ -65,9 +65,11 @@ fi
 # file Development still has, since CI keeps master's current. Only files
 # Development has: one it moved or deleted must not come back. data/ is left
 # as merged otherwise, so a file Development moved there keeps master's data.
+# tutorial-courses.json is written by hand, not by CI, so Development's stands.
 git checkout MERGE_HEAD -- public/
 # (ls-tree takes no globs, so the JSON is picked out with grep.)
-for f in $(git ls-tree -r --name-only MERGE_HEAD -- public/ data/ | grep -E '^data/|\.json$'); do
+for f in $(git ls-tree -r --name-only MERGE_HEAD -- public/ data/ | grep -E '^data/|\.json$' |
+  grep -vx 'public/tutorial-courses.json'); do
   if git cat-file -e "HEAD:$f" 2>/dev/null; then
     git checkout HEAD -- "$f"
   fi
