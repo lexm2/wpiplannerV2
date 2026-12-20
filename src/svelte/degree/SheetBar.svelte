@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { DegreeImportService } from '../../services/degree/degreeImportService';
   import { degreeSheetService } from '../../services/degree/degreeSheetService';
   import { trackingSheetService } from '../../services/degree/trackingSheetService';
@@ -9,7 +10,8 @@
   import { showConfirm } from '../modals/modalState.svelte';
   import { clickOutside } from '../clickOutside';
   import { scaleFade } from '../transitions';
-  import { menuKeys, refocusAfter } from './focusHelpers';
+  import { menuKeys, focusMenuItem, openingKey } from '../menuKeys';
+  import { refocusAfter } from './focusHelpers';
   import { degreeState } from './degreeState.svelte';
   import { sheetZoom } from './sheetZoom.svelte';
   import { listStacked, phoneLayout } from '../phoneLayout.svelte';
@@ -49,6 +51,7 @@
   let fileInput = $state<HTMLInputElement | null>(null);
   let menuOpen = $state(false);
   let menuTrigger = $state<HTMLButtonElement | null>(null);
+  let menuEl = $state<HTMLElement | null>(null);
   let downloading = $state(false);
 
   function fromMenu(action?: () => void): () => void {
@@ -59,6 +62,20 @@
       menuOpen = false;
       action?.();
     };
+  }
+
+  async function openMenu(focus: 'first' | 'last' | null): Promise<void> {
+    menuOpen = true;
+    if (!focus) return;
+    await tick();
+    focusMenuItem(menuEl, focus);
+  }
+
+  function onTriggerKeydown(e: KeyboardEvent): void {
+    const which = openingKey(e);
+    if (!which) return;
+    e.preventDefault();
+    void openMenu(which);
   }
 
   function onKeydown(e: KeyboardEvent): void {
@@ -209,17 +226,26 @@
         class="sheet-more-btn"
         id="degree-more-btn"
         aria-label="More degree actions"
-        aria-haspopup="true"
+        aria-haspopup="menu"
         aria-expanded={menuOpen}
         bind:this={menuTrigger}
-        onclick={() => (menuOpen = !menuOpen)}
-        >{@html getInlineSVG('DOTS_VERTICAL', 'sheet-bar-icon')}</button
+        onkeydown={onTriggerKeydown}
+        onclick={e => {
+          if (menuOpen) menuOpen = false;
+          // A click from Enter or Space has detail 0.
+          else void openMenu(e.detail === 0 ? 'first' : null);
+        }}>{@html getInlineSVG('DOTS_VERTICAL', 'sheet-bar-icon')}</button
       >
       {#if menuOpen}
         <div
           class="sheet-menu"
           role="menu"
-          use:menuKeys
+          aria-label="More degree actions"
+          bind:this={menuEl}
+          use:menuKeys={{
+            trigger: menuTrigger,
+            onClose: () => (menuOpen = false),
+          }}
           transition:scaleFade={{ duration: 150 }}
           use:clickOutside={{
             onOutside: () => (menuOpen = false),

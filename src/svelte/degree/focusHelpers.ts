@@ -1,5 +1,4 @@
 import { tick } from 'svelte';
-import { steppedIndex } from '../menuKeys';
 
 /**
  * Hand keyboard focus on after an action unmounts the control that held it
@@ -36,33 +35,4 @@ export function boxElement(boxKey: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(
     `#degree-page [data-box-key="${esc(boxKey)}"]`,
   );
-}
-
-/**
- * Arrow-key navigation for a role="menu": Up/Down (wrapping), Home and End move
- * focus between its menu items, and the first item takes focus when the menu
- * opens, as the menu pattern asks.
- */
-export function menuKeys(node: HTMLElement) {
-  const items = (): HTMLElement[] =>
-    [...node.querySelectorAll<HTMLElement>('[role="menuitem"]')].filter(
-      el => !(el as HTMLButtonElement).disabled,
-    );
-
-  function onKeydown(e: KeyboardEvent): void {
-    const list = items();
-    const at = list.indexOf(document.activeElement as HTMLElement);
-    const next = steppedIndex(e.key, at, list.length);
-    if (next === null) return;
-    e.preventDefault();
-    list[next].focus();
-  }
-
-  node.addEventListener('keydown', onKeydown);
-  items()[0]?.focus();
-  return {
-    destroy() {
-      node.removeEventListener('keydown', onKeydown);
-    },
-  };
 }
