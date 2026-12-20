@@ -27,6 +27,7 @@ beforeAll(() => {
 const load = async () => ({
   ...(await import('../../src/svelte/drawerState.svelte')),
   ...(await import('../../src/services/ui/uiState.svelte')),
+  ...(await import('../../src/svelte/modals/modalState.svelte')),
 });
 
 describe('drawerState', () => {

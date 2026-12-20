@@ -21,7 +21,7 @@ import { TermBoundsService } from '../../utils/termBounds';
 import { isYearPublished } from '../../utils/yearPublished';
 import { reportCatalogDrift, type CatalogDrift } from './catalogDrift';
 import { resolveSchedule } from './catalogReferences';
-import { ProfileSync } from './profileSync';
+import { ProfileSync, type StoredChange } from './profileSync';
 
 export interface ProfileState {
   activeScheduleId: string | null;
@@ -77,12 +77,7 @@ export class ProfileStateManager {
     this.undoRedoManager = new UndoRedoManager();
     this.sync = new ProfileSync(
       storageManager ?? new TransactionalStorageManager(),
-      {
-        resolve: s => this.resolve(s),
-        activateFirstSchedule: source => this.activateFirstSchedule(source),
-        startFresh: () => this.startFresh(),
-        seedUndoBaseline: () => this.seedUndoBaseline(),
-      },
+      change => this.takeIn(change),
     );
   }
 
@@ -210,11 +205,7 @@ export class ProfileStateManager {
     return this.patchSelectedCourse(courseId, sc => ({ ...sc, selected: {} }));
   }
 
-  selectCourse(
-    course: Course,
-    isRequired: boolean = false,
-    _source: string = 'user',
-  ): void {
+  selectCourse(course: Course, isRequired: boolean = false): void {
     this.update(() => {
       const existing = this.state.selectedCourses.find(
         sc => sc.course.id === course.id,
@@ -259,7 +250,7 @@ export class ProfileStateManager {
     });
   }
 
-  unselectCourse(course: Course, _source: string = 'user'): void {
+  unselectCourse(course: Course): void {
     this.update(() => {
       const index = this.state.selectedCourses.findIndex(
         sc => sc.course.id === course.id,
@@ -272,11 +263,7 @@ export class ProfileStateManager {
     });
   }
 
-  setSelectedSection(
-    course: Course,
-    sectionNumber: string | null,
-    _source: string = 'user',
-  ): void {
+  setSelectedSection(course: Course, sectionNumber: string | null): void {
     this.update(() => {
       const selectedCourse = this.state.selectedCourses.find(
         sc => sc.course.id === course.id,
@@ -337,21 +324,13 @@ export class ProfileStateManager {
     });
   }
 
-  setSelectedComponents(
-    course: Course,
-    selected: SectionsByKind,
-    _source: string = 'user',
-  ): void {
+  setSelectedComponents(course: Course, selected: SectionsByKind): void {
     this.update(() => {
       this.patchSelectedCourse(course.id, sc => ({ ...sc, selected }));
     });
   }
 
-  setCourseColor(
-    courseId: string,
-    color: string,
-    _source: string = 'user',
-  ): void {
+  setCourseColor(courseId: string, color: string): void {
     this.update(() => {
       this.patchSelectedCourse(courseId, sc => ({
         ...sc,
@@ -386,12 +365,7 @@ export class ProfileStateManager {
       : current;
   }
 
-  createSchedule(
-    name: string,
-    _source: string = 'user',
-    id?: string,
-    year?: number,
-  ): Schedule {
+  createSchedule(name: string, id?: string, year?: number): Schedule {
     return this.update(() => {
       const schedule: Schedule = {
         id: id ?? this.generateScheduleId(),
@@ -490,11 +464,7 @@ export class ProfileStateManager {
     return this.updateSchedule(scheduleId, { name: newName }, source);
   }
 
-  duplicateSchedule(
-    scheduleId: string,
-    newName: string,
-    _source: string = 'user',
-  ): Schedule | null {
+  duplicateSchedule(scheduleId: string, newName: string): Schedule | null {
     const originalSchedule = this.state.schedules.find(
       s => s.id === scheduleId,
     );
@@ -519,16 +489,13 @@ export class ProfileStateManager {
     });
   }
 
-  updatePreferences(
-    updates: Partial<SchedulePreferences>,
-    _source: string = 'user',
-  ): void {
+  updatePreferences(updates: Partial<SchedulePreferences>): void {
     this.update(() => {
       this.state.preferences = { ...this.state.preferences, ...updates };
     }, false);
   }
 
-  bookmarkCourse(courseId: string, _source: string = 'user'): void {
+  bookmarkCourse(courseId: string): void {
     this.update(() => {
       const bookmarks = this.state.preferences.bookmarkedCourseIds ?? [];
       if (!bookmarks.includes(courseId)) {
@@ -540,7 +507,7 @@ export class ProfileStateManager {
     });
   }
 
-  unbookmarkCourse(courseId: string, _source: string = 'user'): void {
+  unbookmarkCourse(courseId: string): void {
     this.update(() => {
       const bookmarks = this.state.preferences.bookmarkedCourseIds ?? [];
       const index = bookmarks.indexOf(courseId);
@@ -626,7 +593,7 @@ export class ProfileStateManager {
    * undoable. `canUndo()` needs `currentIndex > 0`, so without this the first
    * captured snapshot becomes the baseline and cannot be stepped back past.
    * Call after the catalog is attached and before any user edit, and again
-   * whenever another tab's change is taken in: a step restores the whole
+   * whenever another tab changes something it holds: a step restores the whole
    * profile, so one recorded before that change would undo it too.
    */
   seedUndoBaseline(): void {
@@ -648,17 +615,73 @@ export class ProfileStateManager {
   }
 
   async loadFromStorage(): Promise<boolean> {
-    if (!(await this.sync.load())) return false;
+    try {
+      const preferences = this.sync.loadPreferences();
+      if (preferences) this.state.preferences = preferences;
+
+      const stored = await this.sync.loadSchedules();
+      if (stored.schedules) {
+        this.state.schedules = stored.schedules.map(s => this.resolve(s));
+        // As loaded, every schedule is what storage holds: only an edit makes
+        // one dirty, so this tab's first save writes just what it changed.
+        for (const s of this.state.schedules) this.sync.markClean(s);
+      }
+      // The saved id can name a schedule that was not loaded back, like a
+      // tutorial schedule from an older build. Fall back to the first real one.
+      const { schedules } = this.state;
+      this.state.activeScheduleId =
+        schedules.find(s => s.id === stored.activeScheduleId)?.id ??
+        schedules[0]?.id ??
+        null;
+    } catch (error) {
+      logger.error('Load failed:', error);
+      return false;
+    }
     if (this.state.schedules.length === 0) this.startFresh();
     return true;
   }
 
+  /** Shows what another tab stored. Not an edit: nothing is written for it. */
+  private takeIn(change: StoredChange): void {
+    if (change.type === 'preferences') {
+      const before = JSON.stringify(this.getBookmarkedCourseIds());
+      this.state.preferences = change.preferences;
+      // History holds only the bookmarks, so a new theme leaves it good.
+      if (JSON.stringify(this.getBookmarkedCourseIds()) === before) return;
+    } else if (change.type === 'schedule') {
+      const taken = this.resolve(change.schedule);
+      const { schedules } = this.state;
+      this.state.schedules = schedules.some(s => s.id === taken.id)
+        ? schedules.map(s => (s.id === taken.id ? taken : s))
+        : [...schedules, taken];
+      this.sync.markClean(taken);
+      if (taken.id === this.state.activeScheduleId) {
+        this.signalActivation('remote');
+      }
+    } else {
+      this.state.schedules = this.state.schedules.filter(
+        s => s.id !== change.id,
+      );
+      // The other tab deleted the last one.
+      if (this.state.schedules.length === 0) this.startFresh();
+      else if (change.id === this.state.activeScheduleId) {
+        this.activateFirstSchedule('remote');
+      }
+    }
+    this.seedUndoBaseline();
+  }
+
   clearAllData(): Promise<{ success: boolean; error?: string }> {
-    return this.sync.clear();
+    return this.sync.clear(() => {
+      this.state.schedules = [];
+      this.state.activeScheduleId = null;
+      this.state.preferences = { theme: 'wpi-dark', bookmarkedCourseIds: [] };
+      this.startFresh();
+    });
   }
 
   private startFresh(): void {
-    const fresh = this.createSchedule('My Schedule', 'system');
+    const fresh = this.createSchedule('My Schedule');
     this.setActiveSchedule(fresh.id, 'system');
   }
 

@@ -6,7 +6,8 @@ ON_MASTER=false
 
 cleanup() {
   if [ "$ON_MASTER" = true ]; then
-    git merge --abort 2>/dev/null || true
+    # Not merge --abort, which refuses once the converter below has written.
+    git reset --hard origin/master
     git checkout Development
   fi
 }
@@ -74,6 +75,8 @@ for f in $(git ls-tree -r --name-only MERGE_HEAD -- public/ data/ | grep -E '^da
     git checkout HEAD -- "$f"
   fi
 done
+# Master's catalog was built by master's converter; this code needs its own.
+bun run convert
 git add public/ data/
 
 git commit -m "Merge Development into master"

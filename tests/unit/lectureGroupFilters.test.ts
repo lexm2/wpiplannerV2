@@ -11,7 +11,7 @@ import {
   type SectionBasedFilter,
 } from '../../src/core/filtering/SectionFilterPipeline';
 import { SearchTextFilter } from '../../src/core/filtering/filters/SearchTextFilter';
-import { SearchIndex } from '../../src/utils/searchUtils';
+import { SearchIndex } from '../../src/utils/search/searchIndex';
 import { RMPRatingFilter } from '../../src/core/filtering/filters/RMPRatingFilter';
 import { AvailabilityFilter } from '../../src/core/filtering/filters/AvailabilityFilter';
 import type { RateMyProfessorService } from '../../src/services/external/RateMyProfessorService';

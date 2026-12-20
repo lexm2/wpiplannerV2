@@ -61,8 +61,11 @@
     <SectionInfo onRequestClose={() => closeModal('section-info')} />
   {:else if id === 'confirm'}
     <!-- Each message is a dialog of its own, focus and field included. -->
-    {#key modalState.confirm}
-      <ConfirmDialog onRequestClose={closeConfirm} />
+    {@const payload = modalState.confirms[0]}
+    {#key payload}
+      {#if payload}
+        <ConfirmDialog {payload} onRequestClose={() => closeConfirm(payload)} />
+      {/if}
     {/key}
   {:else if id === 'calendar-events'}
     <CalendarEvents onRequestClose={() => closeModal('calendar-events')} />

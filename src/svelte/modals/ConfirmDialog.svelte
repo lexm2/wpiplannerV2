@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import ModalFooter from './ModalFooter.svelte';
   import ModalHeader from './ModalHeader.svelte';
   import Button from '../ui/Button.svelte';
@@ -11,20 +12,18 @@
 
   import Modal from './Modal.svelte';
   import TextField from '../ui/TextField.svelte';
-  import { modalState } from './modalState.svelte';
+  import type { ConfirmPayload } from './modalState.svelte';
 
-  let { onRequestClose }: { onRequestClose: () => void } = $props();
+  let props: { payload: ConfirmPayload; onRequestClose: () => void } = $props();
 
   // Read once: ModalLayer mounts a dialog per payload, and this one keeps its
   // own while it fades out.
-  const payload = modalState.confirm;
-  let inputValue = $state(payload?.defaultValue ?? '');
+  const { payload, onRequestClose } = untrack(() => ({ ...props }));
+  let inputValue = $state(payload.defaultValue ?? '');
 
   function submit(close: () => void): void {
-    const p = payload;
-    if (!p) return;
-    if (p.input && !inputValue.trim()) return;
-    p.onConfirm(p.input ? inputValue.trim() : undefined);
+    if (payload.input && !inputValue.trim()) return;
+    payload.onConfirm(payload.input ? inputValue.trim() : undefined);
     close();
   }
 
@@ -36,40 +35,38 @@
   }
 </script>
 
-{#if payload}
-  <Modal typeId="confirm" title={payload.title} {onRequestClose}>
-    {#snippet children(close)}
-      <ModalHeader title={payload.title} />
-      <div class="modal-body">
-        <div class="modal-text">
-          {#each payload.message.split('\n') as line, i (i)}
-            <p>{line}</p>
-          {/each}
-          {#if payload.input}
-            <TextField
-              fieldClass="confirm-input"
-              autofocus
-              ariaLabel={payload.placeholder ?? payload.title}
-              bind:value={inputValue}
-              placeholder={payload.placeholder ?? ''}
-              onkeydown={e => onKeydown(e, close)}
-            />
-          {/if}
-        </div>
+<Modal typeId="confirm" title={payload.title} {onRequestClose}>
+  {#snippet children(close)}
+    <ModalHeader title={payload.title} />
+    <div class="modal-body">
+      <div class="modal-text">
+        {#each payload.message.split('\n') as line, i (i)}
+          <p>{line}</p>
+        {/each}
+        {#if payload.input}
+          <TextField
+            fieldClass="confirm-input"
+            autofocus
+            ariaLabel={payload.placeholder ?? payload.title}
+            bind:value={inputValue}
+            placeholder={payload.placeholder ?? ''}
+            onkeydown={e => onKeydown(e, close)}
+          />
+        {/if}
       </div>
-      <ModalFooter
-        onCancel={payload.notice ? undefined : close}
-        cancelLabel={payload.cancelLabel ?? 'Cancel'}
+    </div>
+    <ModalFooter
+      onCancel={payload.notice ? undefined : close}
+      cancelLabel={payload.cancelLabel ?? 'Cancel'}
+    >
+      <Button
+        id="confirm-primary-btn"
+        variant={payload.variant === 'danger' ? 'danger' : 'primary'}
+        disabled={payload.input && !inputValue.trim()}
+        onclick={() => submit(close)}
       >
-        <Button
-          id="confirm-primary-btn"
-          variant={payload.variant === 'danger' ? 'danger' : 'primary'}
-          disabled={payload.input && !inputValue.trim()}
-          onclick={() => submit(close)}
-        >
-          {payload.confirmLabel ?? 'Confirm'}
-        </Button>
-      </ModalFooter>
-    {/snippet}
-  </Modal>
-{/if}
+        {payload.confirmLabel ?? 'Confirm'}
+      </Button>
+    </ModalFooter>
+  {/snippet}
+</Modal>

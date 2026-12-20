@@ -730,3 +730,33 @@ describe('planner exports', () => {
     }
   });
 });
+
+describe('excluded dates', () => {
+  const series = (exdate: string, ...before: string[]) =>
+    importIcsText(
+      ics(
+        ...before,
+        vevent([
+          'SUMMARY:Seminar',
+          'DTSTART;TZID=America/New_York:20260824T090000',
+          'DTEND;TZID=America/New_York:20260824T095000',
+          'RRULE:FREQ=WEEKLY;COUNT=7',
+          exdate,
+        ]),
+      ),
+      TERMS,
+    ).candidates[0].coverage.A?.met;
+
+  it.each([
+    ['in UTC', 'EXDATE:20260907T130000Z'],
+    ['in the series zone', 'EXDATE;TZID=America/New_York:20260907T090000'],
+    ['in a Windows zone', 'EXDATE;TZID=Eastern Standard Time:20260907T090000'],
+  ])('leaves out one written %s', (_, exdate) => {
+    expect(series(exdate)).toBe(6);
+    expect(series(exdate, NY_VTIMEZONE)).toBe(6);
+  });
+
+  it('keeps the series when another time that day is excluded', () => {
+    expect(series('EXDATE:20260907T150000Z')).toBe(7);
+  });
+});

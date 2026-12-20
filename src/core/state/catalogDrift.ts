@@ -63,13 +63,9 @@ export function reportCatalogDrift(drift: CatalogDrift[]): void {
     );
     lines.push(...stale.map(d => `${d.scheduleName}: ${d.label}`));
   }
-  const shown = lines.slice(0, 14);
-  if (lines.length > shown.length) {
-    shown.push(`...and ${lines.length - shown.length} more`);
-  }
   showNotice({
     title: 'Your saved schedules have changed',
-    message: shown.join('\n'),
+    message: lines.join('\n'),
     onClose: () => writeTold(drift),
   });
 }

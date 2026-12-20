@@ -3,7 +3,7 @@ import {
   type Professor,
   type RateMyProfessorData,
 } from '../../types/rateMyProfessor';
-import { foldText } from '../../utils/searchUtils';
+import { foldText } from '../../utils/search/text';
 
 // calculateFirstNameSimilarity's floor for a fuzzy first-name match: any
 // prefix or containment passes, and a plain edit-distance match needs about
@@ -180,6 +180,9 @@ export class RateMyProfessorService {
     const c = candidate.split(' ')[0].replace(/[^a-z]/g, '');
     if (!q || !c) return true;
     if (q.length === 1 || c.length === 1) return q[0] === c[0];
+    // A two-letter name is a whole one, not the start of another: "Qi" is not
+    // "Qingyang". The other way round it is a nickname, "Ed" for "Edward".
+    if (q.length === 2 && q !== c && c.startsWith(q)) return false;
     return this.calculateFirstNameSimilarity(q, c) >= MIN_FIRST_NAME_SCORE;
   }
 

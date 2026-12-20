@@ -25,14 +25,14 @@ export type GenerateOutcome =
       blockedByEvents: Course[];
     }
   | { status: 'no-schedules' }
-  /** The student switched schedules or changed courses while it ran. */
+  /** The student switched schedules, courses or events while it ran. */
   | { status: 'stale' };
 
 export class AutoScheduleOrchestrator {
   private generatedSchedules: ScheduleResult[][] = [];
   private currentScheduleIndex: number = 0;
   private isApplyingAutoSchedule: boolean = false;
-  // Bumped whenever the selection changes. A run compares it after the worker
+  // Bumped whenever what a run was built from changes. A run compares it after the worker
   // returns: results computed for another schedule or course set must not be
   // written into whatever is on screen now.
   private selectionEpoch = 0;
@@ -53,10 +53,10 @@ export class AutoScheduleOrchestrator {
     appState.autoScheduleIndex = this.currentScheduleIndex;
   }
 
-  // Invalidate generated schedules whenever the selection changes (driven by an
-  // App.svelte $effect keyed on appState.selectedById). The isApplyingAutoSchedule
+  // Drops the generated schedules when what they were built from changes: the
+  // selection, or the calendar events kept clear of (appEffects watches both). The isApplyingAutoSchedule
   // guard suppresses the self-trigger while a generated schedule is being applied.
-  invalidateOnSelectionChange(): void {
+  invalidate(): void {
     if (this.isApplyingAutoSchedule) return;
     this.selectionEpoch++;
     this.generatedSchedules = [];

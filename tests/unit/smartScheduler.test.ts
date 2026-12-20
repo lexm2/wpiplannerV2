@@ -30,7 +30,7 @@ import { getDisplayTerms } from '../../src/utils/typeGuards';
 import { AcademicYearFilter } from '../../src/core/filtering/filters/AcademicYearFilter';
 import { AvailabilityFilter } from '../../src/core/filtering/filters/AvailabilityFilter';
 import { SearchTextFilter } from '../../src/core/filtering/filters/SearchTextFilter';
-import { SearchIndex } from '../../src/utils/searchUtils';
+import { SearchIndex } from '../../src/utils/search/searchIndex';
 
 const searchIndex = new SearchIndex();
 
@@ -627,6 +627,62 @@ describe('SmartScheduler.findSchedules ranking', () => {
       ['A1', 'B2'],
       ['B1', 'A2'],
     ]);
+  });
+});
+
+describe('SmartScheduler.findSchedules courses per term', () => {
+  const at = (code: string, term: AcademicTerm, hour: number) =>
+    course(code, [section(term, [M], `${hour}:00`, `${hour}:50`)]);
+  const { A, B } = AcademicTerm;
+
+  it('goes past three a term when every balanced assignment clashes', () => {
+    // The first four fit only in A: their B sections all meet at once.
+    const four = [8, 9, 10, 11].map((hour, i) =>
+      course(`XX${i}`, [
+        section(A, [M], `${hour}:00`, `${hour}:50`),
+        section(B, [M], '12:00', '12:50'),
+      ]),
+    );
+    const schedules = schedulesFor([...four, at('YY1', B, 12)]);
+    expect(schedules.length).toBeGreaterThan(0);
+    expect(schedules.some(hasOverlap)).toBe(false);
+  });
+
+  it('keeps to three a term when that works', () => {
+    const four = [8, 9, 10, 11].map((hour, i) =>
+      course(`XX${i}`, [
+        section(A, [M], `${hour}:00`, `${hour}:50`),
+        section(B, [M], `${hour}:00`, `${hour}:50`),
+      ]),
+    );
+    for (const schedule of schedulesFor(four)) {
+      const inA = schedule.filter(
+        r => r.combination.lecture?.computedTerm === A,
+      );
+      expect([1, 2, 3]).toContain(inA.length);
+    }
+  });
+
+  it('is quick to say that twelve courses in two slots cannot fit', () => {
+    const many = Array.from({ length: 12 }, (_, i) =>
+      course(
+        `XX${i}`,
+        [A, B, AcademicTerm.C, AcademicTerm.D].map(term =>
+          section(term, [M], '8:00', '8:50'),
+        ),
+      ),
+    );
+    const { schedules, cutShort } = SmartScheduler.findSchedulesBefore(
+      {
+        candidatesPerCourse: many.map(candidates),
+        courses: many,
+        preferences: DEFAULTS,
+      },
+      50,
+      performance.now() + 5_000,
+    );
+    expect(schedules).toEqual([]);
+    expect(cutShort).toBe(false);
   });
 });
 

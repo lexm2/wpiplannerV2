@@ -44,7 +44,11 @@ export class DegreeImportService {
   constructor(
     private readonly storage: TransactionalStorageManager,
     private readonly schedules: ScheduleManagementService,
-  ) {}
+  ) {
+    storage.subscribeDegree(key => {
+      if (key === 'record') this.load();
+    });
+  }
 
   /**
    * Reads a Workday export into the degree state, and the courses of the years
@@ -164,10 +168,15 @@ export class DegreeImportService {
     return results;
   }
 
-  /** Rehydrate a previously-imported record at startup. */
+  /** Shows the stored record: at startup, and when another tab changes it. */
   load(): void {
     const result = this.storage.loadDegreeRecord();
-    if (!result.valid || !result.data) return;
+    if (!result.valid) return;
+    if (!result.data) {
+      degreeState.record = null;
+      if (degreeState.status === 'ready') degreeState.status = 'empty';
+      return;
+    }
     const record = readStudentRecord(result.data);
     if (record) {
       degreeState.record = record;

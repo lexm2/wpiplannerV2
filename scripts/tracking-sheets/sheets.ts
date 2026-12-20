@@ -14,7 +14,7 @@ import { normalizeText, slugify } from './text';
 import type { PageContent } from './types';
 
 /** Bump when reading changes so every PDF is read again. */
-export const READER_VERSION = 7;
+export const READER_VERSION = 8;
 
 /**
  * Sheet titles that name a program differently than WPI's index does. Anything
@@ -81,7 +81,8 @@ function kindOf(title: string): BoxKind {
   if (/MAJOR QUALIFYING|^MQP\b/.test(t)) return 'mqp';
   if (/^SOCIAL SCIENCES?$/.test(t)) return 'social_science';
   if (/^(?:WPI )?FREE ELECTIVES?\b/.test(t)) return 'free_electives';
-  if (/^HUMANITIES (?:AND ARTS|REQ)/.test(t)) return 'hua';
+  // Six sheets print "HUMANITITES AND ART(S)".
+  if (/^HUMANIT[A-Z]* (?:AND ART|REQ)/.test(t)) return 'hua';
   return 'major';
 }
 

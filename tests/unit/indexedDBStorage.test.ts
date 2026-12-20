@@ -309,8 +309,12 @@ describe('IndexedDBStorageManager concurrent tabs', () => {
     const stale = await manager.saveSchedule(makeSchedule('a', ['1']));
     expect(stale).toMatchObject({ success: false, conflict: 'newer' });
 
-    // After re-reading, the write goes through.
-    await manager.loadSchedule('a');
+    // Reading the other copy changes nothing until it is taken in.
+    const reread = await manager.loadSchedule('a');
+    expect((await manager.saveSchedule(makeSchedule('a'))).conflict).toBe(
+      'newer',
+    );
+    reread.data!.accept();
     expect((await manager.saveSchedule(makeSchedule('a', ['1']))).success).toBe(
       true,
     );

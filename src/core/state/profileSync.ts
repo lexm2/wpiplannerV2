@@ -14,21 +14,24 @@ import type {
 } from '../storage/TransactionalStorageManager';
 import { appState } from './appState.svelte';
 
-/** What taking in a stored or remote change needs of the state's owner. */
-export interface ProfileSyncHost {
-  /** The schedule pointed at the live catalog. */
-  resolve(schedule: Schedule): Schedule;
-  activateFirstSchedule(source: string): void;
-  /** Creates and activates the empty schedule a planner with none begins with. */
-  startFresh(): void;
-  seedUndoBaseline(): void;
+/** What storage holds in place of this tab's copy. */
+export type StoredChange =
+  | { type: 'schedule'; schedule: Schedule }
+  | { type: 'deleted'; id: string }
+  | { type: 'preferences'; preferences: SchedulePreferences };
+
+/** The profile as stored; a part that could not be read is null. */
+interface StoredProfile {
+  schedules: Schedule[] | null;
+  activeScheduleId: string | null;
 }
 
 const unchanged: TransactionResult = { success: true };
 
 /**
- * Keeps appState and storage the same: writes what changed here, takes in what
- * another tab changed, and settles a write the two disagree on.
+ * Keeps storage the same as appState: writes what changed here, passes on what
+ * another tab changed, and settles a write the two disagree on. It only reads
+ * the state; ProfileStateManager changes it.
  */
 export class ProfileSync {
   // The schedule object each id last saved (or loaded) successfully. Schedules
@@ -50,7 +53,8 @@ export class ProfileSync {
 
   constructor(
     private readonly storage: TransactionalStorageManager,
-    private readonly host: ProfileSyncHost,
+    /** Shows a stored change, and calls markClean with a schedule it shows. */
+    private readonly takeIn: (change: StoredChange) => void,
   ) {
     this.warnBeforeUnload();
     this.storage.subscribe(change => void this.onRemoteChange(change));
@@ -69,6 +73,11 @@ export class ProfileSync {
 
   hasPending(): boolean {
     return this.pending.size > 0;
+  }
+
+  /** `schedule`, as it is in the state, is what storage holds. */
+  markClean(schedule: Schedule): void {
+    this.savedSchedules.set(schedule.id, schedule);
   }
 
   /**
@@ -192,69 +201,46 @@ export class ProfileSync {
     }
   }
 
-  /**
-   * Reads everything stored into the state. False when that failed; what
-   * storage held may then be missing from the state.
-   */
-  async load(): Promise<boolean> {
-    try {
-      this.savedSchedules.clear();
+  loadPreferences(): SchedulePreferences | null {
+    const { valid, data } = this.storage.loadPreferences();
+    if (!valid || !data) return null;
+    this.savedPreferences = data;
+    return data;
+  }
 
-      const preferencesResult = this.storage.loadPreferences();
-      if (preferencesResult.valid && preferencesResult.data) {
-        appState.preferences = preferencesResult.data;
-        this.savedPreferences = appState.preferences;
-      }
-
-      const schedulesResult = await this.storage.loadAllSchedules();
-      if (!schedulesResult.valid) {
-        logger.error('Could not load saved schedules:', schedulesResult.error);
-      }
-
-      if (schedulesResult.valid && schedulesResult.data) {
-        // Tutorial schedules aren't saved any more, but older builds left one
-        // behind on every reload mid-tutorial.
-        for (const s of schedulesResult.data) {
-          if (s.id.startsWith('tutorial_')) {
-            void this.storage.deleteSchedule(s.id);
-          }
-        }
-        appState.schedules = schedulesResult.data
-          .filter(s => !s.id.startsWith('tutorial_'))
-          .map(s => this.host.resolve(s));
-        // As loaded, every schedule is what storage holds: only an edit makes
-        // one dirty, so this tab's first save writes just what it changed.
-        for (const schedule of appState.schedules) {
-          this.savedSchedules.set(schedule.id, schedule);
-        }
-        this.reportUnreadable(schedulesResult.report);
-      }
-
-      // The saved id can name a schedule that was not loaded back, like a
-      // tutorial schedule from an older build. Fall back to the first real one.
-      const activeIdResult = this.storage.loadActiveScheduleId();
-      const savedId = activeIdResult.valid ? activeIdResult.data : null;
-      this.savedActiveId = activeIdResult.valid ? savedId : undefined;
-      appState.activeScheduleId = appState.schedules.some(s => s.id === savedId)
-        ? savedId
-        : (appState.schedules[0]?.id ?? null);
-
-      return true;
-    } catch (error) {
-      logger.error('Load failed:', error);
-      return false;
+  async loadSchedules(): Promise<StoredProfile> {
+    this.savedSchedules.clear();
+    const result = await this.storage.loadAllSchedules();
+    if (!result.valid) {
+      logger.error('Could not load saved schedules:', result.error);
     }
+    let schedules: Schedule[] | null = null;
+    if (result.valid && result.data) {
+      // Tutorial schedules aren't saved any more, but older builds left one
+      // behind on every reload mid-tutorial.
+      const isLeftover = (s: Schedule) => s.id.startsWith('tutorial_');
+      for (const s of result.data.filter(isLeftover)) {
+        void this.storage.deleteSchedule(s.id);
+      }
+      schedules = result.data.filter(s => !isLeftover(s));
+      this.reportUnreadable(result.report);
+    }
+    const active = this.storage.loadActiveScheduleId();
+    this.savedActiveId = active.valid ? active.data : undefined;
+    return { schedules, activeScheduleId: active.valid ? active.data : null };
   }
 
   /**
-   * Wipes every key and schedule this app stores, writes the fresh starting
-   * schedule, then reloads the page: the theme, degree record, panel widths and
+   * Wipes every key and schedule this app stores, writes the starting state
+   * `startFresh` puts in place, then reloads the page: the theme, degree record, panel widths and
    * disclosure state all live outside this class, and reloading is what makes
    * the screen match storage. Other tabs are told to reload only once the fresh
    * schedule is written, so each finds it instead of making its own, and none
    * can write a stale copy back over the cleared store.
    */
-  async clear(): Promise<{ success: boolean; error?: string }> {
+  async clear(
+    startFresh: () => void,
+  ): Promise<{ success: boolean; error?: string }> {
     // Whatever is still being written is moot, and must not land after the
     // clear and bring the data back.
     this.discarding = true;
@@ -272,12 +258,9 @@ export class ProfileSync {
       this.savedSchedules.clear();
       this.savedPreferences = null;
       this.savedActiveId = undefined;
-      appState.schedules = [];
-      appState.activeScheduleId = null;
-      appState.preferences = { theme: 'wpi-dark', bookmarkedCourseIds: [] };
 
       this.discarding = false;
-      this.host.startFresh();
+      startFresh();
       await Promise.allSettled([...this.pending]);
 
       this.discarding = true;
@@ -319,40 +302,26 @@ export class ProfileSync {
     });
   }
 
-  /** Re-reads one schedule another tab changed and shows that copy. */
-  private async adoptStoredSchedule(id: string): Promise<void> {
-    const loaded = await this.storage.loadSchedule(id);
-    if (!loaded.valid) return;
-    if (!loaded.data) {
-      this.dropScheduleLocally(id);
-      return;
-    }
-    const resolved = this.host.resolve(loaded.data);
-    const known = appState.schedules.some(s => s.id === id);
-    appState.schedules = known
-      ? appState.schedules.map(s => (s.id === id ? resolved : s))
-      : [...appState.schedules, resolved];
-    this.savedSchedules.set(id, resolved);
-
-    if (id === appState.activeScheduleId) {
-      appState.activation = { source: 'remote' };
-    }
-  }
-
-  /** Removes a schedule that is gone from storage, without writing anything. */
-  private dropScheduleLocally(id: string): void {
-    this.savedSchedules.delete(id);
-    if (!appState.schedules.some(s => s.id === id)) return;
-
-    appState.schedules = appState.schedules.filter(s => s.id !== id);
-    if (id !== appState.activeScheduleId) return;
-
-    if (appState.schedules.length > 0) {
-      this.host.activateFirstSchedule('remote');
+  /**
+   * Shows what storage holds of a schedule another tab changed or deleted, if
+   * this tab's copy is still `expected` once that is read. Otherwise the
+   * student has edited it: that write is refused, and told of, as a conflict.
+   */
+  private async adopt(
+    id: string,
+    expected: () => Schedule | undefined,
+  ): Promise<boolean> {
+    const stored = await this.storage.loadSchedule(id);
+    if (!stored.valid) return false;
+    if (appState.schedules.find(s => s.id === id) !== expected()) return false;
+    stored.accept();
+    if (stored.data) {
+      this.takeIn({ type: 'schedule', schedule: stored.data });
     } else {
-      // The other tab deleted the last one (or cleared everything).
-      this.host.startFresh();
+      this.savedSchedules.delete(id);
+      this.takeIn({ type: 'deleted', id });
     }
+    return true;
   }
 
   private async onRemoteChange(change: RemoteChange): Promise<void> {
@@ -361,17 +330,12 @@ export class ProfileSync {
         this.discarding = true;
         window.location.reload();
       } else if (change.type === 'preferences') {
-        const loaded = this.storage.loadPreferences();
-        if (loaded.valid) {
-          appState.preferences = loaded.data;
-          this.savedPreferences = loaded.data;
-        }
-      } else if (change.type === 'deleted') {
-        this.dropScheduleLocally(change.id);
+        const preferences = this.loadPreferences();
+        if (preferences) this.takeIn({ type: 'preferences', preferences });
       } else {
-        await this.adoptStoredSchedule(change.id);
+        const { id } = change;
+        await this.adopt(id, () => this.savedSchedules.get(id));
       }
-      this.host.seedUndoBaseline();
     } catch (error) {
       logger.error('Could not apply a change from another tab:', error);
     }
@@ -386,12 +350,11 @@ export class ProfileSync {
     schedule: Schedule,
     conflict: WriteConflict,
   ): Promise<void> {
-    if (conflict === 'deleted') {
-      this.dropScheduleLocally(schedule.id);
-    } else {
-      await this.adoptStoredSchedule(schedule.id);
+    if (!(await this.adopt(schedule.id, () => schedule))) {
+      // Edited again meanwhile: that write meets the same conflict.
+      this.flushRequested = true;
+      return;
     }
-    this.host.seedUndoBaseline();
     showNotice({
       title: 'Schedule changed in another tab',
       message:

@@ -17,11 +17,8 @@ import type {
 import { FilterService } from '../services/filtering/FilterService';
 import { createFilters } from '../core/filtering/filters';
 import { getAllSections } from '../utils/courseUtils';
-import {
-  MAX_QUERY_WORDS,
-  type ParsedQuery,
-  type SearchMatch,
-} from '../utils/searchUtils';
+import { MAX_QUERY_WORDS, type ParsedQuery } from '../utils/search/query';
+import { type SearchMatch } from '../utils/search/match';
 import { currentAcademicYear, type Catalog } from './catalog';
 import {
   endedTerms,

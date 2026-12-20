@@ -4,11 +4,8 @@
   import { untrack } from 'svelte';
   import { appState } from '../core/state/appState.svelte';
   import { getInlineSVG } from '../utils/iconPaths';
-  import {
-    foldText,
-    getAvailableProfessors,
-    hasSearchableText,
-  } from '../utils/searchUtils';
+  import { foldText, hasSearchableText } from '../utils/search/text';
+  import { getAvailableProfessors } from '../utils/courseUtils';
   import type { FilterService } from '../services/filtering/FilterService';
   import type { DebouncedOperation } from '../utils/RequestCancellation';
   import type { SearchTextFilterCriteria } from '../types/filters';

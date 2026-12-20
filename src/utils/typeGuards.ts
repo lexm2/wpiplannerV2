@@ -20,6 +20,7 @@ export const QUARTERS = [
   AcademicTerm.C,
   AcademicTerm.D,
 ] as const;
+export type Quarter = 'A' | 'B' | 'C' | 'D';
 /** Every term a section can have, quarters first. */
 export const TERMS = [...QUARTERS, AcademicTerm.F, AcademicTerm.S] as const;
 

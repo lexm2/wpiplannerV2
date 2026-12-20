@@ -3,7 +3,7 @@ import {
   type CourseLevelFilterCriteria,
 } from '../../../types/filters';
 import type { FilterableSection } from '../../../types/filterableUnit';
-import { courseLevel } from '../../../utils/searchUtils';
+import { courseLevel } from '../../../utils/courseUtils';
 import { SectionBasedFilter } from '../SectionFilterPipeline';
 
 /**

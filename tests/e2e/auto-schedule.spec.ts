@@ -557,3 +557,27 @@ test('a run finished after switching schedules is discarded', async ({
   expect(active).toBe(otherId);
   await expect(page.locator('#auto-schedule-btn')).toBeVisible();
 });
+
+test('a calendar event added after generating drops the other results', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await selectCourses(app, page, COURSES);
+  await page.click('#auto-schedule-btn');
+  await generateFromIntro(page);
+  const count = () =>
+    page.evaluate(
+      () =>
+        window.services.autoScheduleOrchestrator.getGeneratedSchedules().length,
+    );
+  expect(await count()).toBeGreaterThan(0);
+  const picked = await pickedCrns(page);
+
+  await app.setEvents([
+    weeklyEvent('shift', 'Work Shift', [DayOfWeek.MONDAY], 9, 12),
+  ]);
+  await expect.poll(count).toBe(0);
+  // The schedule on screen is the student's own now; only the rest are gone.
+  expect(await pickedCrns(page)).toBe(picked);
+});

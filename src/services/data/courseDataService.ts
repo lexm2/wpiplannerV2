@@ -2,7 +2,7 @@ import type { Department } from '../../types/types';
 import type { RawCourse } from '../../types/rawData';
 import { appState } from '../../core/state/appState.svelte';
 import { logger } from '../../utils/logger';
-import { SearchIndex } from '../../utils/searchUtils';
+import { SearchIndex } from '../../utils/search/searchIndex';
 import { parseCatalog, parseCourse } from './parseCatalog';
 
 const courseList = (departments: Department[]) =>

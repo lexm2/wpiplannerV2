@@ -52,6 +52,16 @@ class DegreeSheetService {
       restore: value =>
         this.update(c => ({ ...c, ...(value as Marks) }), false),
     });
+    // Each save writes the whole config, so one made from a stale copy would
+    // erase the other tab's work; and so would undoing to before it.
+    storage.subscribeDegree(key => {
+      if (key !== 'config') return;
+      const marks = () =>
+        JSON.stringify([degreeState.config.placed, degreeState.config.written]);
+      const before = marks();
+      this.load();
+      if (marks() !== before) profile.seedUndoBaseline();
+    });
   }
 
   /** Rehydrate the persisted config at startup. */

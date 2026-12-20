@@ -25,6 +25,7 @@ import {
 } from './writing';
 
 const INK = rgb(0.05, 0.1, 0.35);
+const PAPER = rgb(1, 1, 1);
 const PAD = 1.5;
 
 /**
@@ -63,6 +64,26 @@ class Pen {
       font: this.font,
       color: INK,
     });
+  }
+
+  /** A course code at a printed cell's right end, over what is printed there. */
+  code(text: string, rect: Rect): void {
+    const [left, top, width, height] = rect;
+    const drawn =
+      this.font.widthOfTextAtSize(
+        printable(text, this.font),
+        fitText(text, rect),
+      ) +
+      2 * PAD;
+    this.page.drawRectangle({
+      x: left + width - drawn,
+      // The print hangs lower than the rect, whose top edge is the table's line.
+      y: this.up(top + height + 0.8),
+      width: drawn,
+      height: height - 1.2,
+      color: PAPER,
+    });
+    this.line(text, rect, 'right');
   }
 
   /** Paragraphs from the top of a box down, wrapped to its width. */
@@ -137,7 +158,7 @@ export async function filledPdf(
       const text = entry
         ? tickWriting(box, entry)
         : (written[writtenKey(box.key, 'course')] ?? '');
-      if (text && text !== TICK) pen.line(text, course, 'right');
+      if (text && text !== TICK) pen.code(text, course);
       else if (entry || text) pen.tick(course);
       continue;
     }

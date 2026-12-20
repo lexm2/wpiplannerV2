@@ -44,10 +44,7 @@ export class AppBootstrap {
     const themeManager = ThemeManager.getInstance();
     themeManager.setStorage({
       saveThemePreference: (themeId: string) =>
-        profileStateManager.updatePreferences(
-          { theme: themeId },
-          'theme-manager',
-        ),
+        profileStateManager.updatePreferences({ theme: themeId }),
     });
 
     // The catalog is by far the largest download, so it starts here, before

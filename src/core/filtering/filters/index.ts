@@ -9,7 +9,7 @@
  */
 import type * as z from 'zod';
 import type { SectionBasedFilter } from '../SectionFilterPipeline';
-import type { SearchIndex } from '../../../utils/searchUtils';
+import type { SearchIndex } from '../../../utils/search/searchIndex';
 import type { RateMyProfessorService } from '../../../services/external/RateMyProfessorService';
 import { SearchTextFilter } from './SearchTextFilter';
 import { DepartmentFilter } from './DepartmentFilter';

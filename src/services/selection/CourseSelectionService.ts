@@ -66,7 +66,7 @@ export class CourseSelectionService {
         warnings = validation.warnings.map(w => w.message);
       }
 
-      this.profileStateManager.selectCourse(course, false, 'service');
+      this.profileStateManager.selectCourse(course, false);
 
       const selectedCourse = this.profileStateManager.getSelectedCourse(course);
 
@@ -95,7 +95,7 @@ export class CourseSelectionService {
         };
       }
 
-      this.profileStateManager.unselectCourse(course, 'service');
+      this.profileStateManager.unselectCourse(course);
 
       return {
         success: true,
@@ -150,11 +150,7 @@ export class CourseSelectionService {
         };
       }
 
-      this.profileStateManager.setSelectedSection(
-        course,
-        sectionNumber,
-        'service',
-      );
+      this.profileStateManager.setSelectedSection(course, sectionNumber);
 
       const selectedCourse = this.profileStateManager.getSelectedCourse(course);
 
@@ -182,7 +178,7 @@ export class CourseSelectionService {
         };
       }
 
-      this.profileStateManager.setSelectedComponents(course, {}, 'service');
+      this.profileStateManager.setSelectedComponents(course, {});
 
       const selectedCourse = this.profileStateManager.getSelectedCourse(course);
 
@@ -211,7 +207,6 @@ export class CourseSelectionService {
           this.profileStateManager.setSelectedComponents(
             selectedCourse.course,
             {},
-            'service',
           );
         }
       });
@@ -240,11 +235,7 @@ export class CourseSelectionService {
         };
       }
 
-      this.profileStateManager.setSelectedComponents(
-        course,
-        selected,
-        'service',
-      );
+      this.profileStateManager.setSelectedComponents(course, selected);
 
       const selectedCourse = this.profileStateManager.getSelectedCourse(course);
 
@@ -286,7 +277,6 @@ export class CourseSelectionService {
           this.profileStateManager.setSelectedComponents(
             selection.course,
             selection.selected,
-            'service',
           );
         }
       }, skipSnapshot);
@@ -304,7 +294,7 @@ export class CourseSelectionService {
   }
 
   setCourseColor(courseId: string, color: string): boolean {
-    this.profileStateManager.setCourseColor(courseId, color, 'service');
+    this.profileStateManager.setCourseColor(courseId, color);
     return true;
   }
 

@@ -7,7 +7,7 @@
 import type { Course } from '../types/types';
 import { getAllSections } from '../utils/courseUtils';
 import { editDistance } from '../utils/editDistance';
-import { foldText } from '../utils/searchUtils';
+import { foldText } from '../utils/search/text';
 
 /** Names suggested at most. */
 const MAX_SUGGESTIONS = 3;

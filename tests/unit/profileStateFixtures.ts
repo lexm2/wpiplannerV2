@@ -4,7 +4,7 @@ import type {
   RemoteChange,
   TransactionalStorageManager,
 } from '../../src/core/storage/TransactionalStorageManager';
-import type { Schedule } from '../../src/types/schedule';
+import type { Schedule, SchedulePreferences } from '../../src/types/schedule';
 
 const ok = { success: true };
 
@@ -14,6 +14,9 @@ export function fakeStorage() {
   const savedNames: string[] = [];
   const deleted: string[] = [];
   const stored = new Map<string, Schedule>();
+  // Which of another tab's copies this tab has taken in.
+  const seen = new Map<string, Schedule | undefined>();
+  let storedPreferences: SchedulePreferences | null = null;
   let notify: (change: RemoteChange) => void = () => undefined;
   let failNext = false;
   const storage = {
@@ -24,6 +27,9 @@ export function fakeStorage() {
         failNext = false;
         return Promise.resolve({ ...ok, success: false, error: new Error() });
       }
+      if (seen.get(s.id) !== stored.get(s.id)) {
+        return Promise.resolve({ success: false, conflict: 'newer' });
+      }
       // Resolves a tick later, as a real write does, so saves overlap it.
       return new Promise(resolve => setTimeout(() => resolve(ok), 0));
     }),
@@ -32,8 +38,13 @@ export function fakeStorage() {
       return Promise.resolve(ok);
     }),
     loadSchedule: vi.fn((id: string) =>
-      Promise.resolve({ valid: true, data: stored.get(id) ?? null }),
+      Promise.resolve({
+        valid: true,
+        data: stored.get(id) ?? null,
+        accept: () => seen.set(id, stored.get(id)),
+      }),
     ),
+    loadPreferences: vi.fn(() => ({ valid: true, data: storedPreferences })),
     saveActiveScheduleId: vi.fn(() => ok),
     savePreferences: vi.fn(() => ok),
     clearAllDataComplete: vi.fn(() => Promise.resolve(ok)),
@@ -51,6 +62,11 @@ export function fakeStorage() {
     saveElsewhere: (schedule: Schedule) => {
       stored.set(schedule.id, schedule);
       notify({ type: 'schedule', id: schedule.id });
+    },
+    /** Another tab saves its preferences. */
+    savePreferencesElsewhere: (preferences: SchedulePreferences) => {
+      storedPreferences = preferences;
+      notify({ type: 'preferences' });
     },
     failNextWrite: () => (failNext = true),
   };

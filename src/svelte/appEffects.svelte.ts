@@ -137,7 +137,22 @@ export function installAppEffects(services: ServiceContainer): void {
         return;
       }
       services.colorService.releaseUnselectedColors();
-      services.autoScheduleOrchestrator.invalidateOnSelectionChange();
+      services.autoScheduleOrchestrator.invalidate();
+    });
+  });
+
+  // Calendar event added, moved or deleted -> the generated auto-schedules kept
+  // clear of the old ones.
+  let eventsInit = false;
+  $effect(() => {
+    appState.activeSchedule?.localEvents; // track the events' identity
+    untrack(() => {
+      if (!eventsInit) {
+        eventsInit = true;
+        return;
+      }
+      if (appState.preferences.avoidCalendarEvents !== false)
+        services.autoScheduleOrchestrator.invalidate();
     });
   });
 

@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { SearchTextFilter } from '../../src/core/filtering/filters/SearchTextFilter';
-import { SearchIndex } from '../../src/utils/searchUtils';
+import { SearchIndex } from '../../src/utils/search/searchIndex';
 import type { FilterableSection } from '../../src/types/filterableUnit';
 import {
   PeriodType,
@@ -66,6 +66,22 @@ describe('SearchTextFilter', () => {
     const plain = taught(course({ id: 'C' }), ['Karl-Frederic Vieux']);
     expect(kept([plain], 'Frédéric', true)).toBe(1);
     expect(kept([plain], 'Frédéric')).toBe(1);
+  });
+
+  it('takes the words after a code from the section too', () => {
+    const wong = taught(course(), ['Wong Lee']);
+    const other = taught(course(), ['Ann Lee']);
+    expect(kept([wong], 'hi 1001 wong')).toBe(1);
+    expect(kept([wong], 'hi1001 wong')).toBe(1);
+    expect(kept([other], 'hi 1001 wong')).toBe(0);
+    expect(kept([wong], 'hi 2002 wong')).toBe(0);
+    expect(
+      kept([taught(course(), [], { type: PeriodType.LAB })], 'hi 1001 lab'),
+    ).toBe(1);
+  });
+
+  it('finds no instructor for a code', () => {
+    expect(kept([taught(course(), ['Ann Lee'])], '1001', true)).toBe(0);
   });
 
   it('finds accented course text typed without accents', () => {

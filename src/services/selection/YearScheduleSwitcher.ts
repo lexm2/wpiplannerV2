@@ -67,8 +67,7 @@ export class YearScheduleSwitcher {
     try {
       const scheduleId =
         existingId ??
-        this.profileStateManager.createSchedule(label, 'user', undefined, year)
-          .id;
+        this.profileStateManager.createSchedule(label, undefined, year).id;
       const activated =
         await this.scheduleManagementService.setActiveSchedule(scheduleId);
       if (!activated.success) throw new Error(activated.error);

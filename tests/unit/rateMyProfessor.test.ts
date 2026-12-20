@@ -55,6 +55,15 @@ afterEach(() => {
 });
 
 describe('RateMyProfessorService.findProfessor', () => {
+  it('takes a two-letter name as whole, not as the start of another', async () => {
+    const service = await serviceWith([prof('Qingyang', 'Zhang')]);
+    expect(service.findProfessor('Qi Zhang')).toBeNull();
+    const ed = prof('Ed', 'Gutierrez');
+    expect((await serviceWith([ed])).findProfessor('Edward Gutierrez')).toEqual(
+      ed,
+    );
+  });
+
   it('matches an exact full name', async () => {
     const curran = prof('Amy', 'Curran');
     const service = await serviceWith([curran]);

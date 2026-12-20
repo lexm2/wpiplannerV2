@@ -14,7 +14,7 @@ import type { FilterableSection } from '../../src/types/filterableUnit';
 import { SectionType } from '../../src/types/types';
 import type { Professor } from '../../src/types/rateMyProfessor';
 import { getAllSections } from '../../src/utils/courseUtils';
-import { foldText } from '../../src/utils/searchUtils';
+import { foldText } from '../../src/utils/search/text';
 import { catalogSearch } from './realCatalogSearch';
 
 const publicDir = join(import.meta.dirname, '../../public');
