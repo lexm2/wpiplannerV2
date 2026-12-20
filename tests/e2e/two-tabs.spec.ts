@@ -77,33 +77,51 @@ test('each tab shows the other’s edits, and undo leaves them alone', async ({
   ).toBe('From there');
 });
 
-test('an edit over a newer copy is refused, and the student is told', async ({
-  app,
-  page,
-  openTab,
-}) => {
-  // A tab that missed the message, as one waking from sleep can.
-  await page.addInitScript(() => {
-    window.BroadcastChannel = class {
-      postMessage(): void {}
-      close(): void {}
-    } as unknown as typeof BroadcastChannel;
-  });
-  await app.open();
-  await app.saved();
-  const other = await openTab();
-  await rename(other, 'Newer');
-  await rename(page, 'Stale');
+for (const action of ['edit', 'delete'] as const) {
+  test(`a stale ${action} is refused, and the student is told`, async ({
+    app,
+    page,
+    openTab,
+  }) => {
+    // A tab that missed the message, as one waking from sleep can.
+    await page.addInitScript(() => {
+      window.BroadcastChannel = class {
+        postMessage(): void {}
+        close(): void {}
+      } as unknown as typeof BroadcastChannel;
+    });
+    await app.open();
+    await app.saved();
+    if (action === 'delete') {
+      await page.evaluate(() =>
+        window.services.profileStateManager.createSchedule('Spare'),
+      );
+      await app.saved();
+    }
+    const other = await openTab();
+    await rename(other, 'Newer');
+    if (action === 'edit') await rename(page, 'Stale');
+    else {
+      await page.evaluate(() => {
+        const psm = window.services.profileStateManager;
+        psm.deleteSchedule(psm.getActiveSchedule()!.id);
+      });
+      await app.saved();
+    }
+    const expected = action === 'edit' ? ['Newer'] : ['Newer', 'Spare'];
 
-  const notice = page.getByRole('dialog', {
-    name: 'Schedule changed in another tab',
+    const notice = page.getByRole('dialog', {
+      name: 'Schedule changed in another tab',
+    });
+    await expect(notice).toContainText(
+      action === 'edit' ? 'was not saved' : 'was not deleted',
+    );
+    expect((await names(page)).sort()).toEqual(expected);
+    await notice.getByRole('button', { name: 'OK' }).click();
+    await expect(notice).toBeHidden();
+    expect((await names(await openTab())).sort()).toEqual(expected);
   });
-  await expect(notice).toContainText('was not saved');
-  expect(await names(page)).toEqual(['Newer']);
-  await notice.getByRole('button', { name: 'OK' }).click();
-  await expect(notice).toBeHidden();
-  expect(await names(await openTab())).toEqual(['Newer']);
-});
+}
 
 test('Clear All Data leaves both tabs on one fresh schedule', async ({
   app,

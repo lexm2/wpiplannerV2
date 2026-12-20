@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
+import { uiState } from '../../src/services/ui/uiState.svelte';
 import { appState } from '../../src/core/state/appState.svelte';
 import type { Course, Department } from '../../src/types/types';
 import {
@@ -136,6 +137,34 @@ describe('ProfileStateManager edits while another tab writes', () => {
     expect(modalState.confirms.map(c => c.title)).toEqual([
       'Schedule changed in another tab',
     ]);
+    closeAll();
+  });
+
+  it('stops after a failed conflict read and retries on the next save', async () => {
+    const { storage, saveElsewhere, writes } = fakeStorage();
+    const psm = makeProfileStateManager(storage);
+    const mine = psm.createSchedule('Mine');
+    await settled(psm);
+    writes.length = 0;
+    uiState.appError = null;
+    saveElsewhere({ ...mine, name: 'Newer' });
+    vi.spyOn(storage, 'loadSchedule').mockResolvedValueOnce({
+      valid: false,
+      data: null,
+      error: 'read failed',
+      accept: vi.fn(),
+    });
+    psm.renameSchedule(mine.id, 'Edited');
+    await settled(psm);
+    expect(writes).toEqual([mine.id]);
+    expect(psm.getAllSchedules()[0].name).toBe('Edited');
+    expect(uiState.appError).toMatchObject({
+      message: expect.stringContaining('could not be saved'),
+    });
+    uiState.appError = null;
+    psm.save();
+    await settled(psm);
+    expect(psm.getAllSchedules()[0].name).toBe('Newer');
     closeAll();
   });
 

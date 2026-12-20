@@ -176,24 +176,27 @@ export class IndexedDBStorageManager {
   }
 
   saveSchedule(schedule: Schedule): Promise<StorageResult<void>> {
-    return this.enqueueWrite(() => this.writeSchedule(schedule));
+    return this.enqueueWrite(() => this.writeSchedule(schedule.id, schedule));
   }
 
+  deleteSchedule(id: string): Promise<StorageResult<void>> {
+    return this.enqueueWrite(() => this.writeSchedule(id, null));
+  }
+
+  /** A null replacement removes the row under the same version check as a save. */
   private async writeSchedule(
-    schedule: Schedule,
+    id: string,
+    replacement: Schedule | null,
   ): Promise<StorageResult<void>> {
     try {
       await this.initialize();
       const db = this.ensureDbInitialized();
-
-      const scheduleWithTimestamp = {
-        ...schedule,
-        timestamp: Date.now(),
-      };
-
-      const compressed = await StorageWorkerManager.getInstance().compress(
-        scheduleWithTimestamp,
-      );
+      const compressed = replacement
+        ? await StorageWorkerManager.getInstance().compress({
+            ...replacement,
+            timestamp: Date.now(),
+          })
+        : null;
 
       return new Promise(resolve => {
         const transaction = db.transaction(
@@ -204,25 +207,31 @@ export class IndexedDBStorageManager {
           IndexedDBStorageManager.STORE_NAMES.SCHEDULES,
         );
 
-        // Compare and swap in one transaction: the row is only replaced if it
-        // is still the one this tab last saw. Otherwise another tab wrote or
-        // deleted the schedule meanwhile, and this tab's copy is stale.
+        // Check and mutate in the same transaction. Deleting an already
+        // absent row is a successful no-op, even if another tab got there first.
         let written: number | null = null;
         let conflict: WriteConflict | null = null;
-        const current = store.get(schedule.id);
+        const current = store.get(id);
         current.onsuccess = () => {
           const existing = current.result as StoredScheduleRow | undefined;
-          const expected = this.known.get(schedule.id);
-          if (expected !== undefined) {
-            if (!existing) conflict = 'deleted';
-            else if ((existing.timestamp ?? 0) !== expected) conflict = 'newer';
+          const expected = this.known.get(id);
+          if (existing && (existing.timestamp ?? 0) !== expected) {
+            conflict = 'newer';
+            return;
           }
-          if (conflict) return;
+          if (compressed === null) {
+            if (existing) store.delete(id);
+            return;
+          }
+          if (!existing && expected !== undefined) {
+            conflict = 'deleted';
+            return;
+          }
 
           // Strictly increasing per row, so "changed" is never a tie.
           written = Math.max(Date.now(), (existing?.timestamp ?? 0) + 1);
           const dataToStore: StoredScheduleRow = {
-            id: schedule.id,
+            id,
             serializedData: compressed,
             timestamp: written,
             compressed: true,
@@ -238,11 +247,12 @@ export class IndexedDBStorageManager {
             resolve({
               success: false,
               conflict,
-              error: `Schedule "${schedule.name}" was ${conflict === 'deleted' ? 'deleted' : 'changed'} in another tab`,
+              error: `Schedule "${replacement?.name ?? id}" was ${conflict === 'deleted' ? 'deleted' : 'changed'} in another tab`,
             });
             return;
           }
-          if (written !== null) this.known.set(schedule.id, written);
+          if (written === null) this.known.delete(id);
+          else this.known.set(id, written);
           resolve({ success: true });
         };
 
@@ -323,7 +333,7 @@ export class IndexedDBStorageManager {
 
   /**
    * Re-reads one schedule, to pick up a change another tab made. `data` is
-   * null when the row is gone or unreadable. Becomes this tab's baseline for
+   * null only when the row is gone. Becomes this tab's baseline for
    * the row, so a later write is allowed over it.
    */
   async loadSchedule(
@@ -350,6 +360,13 @@ export class IndexedDBStorageManager {
                 dropped: 0,
               })
             : null;
+          if (stored && !decoded) {
+            resolve({
+              success: false,
+              error: 'The saved schedule could not be read.',
+            });
+            return;
+          }
           const accept = () => {
             if (decoded && stored) {
               this.known.set(decoded.id, stored.timestamp ?? 0);
@@ -371,49 +388,6 @@ export class IndexedDBStorageManager {
       return {
         success: false,
         error: `Exception loading schedule: ${errorMessage(error)}`,
-      };
-    }
-  }
-
-  deleteSchedule(scheduleId: string): Promise<StorageResult<void>> {
-    return this.enqueueWrite(() => this.removeSchedule(scheduleId));
-  }
-
-  private async removeSchedule(
-    scheduleId: string,
-  ): Promise<StorageResult<void>> {
-    try {
-      await this.initialize();
-      const db = this.ensureDbInitialized();
-
-      return new Promise(resolve => {
-        const transaction = db.transaction(
-          [IndexedDBStorageManager.STORE_NAMES.SCHEDULES],
-          'readwrite',
-        );
-        const store = transaction.objectStore(
-          IndexedDBStorageManager.STORE_NAMES.SCHEDULES,
-        );
-        store.delete(scheduleId);
-
-        // Settle on the transaction, not the request, as writeSchedule does: a
-        // commit can still abort after the request succeeded.
-        transaction.oncomplete = () => {
-          this.known.delete(scheduleId);
-          resolve({ success: true });
-        };
-
-        transaction.onabort = () => {
-          resolve({
-            success: false,
-            error: `Failed to delete schedule: ${transaction.error?.message}`,
-          });
-        };
-      });
-    } catch (error) {
-      return {
-        success: false,
-        error: `Exception deleting schedule: ${errorMessage(error)}`,
       };
     }
   }

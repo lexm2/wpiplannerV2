@@ -320,6 +320,30 @@ describe('IndexedDBStorageManager concurrent tabs', () => {
     );
   });
 
+  it('refuses a stale delete until the new copy is accepted', async () => {
+    await manager.saveSchedule(makeSchedule('a'));
+    const other = await secondTab();
+    await other.saveSchedule({ ...makeSchedule('a'), name: 'Newer' });
+    expect(await manager.deleteSchedule('a')).toMatchObject({
+      success: false,
+      conflict: 'newer',
+    });
+    const reread = await manager.loadSchedule('a');
+    expect(reread.data?.schedule?.name).toBe('Newer');
+    reread.data!.accept();
+    expect((await manager.deleteSchedule('a')).success).toBe(true);
+    expect(await loadIds(other)).toEqual([]);
+  });
+
+  it('distinguishes an unreadable row from a missing row', async () => {
+    await putRaw({ id: 'bad', schemaVersion: 99, timestamp: 1 });
+    expect((await manager.loadSchedule('bad')).success).toBe(false);
+    expect(await manager.loadSchedule('gone')).toMatchObject({
+      success: true,
+      data: { schedule: null },
+    });
+  });
+
   it('does not bring back a schedule another tab deleted', async () => {
     await manager.saveSchedule(makeSchedule('a'));
     await manager.loadAllSchedules();

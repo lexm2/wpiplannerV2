@@ -26,6 +26,8 @@ interface StoredProfile {
   activeScheduleId: string | null;
 }
 
+type Adoption = 'adopted' | 'superseded' | 'failed';
+
 const unchanged: TransactionResult = { success: true };
 
 /**
@@ -131,37 +133,14 @@ export class ProfileSync {
       // past the schedule's creation. Storage must lose it too, or a reload
       // brings it back.
       const liveIds = new Set(liveSchedules.map(s => s.id));
-      const toDelete = [...this.savedSchedules.entries()].filter(
-        ([id]) => !liveIds.has(id),
+      const toDelete = [...this.savedSchedules.values()].filter(
+        schedule => !liveIds.has(schedule.id),
       );
 
-      const writes = toSave.map(schedule =>
-        this.storage.saveSchedule({
-          ...schedule,
-          selectedCourses: schedule.selectedCourses.filter(
-            sc => !sc.course.transient,
-          ),
-        }),
-      );
-      const deletes = toDelete.map(([id]) => this.storage.deleteSchedule(id));
-      const [results, deleteResults] = await Promise.all([
-        Promise.all(writes),
-        Promise.all(deletes),
+      const results = await Promise.all([
+        ...toSave.map(schedule => this.persist(schedule, 'save')),
+        ...toDelete.map(saved => this.persist(saved, 'delete')),
       ]);
-      const conflicts: { schedule: Schedule; conflict: WriteConflict }[] = [];
-      results.forEach((result, i) => {
-        if (result.success) {
-          this.savedSchedules.set(toSave[i].id, toSave[i]);
-        } else if (result.conflict) {
-          conflicts.push({ schedule: toSave[i], conflict: result.conflict });
-        }
-      });
-      deleteResults.forEach((result, i) => {
-        const [id, savedCopy] = toDelete[i];
-        if (result.success && this.savedSchedules.get(id) === savedCopy) {
-          this.savedSchedules.delete(id);
-        }
-      });
       if (activeIdResult.success) this.savedActiveId = activeId;
 
       const preferences = appState.preferences;
@@ -171,21 +150,14 @@ export class ProfileSync {
           : this.storage.savePreferences(preferences);
       if (preferencesResult.success) this.savedPreferences = preferences;
 
-      for (const { schedule, conflict } of conflicts) {
-        await this.resolveWriteConflict(schedule, conflict);
-      }
-
       // A rejected write comes back as a result, not a throw: falling through
       // here would mark the state clean while the schedule is silently gone on
       // the next reload. Stay dirty and say so instead. The localStorage
       // writes (active id, preferences) fail the same way on a full quota. A
       // conflict is not a failure: it was answered above.
-      const failed = [
-        ...results.filter(r => !r.conflict),
-        ...deleteResults,
-        activeIdResult,
-        preferencesResult,
-      ].filter(r => !r.success);
+      const failed = [...results, activeIdResult, preferencesResult].filter(
+        r => !r.success,
+      );
       if (failed.length > 0) {
         logger.error(
           `Save failed for ${failed.length} write(s):`,
@@ -302,18 +274,47 @@ export class ProfileSync {
     });
   }
 
-  /**
-   * Shows what storage holds of a schedule another tab changed or deleted, if
-   * this tab's copy is still `expected` once that is read. Otherwise the
-   * student has edited it: that write is refused, and told of, as a conflict.
-   */
+  /** A deletion expects the schedule to remain absent during reconciliation. */
+  private async persist(
+    schedule: Schedule,
+    operation: 'save' | 'delete',
+  ): Promise<TransactionResult> {
+    const result =
+      operation === 'save'
+        ? await this.storage.saveSchedule({
+            ...schedule,
+            selectedCourses: schedule.selectedCourses.filter(
+              sc => !sc.course.transient,
+            ),
+          })
+        : await this.storage.deleteSchedule(schedule.id);
+    if (result.conflict) {
+      return this.resolveWriteConflict(
+        schedule,
+        operation === 'save' ? schedule : undefined,
+        result.conflict,
+      );
+    }
+    if (result.success) {
+      if (operation === 'save') this.markClean(schedule);
+      else if (this.savedSchedules.get(schedule.id) === schedule)
+        this.savedSchedules.delete(schedule.id);
+    }
+    return result;
+  }
+
+  /** Only accept a reread while the local copy still matches the operation. */
   private async adopt(
     id: string,
     expected: () => Schedule | undefined,
-  ): Promise<boolean> {
+  ): Promise<Adoption> {
     const stored = await this.storage.loadSchedule(id);
-    if (!stored.valid) return false;
-    if (appState.schedules.find(s => s.id === id) !== expected()) return false;
+    if (!stored.valid) {
+      logger.error('Could not reload schedule:', stored.error);
+      return 'failed';
+    }
+    if (appState.schedules.find(s => s.id === id) !== expected())
+      return 'superseded';
     stored.accept();
     if (stored.data) {
       this.takeIn({ type: 'schedule', schedule: stored.data });
@@ -321,7 +322,7 @@ export class ProfileSync {
       this.savedSchedules.delete(id);
       this.takeIn({ type: 'deleted', id });
     }
-    return true;
+    return 'adopted';
   }
 
   private async onRemoteChange(change: RemoteChange): Promise<void> {
@@ -334,7 +335,11 @@ export class ProfileSync {
         if (preferences) this.takeIn({ type: 'preferences', preferences });
       } else {
         const { id } = change;
-        await this.adopt(id, () => this.savedSchedules.get(id));
+        if (
+          (await this.adopt(id, () => this.savedSchedules.get(id))) === 'failed'
+        ) {
+          showAppError('Could not load a schedule changed in another tab.');
+        }
       }
     } catch (error) {
       logger.error('Could not apply a change from another tab:', error);
@@ -348,19 +353,30 @@ export class ProfileSync {
    */
   private async resolveWriteConflict(
     schedule: Schedule,
+    expected: Schedule | undefined,
     conflict: WriteConflict,
-  ): Promise<void> {
-    if (!(await this.adopt(schedule.id, () => schedule))) {
-      // Edited again meanwhile: that write meets the same conflict.
-      this.flushRequested = true;
-      return;
+  ): Promise<TransactionResult> {
+    const outcome = await this.adopt(schedule.id, () => expected);
+    if (outcome === 'failed') {
+      return {
+        success: false,
+        error: new Error('Could not read the conflicting schedule.'),
+      };
     }
+    if (outcome === 'superseded') {
+      this.flushRequested = true;
+      return unchanged;
+    }
+    const action = expected
+      ? 'your latest change to it was not saved'
+      : 'it was not deleted';
     showNotice({
       title: 'Schedule changed in another tab',
       message:
         conflict === 'deleted'
           ? `"${schedule.name}" was deleted in another tab, so your latest change to it was not saved.`
-          : `"${schedule.name}" was changed in another tab, so your latest change to it was not saved. The newer version is shown.`,
+          : `"${schedule.name}" was changed in another tab, so ${action}. The newer version is shown.`,
     });
+    return unchanged;
   }
 }

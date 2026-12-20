@@ -119,8 +119,7 @@ export class TransactionalStorageManager {
   }
 
   /**
-   * One schedule re-read from storage; data is null if it is gone or
-   * unreadable. Until `accept` is called this tab counts as not having seen
+   * One schedule re-read from storage; a valid null means it is gone. Until `accept` is called this tab counts as not having seen
    * it, so its own write over it is still refused as a conflict.
    */
   async loadSchedule(scheduleId: string): Promise<{
@@ -146,6 +145,7 @@ export class TransactionalStorageManager {
     return {
       success: result.success,
       error: result.error ? new Error(result.error) : undefined,
+      conflict: result.conflict,
     };
   }
 
