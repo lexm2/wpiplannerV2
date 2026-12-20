@@ -7,6 +7,7 @@ import type { FilterableSection } from '../../../types/filterableUnit';
 
 export class DepartmentFilter implements SectionBasedFilter {
   static readonly id = 'department';
+  static readonly judges = 'course';
   static readonly criteria = DepartmentFilterCriteriaSchema;
   readonly id = DepartmentFilter.id;
   readonly criteria = DepartmentFilter.criteria;

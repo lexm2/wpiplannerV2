@@ -7,6 +7,7 @@ import type { FilterableSection } from '../../../types/filterableUnit';
 
 export class AcademicYearFilter implements SectionBasedFilter {
   static readonly id = 'academicYear';
+  static readonly judges = 'course';
   static readonly criteria = AcademicYearFilterCriteriaSchema;
   readonly id = AcademicYearFilter.id;
   readonly criteria = AcademicYearFilter.criteria;

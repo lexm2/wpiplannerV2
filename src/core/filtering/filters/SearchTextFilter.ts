@@ -83,6 +83,7 @@ const PLACE_WORDS = new Set(['lab', 'labs', 'hall', 'center', 'room']);
  */
 export class SearchTextFilter implements SectionBasedFilter {
   static readonly id = 'searchText';
+  static readonly judges = 'course';
   static readonly criteria = SearchTextFilterCriteriaSchema;
   readonly id = SearchTextFilter.id;
   readonly criteria = SearchTextFilter.criteria;

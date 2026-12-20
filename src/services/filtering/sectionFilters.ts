@@ -1,3 +1,5 @@
+import { FILTERS } from '../../core/filtering/filters';
+import { BookmarkFilter } from '../../core/filtering/filters/BookmarkFilter';
 import type { ActiveFilter } from '../../types/filters';
 import type { FilterService } from './FilterService';
 
@@ -6,18 +8,9 @@ import type { FilterService } from './FilterService';
  * but a student choosing sections has already picked the course, so e.g. a search
  * or year left over from the Degree page must not block it.
  */
-export const COURSE_FILTER_IDS = [
-  'searchText',
-  'department',
-  'academicYear',
-  'bookmark',
-  'degreeBucket',
-  'graduateLevel',
-  'creditRange',
-  'degreeAttribute',
-  'courseLevel',
-  'offeringPattern',
-];
+export const COURSE_FILTER_IDS: string[] = [...FILTERS, BookmarkFilter]
+  .filter(f => f.judges === 'course')
+  .map(f => f.id);
 
 /** The active filters that can change which of a course's sections are listed. */
 export function sectionFilters<T extends Pick<ActiveFilter, 'id'>>(

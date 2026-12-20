@@ -41,6 +41,7 @@ function withinBounds(
 
 export class RMPRatingFilter implements SectionBasedFilter {
   static readonly id = 'rmpRating';
+  static readonly judges = 'section';
   static readonly criteria = RMPRatingFilterCriteriaSchema;
   readonly id = RMPRatingFilter.id;
   readonly criteria = RMPRatingFilter.criteria;

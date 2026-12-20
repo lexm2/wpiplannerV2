@@ -8,6 +8,7 @@ import { courseLevel } from '../../../utils/searchUtils';
 
 export class GraduateLevelFilter implements SectionBasedFilter {
   static readonly id = 'graduateLevel';
+  static readonly judges = 'course';
   static readonly criteria = GraduateLevelFilterCriteriaSchema;
   readonly id = GraduateLevelFilter.id;
   readonly criteria = GraduateLevelFilter.criteria;

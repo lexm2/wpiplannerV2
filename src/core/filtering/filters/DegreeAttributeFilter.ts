@@ -13,6 +13,7 @@ import { SectionBasedFilter } from '../SectionFilterPipeline';
  */
 export class DegreeAttributeFilter implements SectionBasedFilter {
   static readonly id = 'degreeAttribute';
+  static readonly judges = 'course';
   static readonly criteria = DegreeAttributeFilterCriteriaSchema;
   readonly id = DegreeAttributeFilter.id;
   readonly criteria = DegreeAttributeFilter.criteria;

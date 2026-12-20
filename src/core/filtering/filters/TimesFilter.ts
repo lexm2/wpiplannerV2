@@ -29,6 +29,7 @@ import {
  */
 export class TimesFilter implements SectionBasedFilter {
   static readonly id = 'times';
+  static readonly judges = 'section';
   static readonly criteria = TimesFilterCriteriaSchema;
   readonly id = TimesFilter.id;
   readonly criteria = TimesFilter.criteria;

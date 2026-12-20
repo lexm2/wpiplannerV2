@@ -14,6 +14,7 @@ import { SectionBasedFilter } from '../SectionFilterPipeline';
  */
 export class InterestListFilter implements SectionBasedFilter {
   static readonly id = 'interestList';
+  static readonly judges = 'section';
   static readonly criteria = InterestListFilterCriteriaSchema;
   // The course API sets it from its own includeInterestLists flag.
   static readonly internal = true;

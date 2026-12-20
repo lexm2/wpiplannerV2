@@ -19,6 +19,7 @@ const LABELS = {
  */
 export class OfferingPatternFilter implements SectionBasedFilter {
   static readonly id = 'offeringPattern';
+  static readonly judges = 'course';
   static readonly criteria = OfferingPatternFilterCriteriaSchema;
   readonly id = OfferingPatternFilter.id;
   readonly criteria = OfferingPatternFilter.criteria;

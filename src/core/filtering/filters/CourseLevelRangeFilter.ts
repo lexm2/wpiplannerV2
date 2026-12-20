@@ -13,6 +13,7 @@ import { SectionBasedFilter } from '../SectionFilterPipeline';
  */
 export class CourseLevelRangeFilter implements SectionBasedFilter {
   static readonly id = 'courseLevel';
+  static readonly judges = 'course';
   static readonly criteria = CourseLevelFilterCriteriaSchema;
   readonly id = CourseLevelRangeFilter.id;
   readonly criteria = CourseLevelRangeFilter.criteria;
