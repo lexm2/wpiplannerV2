@@ -156,6 +156,29 @@ function dtstartTzid(component: ICAL.Component): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+const wallKey = ({ date, minutes }: Wall): string => `${date} ${minutes}`;
+
+/**
+ * The instances EXDATE leaves out, by wall clock. ical.js compares an EXDATE
+ * with the series as written, so it misses one in UTC on a series whose zone
+ * the file doesn't define. Whole-day ones it reads right.
+ */
+function excludedWalls(component: ICAL.Component, target: string): Set<string> {
+  return new Set(
+    component.getAllProperties('exdate').flatMap(property => {
+      const tzid = property.getParameter('tzid');
+      return property
+        .getValues()
+        .filter((t): t is ICAL.Time => t instanceof ICAL.Time && !t.isDate)
+        .map(t =>
+          wallKey(
+            toWall(t, typeof tzid === 'string' ? tzid : undefined, target),
+          ),
+        );
+    }),
+  );
+}
+
 function isCancelled(component: ICAL.Component): boolean {
   const status = component.getFirstPropertyValue('status');
   return typeof status === 'string' && status.toUpperCase() === 'CANCELLED';
@@ -436,6 +459,7 @@ export function parseIcsOccurrences(
 
       const event = new ICAL.Event(master, { exceptions });
       const iterator = event.iterator();
+      const excluded = excludedWalls(master, timezone);
       let inWindow = 0;
       let overnight = 0;
       let noLength = 0;
@@ -475,6 +499,11 @@ export function parseIcsOccurrences(
           lastSkipped = next;
           continue;
         }
+        if (
+          excluded.size > 0 &&
+          excluded.has(wallKey(toWall(next, dtstartTzid(master), timezone)))
+        )
+          continue;
         const details = event.getOccurrenceDetails(next);
         const item = details.item.component;
         if (item !== master && isCancelled(item)) continue;
