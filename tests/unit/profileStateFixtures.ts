@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 import { ProfileStateManager } from '../../src/core/state/ProfileStateManager';
-import type { TransactionalStorageManager } from '../../src/core/storage/TransactionalStorageManager';
+import type {
+  RemoteChange,
+  TransactionalStorageManager,
+} from '../../src/core/storage/TransactionalStorageManager';
 import type { Schedule } from '../../src/types/schedule';
 
 const ok = { success: true };
@@ -9,6 +12,9 @@ const ok = { success: true };
 export function fakeStorage() {
   const writes: string[] = [];
   const savedNames: string[] = [];
+  const deleted: string[] = [];
+  const stored = new Map<string, Schedule>();
+  let notify: (change: RemoteChange) => void = () => undefined;
   let failNext = false;
   const storage = {
     saveSchedule: vi.fn((s: Schedule) => {
@@ -21,16 +27,31 @@ export function fakeStorage() {
       // Resolves a tick later, as a real write does, so saves overlap it.
       return new Promise(resolve => setTimeout(() => resolve(ok), 0));
     }),
-    deleteSchedule: vi.fn(() => Promise.resolve(ok)),
+    deleteSchedule: vi.fn((id: string) => {
+      deleted.push(id);
+      return Promise.resolve(ok);
+    }),
+    loadSchedule: vi.fn((id: string) =>
+      Promise.resolve({ valid: true, data: stored.get(id) ?? null }),
+    ),
     saveActiveScheduleId: vi.fn(() => ok),
     savePreferences: vi.fn(() => ok),
     clearAllDataComplete: vi.fn(() => Promise.resolve(ok)),
-    subscribe: vi.fn(() => () => undefined),
+    subscribe: vi.fn((listener: typeof notify) => {
+      notify = listener;
+      return () => undefined;
+    }),
   };
   return {
     storage: storage as unknown as TransactionalStorageManager,
     writes,
     savedNames,
+    deleted,
+    /** Another tab saves `schedule`. */
+    saveElsewhere: (schedule: Schedule) => {
+      stored.set(schedule.id, schedule);
+      notify({ type: 'schedule', id: schedule.id });
+    },
     failNextWrite: () => (failNext = true),
   };
 }

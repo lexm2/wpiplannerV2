@@ -733,7 +733,9 @@ export class ProfileStateManager {
    * Records the as-loaded state as history[0] so the user's first change is
    * undoable. `canUndo()` needs `currentIndex > 0`, so without this the first
    * captured snapshot becomes the baseline and cannot be stepped back past.
-   * Call after the catalog is attached and before any user edit.
+   * Call after the catalog is attached and before any user edit, and again
+   * whenever another tab's change is taken in: a step restores the whole
+   * profile, so one recorded before that change would undo it too.
    */
   seedUndoBaseline(): void {
     this.undoRedoManager.captureBaseline(
@@ -1271,6 +1273,7 @@ export class ProfileStateManager {
       } else {
         await this.adoptStoredSchedule(change.id);
       }
+      this.seedUndoBaseline();
     } catch (error) {
       logger.error('Could not apply a change from another tab:', error);
     }
@@ -1290,6 +1293,7 @@ export class ProfileStateManager {
     } else {
       await this.adoptStoredSchedule(schedule.id);
     }
+    this.seedUndoBaseline();
     showConfirm({
       title: 'Schedule changed in another tab',
       message:
