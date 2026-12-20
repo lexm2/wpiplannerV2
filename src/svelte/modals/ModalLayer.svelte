@@ -1,5 +1,6 @@
 <script lang="ts">
   import { uiState, closeModal } from '../../services/ui/uiState.svelte';
+  import { closeConfirm, modalState } from './modalState.svelte';
   import Tutorials from './Tutorials.svelte';
   import SectionInfo from './SectionInfo.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
@@ -59,7 +60,10 @@
   {:else if id === 'section-info'}
     <SectionInfo onRequestClose={() => closeModal('section-info')} />
   {:else if id === 'confirm'}
-    <ConfirmDialog onRequestClose={() => closeModal('confirm')} />
+    <!-- Each message is a dialog of its own, focus and field included. -->
+    {#key modalState.confirm}
+      <ConfirmDialog onRequestClose={closeConfirm} />
+    {/key}
   {:else if id === 'calendar-events'}
     <CalendarEvents onRequestClose={() => closeModal('calendar-events')} />
   {:else if id === 'local-event'}

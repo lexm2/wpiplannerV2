@@ -13,6 +13,7 @@ describe('STORAGE_KEYS', () => {
       DEGREE_CONFIG: 'wpi-planner-degree-buckets',
       DEGREE_VIEW: 'wpi-planner-degree-view',
       DISCLOSURES: 'wpi-planner-disclosures',
+      CATALOG_DRIFT_TOLD: 'wpi-planner-catalog-drift-told',
       VISITED: 'wpi_visited',
       SELECTED_COURSES_EXPANDED: 'selectedCoursesExpanded',
       TAB_SYNC: 'wpi-planner-tab-sync',

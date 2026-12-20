@@ -83,6 +83,37 @@ describe('ProfileStateManager save', () => {
   });
 });
 
+describe('ProfileStateManager undo with another tab open', () => {
+  it("never undoes another tab's change", async () => {
+    const { storage, deleted, saveElsewhere } = fakeStorage();
+    const psm = makeProfileStateManager(storage);
+    const mine = psm.createSchedule('Mine');
+    psm.seedUndoBaseline();
+    psm.renameSchedule(mine.id, 'Renamed');
+    expect(psm.canUndo()).toBe(true);
+
+    saveElsewhere({ ...mine, id: 'theirs', name: 'Theirs' });
+    await vi.waitFor(() => expect(psm.getAllSchedules()).toHaveLength(2));
+    await settled(psm);
+
+    await psm.undo();
+    await settled(psm);
+    expect(psm.getAllSchedules().map(s => s.name)).toEqual([
+      'Renamed',
+      'Theirs',
+    ]);
+    expect(deleted).toEqual([]);
+
+    // This tab's later edits undo as before, and leave the other's alone.
+    psm.renameSchedule(mine.id, 'Again');
+    await psm.undo();
+    expect(psm.getAllSchedules().map(s => s.name)).toEqual([
+      'Renamed',
+      'Theirs',
+    ]);
+  });
+});
+
 describe('ProfileStateManager catalog resolution', () => {
   afterEach(() => vi.restoreAllMocks());
 

@@ -30,6 +30,8 @@ import {
   SCHEDULE_SCHEMA_VERSION,
 } from '../../src/core/storage/scheduleMigration';
 import { setReplacer, setReviver } from '../../src/utils/jsonSerializer';
+import { parseCourse } from '../../src/services/data/parseCatalog';
+import type { RawCourse } from '../../src/types/rawData';
 import fixture from '../fixtures/legacy-schedules.json';
 
 type Row = {
@@ -180,6 +182,38 @@ describe('migrateStoredSchedule', () => {
       expect(names.has('Sanath Wijerathna')).toBe(true);
       expect(names.has('Not Assigned')).toBe(false);
     });
+  });
+
+  // A course the catalog no longer lists is used as stored, so the stored copy
+  // needs every field the app reads unguarded: all those the parser fills in
+  // for a catalog row without them. A new one needs its default here too.
+  it('gives a stored course and its sections every field the catalog has', () => {
+    const bare = parseCourse(
+      {
+        id: 'X-1',
+        number: '1',
+        name: 'X',
+        lectures: [{ section: { number: 'A01', periods: [{}] } }],
+      } as unknown as RawCourse,
+      { abbreviation: 'X', name: 'X' },
+    );
+    const filled = (value: object) =>
+      Object.entries(value)
+        .filter(([, v]) => v !== undefined && v !== null)
+        .map(([key]) => key);
+
+    const schedule = migrate(row('v3-edge-cases'));
+    const { course, selected } = courseById(schedule, 'AE-2320-2025');
+    const section = bare.lectures![0].section;
+    expect(Object.keys(course)).toEqual(expect.arrayContaining(filled(bare)));
+    for (const copy of [selected.lecture, course.lectures[0].section]) {
+      expect(Object.keys(copy)).toEqual(
+        expect.arrayContaining(filled(section)),
+      );
+      expect(Object.keys(copy.periods[0])).toEqual(
+        expect.arrayContaining(filled(section.periods[0])),
+      );
+    }
   });
 
   it('is idempotent', () => {

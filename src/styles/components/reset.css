@@ -85,6 +85,8 @@ h3,
 
 #app {
   height: 100vh;
+  /* What a phone's address bar leaves visible; 100vh runs under it. */
+  height: 100dvh;
   display: flex;
   flex-direction: column;
 }

@@ -1,7 +1,8 @@
 import type { TransactionalStorageManager } from '../../core/storage/TransactionalStorageManager';
-import { DEGREE_SCHEMA_VERSION, type StudentRecord } from '../../types/degree';
+import type { StudentRecord } from '../../types/degree';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { degreeSheetService } from './degreeSheetService';
+import { readStudentRecord } from './studentRecord';
 import { logger } from '../../utils/logger';
 import { appState } from '../../core/state/appState.svelte';
 import { modalState } from '../../svelte/modals/modalState.svelte';
@@ -31,23 +32,6 @@ export interface WorkdayScheduleResult {
 
 export function isWorkbook(file: File): boolean {
   return /\.xlsx$/i.test(file.name) || /spreadsheetml/i.test(file.type);
-}
-
-/**
- * Lightweight structural guard for a persisted record. The stored blob is our
- * own output, so a shape + version check is enough to reject stale or
- * incompatible data on load.
- */
-export function isValidStudentRecord(data: unknown): data is StudentRecord {
-  if (!data || typeof data !== 'object') return false;
-  const r = data as Record<string, unknown>;
-  return (
-    r.schemaVersion === DEGREE_SCHEMA_VERSION &&
-    typeof r.major === 'string' &&
-    typeof r.degree === 'string' &&
-    Array.isArray(r.requirements) &&
-    Array.isArray(r.courses)
-  );
 }
 
 /**
@@ -180,15 +164,15 @@ export class DegreeImportService {
     return results;
   }
 
-  /** Rehydrate a previously-imported record at startup; validates the schema. */
+  /** Rehydrate a previously-imported record at startup. */
   load(): void {
     const result = this.storage.loadDegreeRecord();
     if (!result.valid || !result.data) return;
-    if (isValidStudentRecord(result.data)) {
-      degreeState.record = result.data;
+    const record = readStudentRecord(result.data);
+    if (record) {
+      degreeState.record = record;
       degreeState.status = 'ready';
     } else {
-      // Stale/incompatible schema - drop it rather than crash.
       logger.warn('Discarding incompatible stored degree record');
       this.storage.saveDegreeRecord(null);
     }

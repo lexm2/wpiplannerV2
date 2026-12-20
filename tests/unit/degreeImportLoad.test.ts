@@ -10,22 +10,42 @@ afterEach(() => {
   degreeState.status = 'empty';
 });
 
-it('drops a record an older parser saved', () => {
-  const saved = {
-    ...parseAcademicProgress([
-      ['Requirement'],
-      ['WPI Residency', 'In Progress', 'None', 'CS 1102 - Design'],
-    ]),
-    schemaVersion: 1,
-  };
+/** Loads `data` as the stored record; returns the storage's save spy. */
+function load(data: unknown) {
   const saveDegreeRecord = vi.fn();
   const storage = {
-    loadDegreeRecord: () => ({ valid: true, data: saved }),
+    loadDegreeRecord: () => ({ valid: true, data }),
     saveDegreeRecord,
   } as unknown as TransactionalStorageManager;
-
   new DegreeImportService(storage, {} as ScheduleManagementService).load();
+  return saveDegreeRecord;
+}
 
+it('upgrades a version 1 record instead of dropping it', () => {
+  const record = parseAcademicProgress([
+    ['Requirement'],
+    ['WPI Residency', 'In Progress', 'None', 'CS 1102 - Design'],
+  ]);
+  const [course] = record.courses;
+  const save = load({
+    ...record,
+    schemaVersion: 1,
+    requirements: record.requirements.map(r => ({
+      ...r,
+      appliedCourses: [course],
+    })),
+    // Version 1 kept lines that name no course.
+    courses: [course, { ...course, code: 'Transfer Elective' }],
+    credits: { earned: 3, inProgress: 0, transfer: 0, required: 135 },
+  });
+
+  expect(degreeState.record).toEqual(record);
+  expect(degreeState.status).toBe('ready');
+  expect(save).not.toHaveBeenCalledWith(null);
+});
+
+it('drops a record it cannot read', () => {
+  const save = load({ schemaVersion: 99, major: 'X' });
   expect(degreeState.record).toBeNull();
-  expect(saveDegreeRecord).toHaveBeenCalledWith(null);
+  expect(save).toHaveBeenCalledWith(null);
 });
