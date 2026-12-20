@@ -152,7 +152,7 @@ export class SmartScheduler {
     // schedule. A relaxed cap of 3 or less admits nothing the first didn't.
     const relaxed = Math.ceil(courses.length / Math.max(numDistinctTerms, 1));
     const caps = relaxed > 3 ? [3, relaxed, Infinity] : [3, Infinity];
-    const fits = SmartScheduler.pairwiseFits(candidatesPerCourse);
+    const fits = SmartScheduler.pairwiseFits(candidatesPerCourse, budget);
 
     const scorer = new ScheduleScorer(preferences);
     const results: { schedule: ScheduleResult[]; cost: number }[] = [];
@@ -242,7 +242,10 @@ export class SmartScheduler {
    * term. A pair that never does rules out every assignment holding it, which
    * is what keeps the search through them short when nothing fits.
    */
-  private static pairwiseFits(candidatesPerCourse: MaskedCandidate[][]): Fits {
+  private static pairwiseFits(
+    candidatesPerCourse: MaskedCandidate[][],
+    budget: Budget,
+  ): Fits {
     const masks = candidatesPerCourse.map(candidates => {
       const byTerm = new Map<string, Set<bigint>>();
       for (const { term, mask } of candidates) {
@@ -254,18 +257,25 @@ export class SmartScheduler {
     const known = new Map<string, boolean>();
     return (i, termI, j, termJ) => {
       const key = `${i}:${termI},${j}:${termJ}`;
-      let fits = known.get(key);
-      if (fits === undefined) {
-        const quarters = getDisplayTerms(termI);
-        const others = [...masks[j].get(termJ)!];
-        fits =
-          !getDisplayTerms(termJ).some(q => quarters.includes(q)) ||
-          [...masks[i].get(termI)!].some(a =>
-            others.some(b => !masksConflict(a, b)),
-          );
-        known.set(key, fits);
+      const cached = known.get(key);
+      if (cached !== undefined) return cached;
+      const quarters = getDisplayTerms(termI);
+      if (!getDisplayTerms(termJ).some(q => quarters.includes(q))) {
+        known.set(key, true);
+        return true;
       }
-      return fits;
+      for (const a of masks[i].get(termI)!) {
+        for (const b of masks[j].get(termJ)!) {
+          // Abandon this walk without caching an incomplete comparison.
+          if (outOfTime(budget)) return false;
+          if (!masksConflict(a, b)) {
+            known.set(key, true);
+            return true;
+          }
+        }
+      }
+      known.set(key, false);
+      return false;
     };
   }
 

@@ -707,6 +707,29 @@ describe('SmartScheduler.findSchedulesBefore', () => {
     preferences: DEFAULTS,
   };
 
+  it('checks the deadline inside a single incompatible pair of courses', () => {
+    // All masks share one occupied slot, but every mask is distinct.
+    const choices = Array.from({ length: 100 }, (_, i) => ({
+      ...input.candidatesPerCourse[0][0],
+      mask: BigInt(2 * i + 1),
+    }));
+    const pair = {
+      ...input,
+      courses: many.slice(0, 2),
+      candidatesPerCourse: [choices, choices],
+    };
+    expect(
+      SmartScheduler.findSchedulesBefore(pair, 1, performance.now() - 1),
+    ).toEqual({
+      schedules: [],
+      cutShort: true,
+    });
+    expect(SmartScheduler.findSchedulesBefore(pair, 1)).toEqual({
+      schedules: [],
+      cutShort: false,
+    });
+  });
+
   it('stops at the deadline with what it has, and says so', () => {
     const cut = SmartScheduler.findSchedulesBefore(
       input,
