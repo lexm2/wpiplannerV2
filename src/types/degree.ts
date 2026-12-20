@@ -70,7 +70,7 @@ export interface StudentRecord {
   courses: AppliedCourse[]; // deduped master list
 }
 
-/** Raise it when the parser reads a file differently: an older record is dropped. */
+/** Raise it when the stored shape changes, and upgrade older ones in readStudentRecord. */
 export const DEGREE_SCHEMA_VERSION = 2 as const;
 
 /**

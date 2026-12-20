@@ -13,7 +13,7 @@ import {
   parseRequirementName,
   classifyCategory,
 } from '../../src/services/degree/academicProgressParser';
-import { isValidStudentRecord } from '../../src/services/degree/degreeImportService';
+import { readStudentRecord } from '../../src/services/degree/studentRecord';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixturePath = resolve(here, '../fixtures/academic-progress-sample.xlsx');
@@ -186,7 +186,7 @@ describe('parseAcademicProgress', () => {
     const record = parseFixture();
     expect(record.major).toBe('Computer Science');
     expect(record.degree).toBe('BS');
-    expect(isValidStudentRecord(record)).toBe(true);
+    expect(readStudentRecord(record)).toBe(record);
   });
 
   it('parses the Total Credits requirement totals', () => {
