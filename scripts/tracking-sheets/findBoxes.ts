@@ -419,11 +419,24 @@ function findGrid(
     )
       continue;
     const { x0, x1, y0, y1 } = cell.area;
+    // Room past the print for the tick, up to the next cell on the line.
+    const next = Math.min(
+      ...cells
+        .filter(c => c.area.x0 > x1 && within(c.area, cell.area))
+        .map(c => c.area.x0 - 2),
+    );
     found.rows.push({
       column: 0,
       y0,
       y1,
-      parts: { course: { x0: x0 - 2, x1: x1 + 16, y0: y0 - 1, y1: y1 + 1 } },
+      parts: {
+        course: {
+          x0: x0 - 2,
+          x1: Math.min(x1 + 16, next),
+          y0: y0 - 1,
+          y1: y1 + 1,
+        },
+      },
       blank: 'tick',
       n: null,
       text: cell.text,

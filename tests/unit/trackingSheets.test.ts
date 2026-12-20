@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   acceptsFromHint,
@@ -148,6 +149,39 @@ describe('Biomedical Engineering 2029', () => {
       'https://www.wpi.edu/academics/undergraduate/interactive-qualifying-project',
     );
   });
+});
+
+describe('where boxes land', () => {
+  const sheet = (id: string) =>
+    JSON.parse(
+      readFileSync(`public/tracking-sheets/${id}.json`, 'utf8'),
+    ) as TrackingSheet;
+
+  it.each([
+    'policy-studies-2028',
+    'policy-studies-2029',
+    'policy-studies-2030',
+    'society-technology-policy-2026',
+    'society-technology-policy-2027',
+    'society-technology-policy-2028',
+  ])('reads the misspelt humanities heading of %s', id => {
+    expect(sheet(id).boxes.filter(b => b.kind === 'hua')).toHaveLength(6);
+  });
+
+  it.each([2026, 2027, 2028, 2029, 2030])(
+    'keeps printed courses of Biomedical Engineering %i apart',
+    year => {
+      const ticks = sheet(`biomedical-engineering-${year}`)
+        .boxes.filter(b => b.blank === 'tick')
+        .map(b => b.parts.course);
+      for (const a of ticks)
+        for (const b of ticks) {
+          const sameLine = Math.abs(a[1] - b[1]) < 4;
+          if (a !== b && sameLine && a[0] < b[0])
+            expect(a[0] + a[2]).toBeLessThanOrEqual(b[0]);
+        }
+    },
+  );
 });
 
 describe('the index', () => {
