@@ -48,6 +48,21 @@ const lab = (courseSection: string, overrides: Partial<WorkdaySection> = {}) =>
 const convert = (rows: WorkdaySection[]) =>
   transformCourse(rows, 'MA', converterConfig, []);
 
+describe('course names', () => {
+  it.each([
+    ['MA 1022 - . Calculus II', 'Calculus II'],
+    ['MA 1022 - : Calculus: Applications', 'Calculus: Applications'],
+    ['MA 1022 - U.S. Government', 'U.S. Government'],
+    ['MA 1022 - .NET Programming', '.NET Programming'],
+    ['', 'Calculus II'],
+  ])('cleans standalone punctuation in %s', (title, expected) => {
+    const section = row('MA 1022-AL01 - . Calculus II', {
+      Course_Title: title,
+    });
+    expect(convert([section]).name).toBe(expected);
+  });
+});
+
 describe('lecture groups', () => {
   it('lists only the companions from the lecture term', () => {
     // Plain labs carry no cluster, so the cluster rule alone pairs them

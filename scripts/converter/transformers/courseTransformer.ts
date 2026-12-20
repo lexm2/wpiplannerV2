@@ -41,10 +41,12 @@ export function transformCourse(
 
   const courseTitle = firstSection.Course_Title;
   const titleDashIndex = courseTitle.indexOf('-');
-  const courseName =
+  const rawName =
     titleDashIndex !== -1
-      ? courseTitle.substring(titleDashIndex + 2).trim()
-      : courseSection.substring(courseSection.lastIndexOf('-') + 1).trim();
+      ? courseTitle.substring(titleDashIndex + 1)
+      : courseSection.substring(courseSection.lastIndexOf('-') + 1);
+  // Workday sometimes prefixes a title with a standalone period or colon.
+  const courseName = rawName.trim().replace(/^[.:]\s+/, '');
 
   const isSpecialCourse = isSpecialSection(
     courseSection,
