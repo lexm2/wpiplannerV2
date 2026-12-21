@@ -243,11 +243,11 @@ export class TransactionalStorageManager {
 
   /** Load the raw persisted degree record. Caller validates the schema. */
   loadDegreeRecord(): {
-    data: StudentRecord | null;
+    data: unknown;
     valid: boolean;
     error?: string;
   } {
-    return this.safeLoad<StudentRecord | null>(
+    return this.safeLoad<unknown>(
       TransactionalStorageManager.STORAGE_KEYS.DEGREE_RECORD,
       null,
       'degree record',

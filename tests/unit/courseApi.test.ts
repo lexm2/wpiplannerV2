@@ -4,7 +4,8 @@
  * rule. Catalog loading, conflicts, other HTTP behaviour and schedule
  * generation have their own files; the MCP tools are in mcpServer.test.ts.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as calendar from '../../src/api/calendar';
 import { notice } from '../../src/api/notices';
 import { canonicalWindows } from '../../src/utils/timeWindows';
 import { DayOfWeek } from '../../src/types/types';
@@ -646,4 +647,15 @@ describe('canonicalWindows', () => {
       { day: DayOfWeek.TUESDAY, startMin: 600, endMin: 660 },
     ]);
   });
+});
+
+it('shares the year calendar across lecture and companion rows on a page', async () => {
+  const dates = vi.spyOn(calendar, 'termDates');
+  try {
+    const { body } = await call('/courses/search', { includeSections: true });
+    expect(body.courses.length).toBeGreaterThan(1);
+    expect(dates).toHaveBeenCalledTimes(1);
+  } finally {
+    dates.mockRestore();
+  }
 });

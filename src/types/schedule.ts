@@ -27,6 +27,8 @@ export interface Schedule {
   localEvents?: LocalCalendarEvent[];
   /** Academic year this schedule targets (e.g. 2026 for "2026-2027") */
   year?: number;
+  /** The import target for this year, independent of its editable name. */
+  importSource?: 'workday';
 }
 
 export interface ScheduleCombination {

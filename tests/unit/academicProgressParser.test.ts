@@ -186,7 +186,9 @@ describe('parseAcademicProgress', () => {
     const record = parseFixture();
     expect(record.major).toBe('Computer Science');
     expect(record.degree).toBe('BS');
-    expect(readStudentRecord(record)).toBe(record);
+    expect(readStudentRecord(JSON.parse(JSON.stringify(record)))).toEqual(
+      record,
+    );
   });
 
   it('parses the Total Credits requirement totals', () => {

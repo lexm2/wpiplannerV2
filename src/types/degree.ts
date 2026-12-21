@@ -9,69 +9,78 @@
  * JSON for localStorage persistence.
  */
 
-export type RequirementStatus = 'satisfied' | 'in_progress' | 'not_satisfied';
-
-export type RequirementCategory =
-  | 'total_credits'
-  | 'residency'
-  | 'mqp'
-  | 'mqp_completion'
-  | 'iqp'
-  | 'iqp_completion'
-  | 'hua'
-  | 'hua_completion'
-  | 'social_science'
-  | 'physical_education'
-  | 'major_specific'
-  | 'free_electives'
-  | 'unused';
-
-export interface AcademicPeriod {
-  year: number;
-  season: 'Fall' | 'Spring';
-  /** 'A'..'E', or null for semester-long activities (e.g. WPE). */
-  term: string | null;
-  /** Original string, preserved verbatim (e.g. "2025 Fall A Term"). */
-  raw: string;
-}
-
-export interface AppliedCourse {
-  code: string; // "CS 3013"
-  department: string; // "CS"
-  number: string; // "3013" - string to tolerate codes like "210X"
-  title: string;
-  credits: number;
-  grade: string | null; // "A", "P", "L" (transfer), or null when in progress
-  isTransfer: boolean;
-  isInProgress: boolean;
-  period: AcademicPeriod | null; // null for transfer credit
-  /** Names of every requirement this course is applied to. */
-  satisfies: string[];
-}
-
-export interface Requirement {
-  rawName: string;
-  category: RequirementCategory;
-  scope: string; // "WPI" or the major name
-  name: string;
-  status: RequirementStatus;
-  creditsRequired: number | null;
-  creditsRemaining: number | null;
-  coursesRemaining: number | null;
-}
-
-export interface StudentRecord {
-  schemaVersion: 2;
-  major: string;
-  degree: string; // "BS", "BA", ...
-  startYear: number | null;
-  importedAt: string; // ISO timestamp
-  requirements: Requirement[];
-  courses: AppliedCourse[]; // deduped master list
-}
+import * as z from 'zod';
 
 /** Raise it when the stored shape changes, and upgrade older ones in readStudentRecord. */
 export const DEGREE_SCHEMA_VERSION = 2 as const;
+
+const PeriodSchema = z.object({
+  // An unrecognized Workday period has only raw text. JSON encodes its NaN as null.
+  year: z
+    .union([z.number().int(), z.nan(), z.null()])
+    .transform(year => year ?? NaN),
+  season: z.enum(['Fall', 'Spring']),
+  term: z
+    .string()
+    .regex(/^[A-E]$/)
+    .nullable(),
+  raw: z.string(),
+});
+
+const CourseSchema = z.object({
+  code: z.string(),
+  department: z.string(),
+  number: z.string(),
+  title: z.string(),
+  credits: z.number(),
+  grade: z.string().nullable(),
+  isTransfer: z.boolean(),
+  isInProgress: z.boolean(),
+  period: PeriodSchema.nullable(),
+  satisfies: z.array(z.string()),
+});
+
+const RequirementSchema = z.object({
+  rawName: z.string(),
+  category: z.enum([
+    'total_credits',
+    'residency',
+    'mqp',
+    'mqp_completion',
+    'iqp',
+    'iqp_completion',
+    'hua',
+    'hua_completion',
+    'social_science',
+    'physical_education',
+    'major_specific',
+    'free_electives',
+    'unused',
+  ]),
+  scope: z.string(),
+  name: z.string(),
+  status: z.enum(['satisfied', 'in_progress', 'not_satisfied']),
+  creditsRequired: z.number().nullable(),
+  creditsRemaining: z.number().nullable(),
+  coursesRemaining: z.number().nullable(),
+});
+
+export const StudentRecordSchema = z.object({
+  schemaVersion: z.literal(DEGREE_SCHEMA_VERSION),
+  major: z.string(),
+  degree: z.string(),
+  startYear: z.number().int().nullable(),
+  importedAt: z.string(),
+  requirements: z.array(RequirementSchema),
+  courses: z.array(CourseSchema),
+});
+
+export type StudentRecord = z.output<typeof StudentRecordSchema>;
+export type Requirement = z.output<typeof RequirementSchema>;
+export type RequirementStatus = Requirement['status'];
+export type RequirementCategory = Requirement['category'];
+export type AppliedCourse = z.output<typeof CourseSchema>;
+export type AcademicPeriod = z.output<typeof PeriodSchema>;
 
 /**
  * What the student has decided on the Degree page, apart from the Workday

@@ -104,6 +104,33 @@ test('Import in the Schedules window takes a Workday file, and again', async ({
   expect(now.all).toContainEqual(IMPORTED);
 });
 
+test('re-import after a rename and reload keeps the Workday schedule', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await dropFile(page, '#planner-page main');
+  await result(page).getByRole('button', { name: 'Got it' }).click();
+  const renamed = await page.evaluate(async () => {
+    const schedules = window.services.scheduleManagementService;
+    return (
+      await schedules.renameSchedule(
+        schedules.getActiveSchedule()!.id,
+        'Junior year',
+      )
+    ).success;
+  });
+  expect(renamed).toBe(true);
+  await app.saved();
+  await app.reload();
+  expect((await schedules(page)).active).toBe('Junior year');
+  await dropFile(page, '#planner-page main');
+  await expect(result(page)).toContainText('were already in "Junior year"');
+  const now = await schedules(page);
+  expect(now.all).toHaveLength(2);
+  expect(now.active).toBe('Junior year');
+});
+
 test('an import from another page opens the sheet its file calls for', async ({
   app,
   page,
@@ -223,7 +250,7 @@ for (const step of ['save record', 'add courses', 'open schedule'] as const) {
             setItem.call(this, key, value);
           };
         } else if (failure === 'add courses') {
-          schedules.addCoursesToNamed = () =>
+          schedules.addImportedCourses = () =>
             Promise.resolve({
               success: false,
               error: 'Schedule unavailable',

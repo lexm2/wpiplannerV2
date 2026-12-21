@@ -5,7 +5,7 @@ import {
   uiState,
 } from '../../services/ui/uiState.svelte';
 import type { LocalCalendarEvent, SelectedCourse } from '../../types/schedule';
-import type { WorkdayScheduleResult } from '../../services/degree/degreeImportService';
+import type { WorkdayScheduleResult } from '../../services/degree/workdayImport';
 import type { IcsImportResult } from '../../services/scheduling/weeklyEventDetection';
 
 /** `input: true` makes it a prompt, and onConfirm receives the entered value. */

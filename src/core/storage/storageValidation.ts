@@ -41,6 +41,7 @@ const StoredScheduleSchema = z.looseObject({
   generatedSchedules: z.array(z.unknown()).catch([]),
   localEvents: z.array(z.unknown()).optional().catch(undefined),
   year: z.number().optional().catch(undefined),
+  importSource: z.literal('workday').optional().catch(undefined),
 });
 
 /** The items of `items` that pass `schema`, and how many did not. */

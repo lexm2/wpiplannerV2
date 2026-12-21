@@ -46,7 +46,10 @@ export function fakeStorage() {
     ),
     loadPreferences: vi.fn(() => ({ valid: true, data: storedPreferences })),
     saveActiveScheduleId: vi.fn(() => ok),
-    savePreferences: vi.fn(() => ok),
+    savePreferences: vi.fn((preferences: SchedulePreferences) => {
+      storedPreferences = preferences;
+      return ok;
+    }),
     clearAllDataComplete: vi.fn(() => Promise.resolve(ok)),
     subscribe: vi.fn((listener: typeof notify) => {
       notify = listener;
@@ -55,6 +58,9 @@ export function fakeStorage() {
   };
   return {
     storage: storage as unknown as TransactionalStorageManager,
+    get storedPreferences() {
+      return storedPreferences;
+    },
     writes,
     savedNames,
     deleted,
@@ -64,9 +70,12 @@ export function fakeStorage() {
       notify({ type: 'schedule', id: schedule.id });
     },
     /** Another tab saves its preferences. */
-    savePreferencesElsewhere: (preferences: SchedulePreferences) => {
+    savePreferencesElsewhere: (
+      preferences: SchedulePreferences,
+      notifyNow = true,
+    ) => {
       storedPreferences = preferences;
-      notify({ type: 'preferences' });
+      if (notifyNow) notify({ type: 'preferences' });
     },
     failNextWrite: () => (failNext = true),
   };

@@ -1,12 +1,10 @@
 import type { TransactionalStorageManager } from '../../core/storage/TransactionalStorageManager';
-import type { StudentRecord } from '../../types/degree';
+import { readWorkdayFile, applyWorkdaySchedules } from './workdayImport';
 import { degreeState } from '../../svelte/degree/degreeState.svelte';
 import { degreeSheetService } from './degreeSheetService';
-import { readStudentRecord } from './studentRecord';
-import { logger } from '../../utils/logger';
+import { readStudentRecord, recordReadError } from './studentRecord';
 import { appState } from '../../core/state/appState.svelte';
 import { modalState } from '../../svelte/modals/modalState.svelte';
-import { yearLabel } from '../../utils/yearLabel';
 import type { ScheduleManagementService } from '../selection/ScheduleManagementService';
 import {
   closeModal,
@@ -14,21 +12,7 @@ import {
   showAppError,
   uiState,
 } from '../ui/uiState.svelte';
-import { unpicked, workdayYears } from './workdaySchedule';
-
-/** What an import did with one academic year's courses. */
-export interface WorkdayScheduleResult {
-  year: number;
-  /** The schedule the courses are in; null when there were none to put in one. */
-  name: string | null;
-  isNew: boolean;
-  active: boolean;
-  added: number;
-  /** Of those added, the ones that still need their sections chosen. */
-  unpicked: string[];
-  /** Codes the year's catalog doesn't have. */
-  missing: string[];
-}
+import { workdayYears } from './workdaySchedule';
 
 export function isWorkbook(file: File): boolean {
   return /\.xlsx$/i.test(file.name) || /spreadsheetml/i.test(file.type);
@@ -62,21 +46,8 @@ export class DegreeImportService {
     degreeState.status = 'parsing';
     degreeState.errorMessage = null;
     try {
-      const [{ readSheet }, { parseAcademicProgress }] = await Promise.all([
-        import('./xlsxReader'),
-        import('./academicProgressParser'),
-      ]);
-
-      const buf = await file.arrayBuffer();
-      const rows = readSheet(buf);
-      const record = parseAcademicProgress(rows);
-
-      if (!record.requirements.length) {
-        throw new Error(
-          'No degree requirements found - is this a "View My Academic Progress" export?',
-        );
-      }
-
+      const record = await readWorkdayFile(file);
+      const years = workdayYears(record, appState.loadedDepartments);
       const saved = this.storage.saveDegreeRecord(record);
       if (!saved.success) {
         throw new Error(
@@ -87,7 +58,14 @@ export class DegreeImportService {
       }
       degreeState.record = record;
       const switched = await degreeSheetService.followRecord(previous, record);
-      const results = await this.addToSchedules(record);
+      const openNewest =
+        uiState.currentPage !== 'degree' ||
+        appState.selectedCourses.length === 0;
+      const results = await applyWorkdaySchedules(
+        this.schedules,
+        years,
+        openNewest,
+      );
       degreeState.status = 'ready';
       // A re-import on the Degree page that adds nothing and stays on the same
       // sheet shows there.
@@ -111,80 +89,14 @@ export class DegreeImportService {
     }
   }
 
-  /**
-   * One schedule a year, reused by the next import. The newest is opened, as
-   * after any schedule import, unless that would take the student's own
-   * courses off the sheet they are looking at.
-   */
-  private async addToSchedules(
-    record: StudentRecord,
-  ): Promise<WorkdayScheduleResult[]> {
-    const open =
-      uiState.currentPage !== 'degree' || appState.selectedCourses.length === 0;
-    const results: WorkdayScheduleResult[] = [];
-    const failures: string[] = [];
-    const years = workdayYears(record, appState.loadedDepartments);
-    for (const { year, courses, missing } of years) {
-      const result: WorkdayScheduleResult = {
-        year,
-        name: null,
-        isNew: false,
-        active: false,
-        added: 0,
-        unpicked: [],
-        missing,
-      };
-      results.push(result);
-      if (!courses.length) continue;
-      const saved = await this.schedules.addCoursesToNamed(
-        `Workday ${yearLabel(year)}`,
-        year,
-        courses,
-      );
-      if (!saved.success || !saved.schedule) {
-        failures.push(
-          `Could not add courses to the ${yearLabel(year)} schedule: ${saved.error ?? 'unknown error'}.`,
-        );
-        continue;
-      }
-      const { schedule, added } = saved;
-      if (open && appState.activeSchedule?.id !== schedule.id) {
-        const activated = await this.schedules.setActiveSchedule(schedule.id);
-        if (!activated.success) {
-          failures.push(
-            `Could not open "${schedule.name}": ${activated.error ?? 'unknown error'}.`,
-          );
-        }
-      }
-      result.name = schedule.name;
-      result.isNew = saved.isNew;
-      result.active = appState.activeSchedule?.id === schedule.id;
-      result.added = added.length;
-      result.unpicked = unpicked(added);
-    }
-    if (failures.length) {
-      throw new Error(`Your degree record was saved. ${failures.join(' ')}`);
-    }
-    return results;
-  }
-
-  /** Shows the stored record: at startup, and when another tab changes it. */
+  /** Reading an incompatible or damaged record must never delete it. */
   load(): void {
-    const result = this.storage.loadDegreeRecord();
-    if (!result.valid) return;
-    if (!result.data) {
-      degreeState.record = null;
-      if (degreeState.status === 'ready') degreeState.status = 'empty';
-      return;
-    }
-    const record = readStudentRecord(result.data);
-    if (record) {
-      degreeState.record = record;
-      degreeState.status = 'ready';
-    } else {
-      logger.warn('Discarding incompatible stored degree record');
-      this.storage.saveDegreeRecord(null);
-    }
+    const { data, valid } = this.storage.loadDegreeRecord();
+    const record = valid ? readStudentRecord(data) : null;
+    const unreadable = !valid || (data !== null && !record);
+    degreeState.record = record;
+    degreeState.errorMessage = unreadable ? recordReadError(data) : null;
+    degreeState.status = unreadable ? 'error' : record ? 'ready' : 'empty';
   }
 
   clear(): void {

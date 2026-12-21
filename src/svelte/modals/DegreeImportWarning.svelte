@@ -4,7 +4,7 @@
   import Modal from './Modal.svelte';
   import { modalState } from './modalState.svelte';
   import { yearLabel } from '../../utils/yearLabel';
-  import type { WorkdayScheduleResult } from '../../services/degree/degreeImportService';
+  import type { WorkdayScheduleResult } from '../../services/degree/workdayImport';
   import { TRACKING_SHEETS_URL } from '../../services/degree/sheet/sheetSelection';
   import { degreeState } from '../degree/degreeState.svelte';
 

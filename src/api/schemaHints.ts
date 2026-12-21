@@ -8,17 +8,6 @@ import * as z from 'zod';
 import { closestMatches } from '../utils/editDistance';
 import { DayOfWeek } from '../types/types';
 
-interface SchemaInternals {
-  _zod?: {
-    def?: {
-      shape?: Record<string, unknown>;
-      innerType?: unknown;
-      in?: unknown;
-      element?: unknown;
-    };
-  };
-}
-
 /**
  * `values` taken in any case ("b" for B, "online" for Online), as the
  * filters themselves compare them; the JSON Schema still lists the enum.
@@ -50,13 +39,15 @@ export const FallYearSchema = z.number().int().min(2000).max(2100);
 
 /** The object shape under optional, default, pipe and array wrappers. */
 function shapeOf(schema: unknown): Record<string, unknown> | null {
-  let current = schema as SchemaInternals | undefined;
-  for (let depth = 0; current && depth < 6; depth++) {
-    const def = current._zod?.def;
-    if (def?.shape) return def.shape;
-    current = (def?.innerType ?? def?.in ?? def?.element) as
-      SchemaInternals | undefined;
-  }
+  if (schema instanceof z.ZodObject) return schema.shape;
+  if (schema instanceof z.ZodPipe) return shapeOf(schema.in);
+  if (
+    schema instanceof z.ZodOptional ||
+    schema instanceof z.ZodDefault ||
+    schema instanceof z.ZodArray ||
+    schema instanceof z.ZodNullable
+  )
+    return shapeOf(schema.unwrap());
   return null;
 }
 
@@ -76,14 +67,8 @@ function keyPaths(
   return paths;
 }
 
-interface UnknownKeysIssue {
-  keys: string[];
-  path?: PropertyKey[];
-  inst?: unknown;
-}
-
 function unknownKeysMessage(
-  issue: UnknownKeysIssue,
+  issue: z.core.$ZodInternalIssue<z.core.$ZodIssueUnrecognizedKeys>,
   root: (() => unknown) | undefined,
 ): string {
   const where = issue.path?.length ? issue.path.join('.') : '';
@@ -110,11 +95,19 @@ function unknownKeysMessage(
 export function strictObject<S extends z.core.$ZodLooseShape>(
   shape: S,
   root?: () => unknown,
+  base?: z.ZodObject,
 ) {
-  return z.strictObject(shape, {
+  const schema = z.strictObject(shape, {
     error: issue =>
       issue.code === 'unrecognized_keys'
-        ? unknownKeysMessage(issue as unknown as UnknownKeysIssue, root)
+        ? unknownKeysMessage(issue, root)
         : undefined,
+  });
+  // Preserve the registry object's own refinements when using its shape unchanged.
+  if (!base) return schema;
+  return schema.clone({
+    ...base.strict().def,
+    shape: schema.shape,
+    error: schema.def.error,
   });
 }

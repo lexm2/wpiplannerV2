@@ -603,12 +603,9 @@ export class ScheduleManagementService {
     }
   }
 
-  /**
-   * Puts courses in the schedule of that name and year, making it when there
-   * is none. Courses already there are left as they are, picks included;
-   * `added` is the rest.
-   */
-  async addCoursesToNamed(
+  /** Re-import by source and year. Names can change or belong to a personal schedule. */
+  async addImportedCourses(
+    source: NonNullable<Schedule['importSource']>,
     name: string,
     year: number,
     courses: SelectedCourse[],
@@ -617,7 +614,7 @@ export class ScheduleManagementService {
   > {
     await this.ensureInitialized();
     const existing = this.getAllSchedules().find(
-      s => s.name.trim() === name && s.year === year,
+      s => s.importSource === source && s.year === year,
     );
     if (existing) {
       const has = new Set(existing.selectedCourses.map(c => c.course.id));
@@ -629,6 +626,7 @@ export class ScheduleManagementService {
     }
     const schedule = this.profileStateManager.createScheduleFrom({
       name: this.generateUniqueScheduleName(name),
+      importSource: source,
       year,
       selectedCourses: courses,
       generatedSchedules: [],

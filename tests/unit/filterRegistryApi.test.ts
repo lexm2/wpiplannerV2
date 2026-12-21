@@ -47,8 +47,17 @@ vi.mock('../../src/core/filtering/filters', async importOriginal => {
     }
   }
 
+  // Model a registry filter that normalizes input after the API adapter.
+  const availability = real.FILTERS.find(f => f.id === 'availability')!;
+  class NormalizedAvailability extends availability {
+    static override readonly criteria = availability.criteria.overwrite(
+      value => (value.minAvailable ? { ...value, minAvailable: 1 } : value),
+    );
+  }
   const FILTERS = [
-    ...real.FILTERS.filter(F => F.id !== 'offeringPattern'),
+    ...real.FILTERS.filter(F => F.id !== 'offeringPattern').map(F =>
+      F.id === 'availability' ? NormalizedAvailability : F,
+    ),
     SeatsLeftFilter,
   ] as unknown as typeof real.FILTERS;
   return {
@@ -130,4 +139,11 @@ describe('a filter removed from the registry', () => {
     expect(get.status).toBe(400);
     expect(get.body.error).toContain('Unknown parameter: offeringPattern');
   });
+});
+
+it('applies the normalized criteria returned by an adapted registry filter', async () => {
+  const actual = await search({ availability: { minAvailable: 998 } });
+  const expected = await search({ availability: { minAvailable: 1 } });
+  expect(codes(expected.body).length).toBeGreaterThan(0);
+  expect(codes(actual.body)).toEqual(codes(expected.body));
 });

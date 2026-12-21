@@ -45,7 +45,7 @@ import {
   requireCourse,
   unpublishedYearError,
 } from './lookup';
-import { leaveOutEndedTerms } from './filterInputs';
+import { leaveOutEndedTerms } from './termFilterInputs';
 import { notice, type Notice } from './notices';
 import {
   whyNoCombination,
@@ -53,7 +53,7 @@ import {
   type DiagnosisRequest,
 } from './scheduleDiagnosis';
 import { searchInThisThread, type ScheduleSearch } from './scheduleSearch';
-import { filterServiceFor } from './query';
+import { filterServiceFor } from './queryMatching';
 import { caseless, FallYearSchema } from './schemaHints';
 import {
   courseCode,

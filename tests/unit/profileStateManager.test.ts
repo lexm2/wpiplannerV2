@@ -215,3 +215,41 @@ describe('ProfileStateManager catalog resolution', () => {
     expect(psm.getSelectedCourse(course)?.selected.lecture?.crn).toBe(5201);
   });
 });
+
+it('keeps a pending bookmark and a remote theme during a schedule save', async () => {
+  const store = fakeStorage();
+  appState.preferences = { theme: 'wpi-dark', bookmarkedCourseIds: [] };
+  const psm = makeProfileStateManager(store.storage);
+  psm.createSchedule('Mine');
+  psm.bookmarkCourse('CS-1101-2026');
+  store.savePreferencesElsewhere({
+    theme: 'wpi-light',
+    bookmarkedCourseIds: [],
+  });
+  await settled(psm);
+  const expected = {
+    theme: 'wpi-light',
+    bookmarkedCourseIds: ['CS-1101-2026'],
+  };
+  expect(psm.getPreferences()).toEqual(expected);
+  expect(store.storedPreferences).toEqual(expected);
+});
+
+it('merges preferences saved before their storage event arrives', async () => {
+  const store = fakeStorage();
+  appState.preferences = { theme: 'wpi-dark', bookmarkedCourseIds: ['old'] };
+  const psm = makeProfileStateManager(store.storage);
+  store.savePreferencesElsewhere(
+    { theme: 'wpi-light', bookmarkedCourseIds: ['old', 'theirs'] },
+    false,
+  );
+  psm.unbookmarkCourse('old');
+  psm.bookmarkCourse('mine');
+  await settled(psm);
+  const expected = {
+    theme: 'wpi-light',
+    bookmarkedCourseIds: ['theirs', 'mine'],
+  };
+  expect(psm.getPreferences()).toEqual(expected);
+  expect(store.storedPreferences).toEqual(expected);
+});

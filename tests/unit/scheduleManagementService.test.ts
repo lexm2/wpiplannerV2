@@ -125,3 +125,38 @@ describe('ScheduleManagementService export and import', () => {
     expect(imported[0].selected.lecture?.crn).toBe(lecture.crn);
   });
 });
+
+describe('Workday schedule identity', () => {
+  const name = 'Workday 2026-27';
+  it('reuses the same target after a name collision and a rename', async () => {
+    const { sms, psm } = makeService();
+    await sms.initialize();
+    psm.createScheduleFrom({
+      name,
+      year: 2025,
+      selectedCourses: [],
+      generatedSchedules: [],
+    });
+    const first = await sms.addImportedCourses('workday', name, 2026, []);
+    const again = await sms.addImportedCourses('workday', name, 2026, []);
+    expect(again.schedule?.id).toBe(first.schedule!.id);
+    await sms.renameSchedule(first.schedule!.id, 'Junior year');
+    const renamed = await sms.addImportedCourses('workday', name, 2026, []);
+    expect(renamed.schedule?.id).toBe(first.schedule!.id);
+    expect(renamed.schedule?.name).toBe('Junior year');
+  });
+
+  it('keeps a personal schedule with the same name and year separate', async () => {
+    const { sms, psm } = makeService();
+    await sms.initialize();
+    const personal = psm.createScheduleFrom({
+      name,
+      year: 2026,
+      selectedCourses: [],
+      generatedSchedules: [],
+    });
+    const imported = await sms.addImportedCourses('workday', name, 2026, []);
+    expect(imported.schedule?.id).not.toBe(personal.id);
+    expect(imported.schedule?.name).toBe(name + ' (1)');
+  });
+});

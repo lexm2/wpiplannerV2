@@ -1,49 +1,38 @@
+import * as z from 'zod';
 import {
   DEGREE_SCHEMA_VERSION,
-  type AppliedCourse,
-  type Requirement,
+  StudentRecordSchema,
   type StudentRecord,
 } from '../../types/degree';
 import { isCourseCode } from './catalogLookup';
 
-/** Version 1 also listed each requirement's courses, and credit totals. */
-type RecordV1 = Omit<StudentRecord, 'schemaVersion' | 'requirements'> & {
-  schemaVersion: 1;
-  requirements: (Requirement & { appliedCourses?: AppliedCourse[] })[];
-  credits?: unknown;
-};
+// Parsing the shared fields also strips obsolete v1 credits and per-requirement courses.
+const StoredRecord = StudentRecordSchema.extend({
+  schemaVersion: z.union([z.literal(1), z.literal(DEGREE_SCHEMA_VERSION)]),
+});
 
-/** Version 1 also kept Workday lines that name no course. */
-function upgradeV1({
-  credits: _credits,
-  requirements,
-  courses,
-  ...rest
-}: RecordV1): StudentRecord {
+export function readStudentRecord(data: unknown): StudentRecord | null {
+  const parsed = StoredRecord.safeParse(data);
+  if (!parsed.success) return null;
+  const record = parsed.data;
   return {
-    ...rest,
+    ...record,
     schemaVersion: DEGREE_SCHEMA_VERSION,
-    requirements: requirements.map(
-      ({ appliedCourses: _courses, ...requirement }) => requirement,
-    ),
-    courses: courses.filter(course => isCourseCode(course.code)),
+    courses:
+      record.schemaVersion === 1
+        ? record.courses.filter(course => isCourseCode(course.code))
+        : record.courses,
   };
 }
 
-/**
- * The stored Workday record, or null when it can't be read. The blob is the
- * app's own output, so its shape and version are all there is to check.
- */
-export function readStudentRecord(data: unknown): StudentRecord | null {
-  if (!data || typeof data !== 'object') return null;
-  const record = data as StudentRecord | RecordV1;
-  if (
-    typeof record.major !== 'string' ||
-    typeof record.degree !== 'string' ||
-    !Array.isArray(record.requirements) ||
-    !Array.isArray(record.courses)
-  )
-    return null;
-  if (record.schemaVersion === 1) return upgradeV1(record);
-  return record.schemaVersion === DEGREE_SCHEMA_VERSION ? record : null;
+export function recordReadError(data: unknown): string {
+  const newer =
+    data &&
+    typeof data === 'object' &&
+    'schemaVersion' in data &&
+    typeof data.schemaVersion === 'number' &&
+    data.schemaVersion > DEGREE_SCHEMA_VERSION;
+  return newer
+    ? 'Your Workday record was saved by a newer version of the planner. It is still in browser storage.'
+    : 'Your saved Workday record could not be read. It is still in browser storage.';
 }

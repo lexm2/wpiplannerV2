@@ -12,6 +12,7 @@ import type {
   TransactionalStorageManager,
   TransactionResult,
 } from '../storage/TransactionalStorageManager';
+import { mergePreferences } from './mergePreferences';
 import { appState } from './appState.svelte';
 
 /** What storage holds in place of this tab's copy. */
@@ -40,7 +41,8 @@ export class ProfileSync {
   // in state are replaced, never mutated, so an unchanged object needs no
   // re-save; a save writes exactly the schedules that differ from this map.
   private savedSchedules = new Map<string, Schedule>();
-  private savedPreferences: SchedulePreferences | null = null;
+  private savedPreferences = appState.preferences;
+  private preferencesQueued = false;
   private savedActiveId: string | null | undefined;
   private pending = new Set<Promise<void>>();
   // At most one flush runs at a time. A save() that lands while it does only
@@ -65,6 +67,17 @@ export class ProfileSync {
   /** Writes whatever differs from storage, now or when the running write ends. */
   save(): void {
     if (this.discarding) return;
+    // localStorage writes do not wait for an in-flight IndexedDB save.
+    if (
+      appState.preferences !== this.savedPreferences &&
+      !this.preferencesQueued
+    ) {
+      this.preferencesQueued = true;
+      queueMicrotask(() => {
+        this.preferencesQueued = false;
+        if (!this.discarding) this.savePreferences();
+      });
+    }
     this.flushRequested = true;
     if (this.flushing) return;
     this.flushing = true;
@@ -74,7 +87,7 @@ export class ProfileSync {
   }
 
   hasPending(): boolean {
-    return this.pending.size > 0;
+    return this.preferencesQueued || this.pending.size > 0;
   }
 
   /** `schedule`, as it is in the state, is what storage holds. */
@@ -143,21 +156,12 @@ export class ProfileSync {
       ]);
       if (activeIdResult.success) this.savedActiveId = activeId;
 
-      const preferences = appState.preferences;
-      const preferencesResult =
-        preferences === this.savedPreferences
-          ? unchanged
-          : this.storage.savePreferences(preferences);
-      if (preferencesResult.success) this.savedPreferences = preferences;
-
       // A rejected write comes back as a result, not a throw: falling through
       // here would mark the state clean while the schedule is silently gone on
       // the next reload. Stay dirty and say so instead. The localStorage
-      // writes (active id, preferences) fail the same way on a full quota. A
+      // write (active id) fails the same way on a full quota. A
       // conflict is not a failure: it was answered above.
-      const failed = [...results, activeIdResult, preferencesResult].filter(
-        r => !r.success,
-      );
+      const failed = [...results, activeIdResult].filter(r => !r.success);
       if (failed.length > 0) {
         logger.error(
           `Save failed for ${failed.length} write(s):`,
@@ -171,6 +175,31 @@ export class ProfileSync {
     } catch (error) {
       logger.error('Save failed:', error);
     }
+  }
+
+  private savePreferences(): void {
+    if (appState.preferences === this.savedPreferences) return;
+    // The other tab may have written before its storage event reaches us.
+    this.receivePreferences();
+    const preferences = appState.preferences;
+    const result = this.storage.savePreferences(preferences);
+    if (result.success) this.savedPreferences = preferences;
+    else
+      showAppError(
+        'Your preferences could not be saved and will be lost if you reload.',
+      );
+  }
+
+  /** A remote write replaces only fields we haven't changed since the last save. */
+  private receivePreferences(): void {
+    const before = this.savedPreferences;
+    const local = appState.preferences;
+    const remote = this.loadPreferences();
+    if (!remote) return;
+    this.takeIn({
+      type: 'preferences',
+      preferences: mergePreferences(before, local, remote),
+    });
   }
 
   loadPreferences(): SchedulePreferences | null {
@@ -228,7 +257,7 @@ export class ProfileSync {
       }
 
       this.savedSchedules.clear();
-      this.savedPreferences = null;
+      this.savedPreferences = appState.preferences;
       this.savedActiveId = undefined;
 
       this.discarding = false;
@@ -331,8 +360,7 @@ export class ProfileSync {
         this.discarding = true;
         window.location.reload();
       } else if (change.type === 'preferences') {
-        const preferences = this.loadPreferences();
-        if (preferences) this.takeIn({ type: 'preferences', preferences });
+        this.receivePreferences();
       } else {
         const { id } = change;
         if (
