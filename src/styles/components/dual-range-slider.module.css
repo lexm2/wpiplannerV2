@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   box-sizing: border-box;
 }
 
@@ -14,7 +14,7 @@
   right: 10px;
   height: 8px;
   background: var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   z-index: 0;
 }
 
@@ -22,10 +22,10 @@
   position: absolute;
   height: 8px;
   background: var(--color-primary);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   z-index: 1;
   opacity: 0.7;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-standard) ease;
 }
 
 .dual-range-slider:hover .dual-range-bar {
@@ -46,8 +46,8 @@
   transform: translateX(-50%);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   transition:
-    transform 0.1s ease,
-    box-shadow 0.1s ease;
+    transform var(--motion-feedback) ease,
+    box-shadow var(--motion-feedback) ease;
 }
 
 .dual-range-thumb-left,
@@ -65,7 +65,6 @@
   box-shadow: var(--effect-shadow-hover);
 }
 
-/* Focus state for accessibility */
 .dual-range-thumb:focus {
   outline: none;
   box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.3);
@@ -77,9 +76,9 @@
   transform: translateX(-50%);
   background: var(--color-surface-elevated);
   color: var(--color-text);
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  font-size: var(--font-size-caption);
   font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
@@ -108,7 +107,7 @@
 }
 
 :global(html.is-mobile) .dual-range-slider {
-  padding: 0 15px;
+  padding: 0 var(--space-4);
 }
 
 :global(html.is-mobile) .dual-range-track {
@@ -122,8 +121,8 @@
 }
 
 :global(html.is-mobile) .dual-range-tooltip {
-  font-size: 11px;
-  padding: 3px 6px;
+  font-size: var(--font-size-caption);
+  padding: var(--space-1) var(--space-1);
 }
 
 /* No prefers-color-scheme block here on purpose: this component follows the

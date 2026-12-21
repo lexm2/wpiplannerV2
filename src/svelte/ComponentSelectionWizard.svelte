@@ -1,26 +1,29 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
   // Dynamic steps, breadcrumb jumps, directional slide-in with staggered cards,
   // term grouping, async/RMP/seat badges, toggle-select, Skip/Next/Finish footer,
   // filter status + hidden/year notices, live + hover grid preview, escape-to-cancel
   // - all derived from wizardState.{currentStep,selections} + the active filters.
+  import { onMount } from 'svelte';
+  import CloseButton from './ui/CloseButton.svelte';
   import { fade } from 'svelte/transition';
   import { slideX, dur } from './transitions';
+  import { appState } from '../core/state/appState.svelte';
   import { wizardState } from './wizardState.svelte';
-  import { showConfirm } from './modals/modalState.svelte';
-  import { uiState } from '../services/ui/uiState.svelte';
+  import { modalState, showConfirm } from './modals/modalState.svelte';
+  import { openModal, uiState } from '../services/ui/uiState.svelte';
+  import { clearSectionFilters } from '../services/filtering/sectionFilters';
   import {
     determineAvailableSteps,
     getOptionsWithFilterInfo,
     groupSectionsByTerm,
-    getTermName,
-    isAsyncPeriod,
-    getSeatsInfo,
-    getRmpRatingClass,
     describeActiveFilters,
-    getYearMismatch,
+    getScheduleYearMismatch,
   } from './wizardLogic';
-  import { rateMyProfessorService } from '../services/external/RateMyProfessorService';
+  import { componentWizardService } from '../services/scheduling/componentWizardService';
   import { getInlineSVG } from '../utils/iconPaths';
+  import SectionSummary from './ui/SectionSummary.svelte';
+  import { termName } from '../utils/typeGuards';
   import type { ComponentKind, Section, SectionsByKind } from '../types/types';
 
   import styles from '../styles/components/component-wizard.module.css';
@@ -29,7 +32,7 @@
   // launch, so this is stable for the component's lifetime and survives the close
   // fade-out (when the store nulls config).
   const cfg = wizardState.config!;
-  const { course, courseDataService, filterService } = cfg;
+  const { course, filterService } = cfg;
 
   const STEP_LABELS: Record<ComponentKind, string> = {
     lecture: 'Lecture',
@@ -47,23 +50,13 @@
 
   // Recomputes when the chosen lecture changes (drives breadcrumbs + navigation).
   const availableSteps = $derived(
-    determineAvailableSteps(
-      course,
-      courseDataService,
-      selections.lecture ?? null,
-    ),
+    determineAvailableSteps(course, selections.lecture ?? null),
   );
 
   // Reads filterService.getActiveFilters() transitively, so it re-runs live when
   // filters change.
   const optionInfo = $derived(
-    getOptionsWithFilterInfo(
-      course,
-      courseDataService,
-      filterService,
-      currentStep,
-      selections,
-    ),
+    getOptionsWithFilterInfo(course, filterService, currentStep, selections),
   );
   const hiddenCount = $derived(
     optionInfo.totalBeforeFilter - optionInfo.filtered.length,
@@ -72,7 +65,10 @@
   // Term groups with a running card index for the stagger animation.
   const termGroups = $derived.by(() => {
     let offset = 0;
-    return groupSectionsByTerm(optionInfo.filtered).map(g => {
+    return groupSectionsByTerm(
+      optionInfo.filtered,
+      cfg.existingSelections?.allowedTerms,
+    ).map(g => {
       const startIndex = offset;
       offset += g.sections.length;
       return { ...g, startIndex };
@@ -80,7 +76,46 @@
   });
 
   const filterDescriptions = $derived(describeActiveFilters(filterService));
-  const yearMismatch = $derived(getYearMismatch(course, filterService));
+  // A single section has nothing to narrow, unless a filter is what's hiding it.
+  const canFilter = $derived(
+    optionInfo.totalBeforeFilter > 1 || filterDescriptions.length > 0,
+  );
+  // Judged against the schedule the picks would land on, not the filter: the
+  // filter can show any year, but the grid only holds the schedule's own.
+  const scheduleYearMismatch = $derived(
+    getScheduleYearMismatch(course, appState.activeSchedule?.year),
+  );
+
+  // The course can leave the schedule while the wizard is open (its Remove
+  // button, a schedule switch); Finish could then only fail.
+  const courseStillSelected = $derived(
+    appState.selectedCourses.some(sc => sc.course.id === course.id),
+  );
+  $effect(() => {
+    if (!courseStillSelected) cancel();
+  });
+
+  const headingId = $props.id();
+  let rootEl: HTMLElement | undefined = $state();
+  let headingEl: HTMLElement | undefined = $state();
+  // Read at script init, before onMount moves focus into the wizard.
+  const opener = document.activeElement;
+
+  // On teardown (after the fade-out; effects are frozen once the outro starts)
+  // focus goes back to whatever opened the wizard, unless the user has already
+  // moved it elsewhere on purpose - which includes a newer wizard for another
+  // course.
+  onMount(() => {
+    headingEl?.focus({ preventScroll: true });
+    return () => {
+      const active = document.activeElement;
+      const focusIsLost =
+        !active || active === document.body || rootEl?.contains(active);
+      if (focusIsLost && opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  });
 
   const currentIndex = $derived(availableSteps.indexOf(currentStep));
   const isFirstStep = $derived(currentIndex === 0);
@@ -104,7 +139,14 @@
       wizardState.selections = { ...selections, [step]: section };
     }
 
-    cfg.onSelectionChange?.(wizardState.selections);
+    componentWizardService.previewSelections(course, wizardState.selections);
+  }
+
+  // The footer swaps Next for Skip/Finish in the same spot, so the second click
+  // of a double-click would land on the replacement and skip a step.
+  function singleClick(e: MouseEvent, action: () => void): void {
+    if (e.detail > 1) return;
+    action();
   }
 
   function next(): void {
@@ -135,40 +177,44 @@
         title: 'Incomplete course',
         message: `You still need to select ${missing.join(' and ')}. Finish anyway?`,
         confirmLabel: 'Finish anyway',
-        onConfirm: () => cfg.onComplete(wizardState.selections),
+        onConfirm: () =>
+          void componentWizardService.completeWizard(
+            course,
+            wizardState.selections,
+          ),
       });
       return;
     }
-    cfg.onComplete(wizardState.selections);
+    void componentWizardService.completeWizard(course, wizardState.selections);
   }
 
   function cancel(): void {
-    cfg.onCancel();
+    componentWizardService.closeComponentWizard();
   }
 
   function clearFilters(): void {
-    if (!filterService) return;
-    const activeYear = filterService.getCriteria<{ year?: number }>(
-      'academicYear',
-    )?.year;
-    filterService.resetFilters(
-      typeof activeYear === 'number' ? activeYear : undefined,
-    );
+    if (filterService) clearSectionFilters(filterService);
   }
 
-  function switchYear(): void {
-    if (filterService && course.academicYear) {
-      filterService.updateFilter('academicYear', { year: course.academicYear });
-    }
+  function openSectionFilters(): void {
+    modalState.filter = {
+      mode: 'sections',
+      sectionsShown: () => ({
+        shown: optionInfo.filtered.length,
+        total: optionInfo.totalBeforeFilter,
+      }),
+    };
+    openModal('filter-modal');
   }
 
   function hoverPreview(section: Section): void {
-    if (!cfg.onHoverPreview) return;
-    cfg.onHoverPreview({ [currentStep]: section } satisfies SectionsByKind);
+    componentWizardService.previewHover(course, {
+      [currentStep]: section,
+    } satisfies SectionsByKind);
   }
 
   function clearHoverPreview(): void {
-    cfg.onSelectionChange?.(wizardState.selections);
+    componentWizardService.previewSelections(course, wizardState.selections);
   }
 
   function onKeydown(e: KeyboardEvent): void {
@@ -179,8 +225,10 @@
       e.key === 'Escape' &&
       !e.defaultPrevented &&
       uiState.openModals.length === 0
-    )
+    ) {
+      e.preventDefault();
       cancel();
+    }
   }
 </script>
 
@@ -190,33 +238,32 @@
      local outro would never play - the panel would just vanish. -->
 <div
   class={['sidebar-panel', styles['sidebar-panel--component-wizard']]}
+  role="region"
+  aria-labelledby={headingId}
+  bind:this={rootEl}
   transition:fade|global={{ duration: dur(250) }}
 >
   <div class={styles['wizard-header']}>
-    <button
-      class={styles['wizard-close-btn']}
-      onclick={cancel}
-      aria-label="Close">&times;</button
-    >
-    <h2>{course.departmentAbbr} {course.number}</h2>
-    <div class={styles['wizard-course-name']}>{course.name}</div>
+    {#if canFilter}
+      <Button
+        id="wizard-filter-btn"
+        class={styles['wizard-filter-btn']}
+        icon="FILTER_FILLED"
+        variant={filterDescriptions.length > 0 ? 'primary' : 'secondary'}
+        onclick={openSectionFilters}>Filter sections</Button
+      >
+    {/if}
+    <CloseButton class={styles['wizard-close']} onclick={cancel} />
+    <h2 id={headingId} tabindex="-1" bind:this={headingEl}>
+      {course.departmentAbbr}
+      {course.number}
+      <span class={styles['wizard-course-name']}>{course.name}</span>
+    </h2>
   </div>
 
   {#if filterDescriptions.length > 0}
     <div class={styles['wizard-filter-status']}>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        class={styles['filter-icon']}
-      >
-        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-        <path
-          d="M20 3h-16a1 1 0 0 0 -1 1v2.227l.008 .223a3 3 0 0 0 .772 1.795l4.22 4.641v8.114a1 1 0 0 0 1.316 .949l6 -2l.108 -.043a1 1 0 0 0 .576 -.906v-6.586l4.121 -4.12a3 3 0 0 0 .879 -2.123v-2.171a1 1 0 0 0 -1 -1z"
-        />
-      </svg>
+      {@html getInlineSVG('FILTER_FILLED', styles['filter-icon'])}
       <span class={styles['filter-text']}>
         Filters:
         {#each filterDescriptions as desc, i (i)}
@@ -251,8 +298,10 @@
           onclick={() => wizardState.jumpToStep(step)}
         >
           <span class={styles['breadcrumb-label']}>{STEP_LABELS[step]}</span>
-          {#if selections[step]}<span class={styles['breadcrumb-check']}>✓</span
-            >{/if}
+          {#if selections[step]}{@html getInlineSVG(
+              'CHECK',
+              styles['breadcrumb-check'],
+            )}{/if}
         </button>
       {/each}
     </div>
@@ -265,7 +314,20 @@
         data-step={currentStep}
         in:slideX|global={{ from: dirSign, duration: 250 }}
       >
-        {#if optionInfo.filtered.length === 0}
+        {#if scheduleYearMismatch}
+          <div class={styles['wizard-filtered-notice']}>
+            <span class={styles['wizard-filtered-notice-text']}>
+              This course is from {scheduleYearMismatch.courseYear}-{scheduleYearMismatch.courseYear +
+                1}, but this schedule is for {scheduleYearMismatch.scheduleYear}-{scheduleYearMismatch.scheduleYear +
+                1}. Its sections can't be placed here.
+            </span>
+            <button
+              class={styles['wizard-filtered-notice-btn']}
+              onclick={() => componentWizardService.offerYearSwitch(course)}
+              >Switch schedule</button
+            >
+          </div>
+        {:else if optionInfo.filtered.length === 0}
           {@render filteredNotice()}
         {:else}
           <h3 class={styles['wizard-step-title']}>
@@ -273,28 +335,19 @@
           </h3>
           {#each termGroups as group (group.term)}
             <div class={styles['wizard-term-separator']}>
-              {getTermName(group.term)}
+              {termName(group.term, 'long')}
             </div>
             <div class={styles['wizard-sections-grid']}>
               {#each group.sections as section, i (section.crn)}
-                {@const period = section.periods[0]}
-                {@const isAsync = isAsyncPeriod(period)}
-                {@const professor = period?.professor || 'Not Assigned'}
-                {@const rmp =
-                  professor !== 'Not Assigned'
-                    ? rateMyProfessorService.getRatingDisplay(professor)
-                    : null}
-                {@const rmpUrl =
-                  professor !== 'Not Assigned'
-                    ? rateMyProfessorService.getProfessorRMPUrl(professor)
-                    : null}
                 {@const selected = selections[currentStep]?.crn === section.crn}
                 <div
                   class={[
+                    'planner-card',
                     styles['wizard-section-card'],
                     { [styles['selected']]: selected },
                   ]}
                   data-crn={section.crn}
+                  aria-pressed={selected}
                   in:slideX|global={{
                     from: dirSign,
                     duration: 250,
@@ -309,90 +362,13 @@
                   tabindex="0"
                   onclick={() => selectSection(section)}
                   onkeydown={e =>
+                    e.target === e.currentTarget &&
                     (e.key === 'Enter' || e.key === ' ') &&
                     (e.preventDefault(), selectSection(section))}
                   onmouseenter={() => hoverPreview(section)}
                   onmouseleave={clearHoverPreview}
                 >
-                  <div class={styles['section-card-header']}>
-                    <span class={styles['section-card-number']}
-                      >{section.number}</span
-                    >
-                  </div>
-
-                  {#if isAsync}
-                    <div class={styles['section-card-async-badge']}>
-                      {@html getInlineSVG('CLOCK', 'async-icon')}
-                      Asynchronous
-                    </div>
-                  {:else}
-                    <div class={styles['section-card-time']}>
-                      <strong
-                        >{period
-                          ? Array.from(period.days).join('')
-                          : 'TBA'}</strong
-                      >
-                      {period
-                        ? `${period.startTime.displayTime} - ${period.endTime.displayTime}`
-                        : 'TBA'}
-                    </div>
-                    <div class={styles['section-card-location']}>
-                      {period?.location || 'TBA'}
-                    </div>
-                  {/if}
-
-                  <div class={styles['section-card-professor']}>
-                    {#if rmpUrl}
-                      <a
-                        href={rmpUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="professor-link"
-                        onclick={e => e.stopPropagation()}
-                        onkeydown={e => e.stopPropagation()}>{professor}</a
-                      >
-                    {:else}
-                      {professor}
-                    {/if}
-                    {#if rmp}
-                      <div
-                        class={styles['rmp-badge']}
-                        title="Rate My Professor: {rmp.rating}/5.0 ({rmp.numRatings} ratings)"
-                      >
-                        <span
-                          class={[
-                            styles['rmp-rating'],
-                            styles[getRmpRatingClass(rmp.rating)],
-                          ]}>★ {rmp.rating}</span
-                        >
-                        <span class={styles['rmp-details']}>
-                          {rmp.difficulty}/5 difficulty{rmp.wouldTakeAgain
-                            ? ` • ${rmp.wouldTakeAgain} would take again`
-                            : ''}
-                        </span>
-                      </div>
-                    {/if}
-                  </div>
-
-                  <div class={styles['section-card-footer']}>
-                    <span
-                      class={[
-                        styles['section-card-seats'],
-                        { [styles['full']]: section.seatsAvailable <= 0 },
-                      ]}
-                    >
-                      {getSeatsInfo(section)}
-                    </span>
-                    <span class={styles['section-card-crn']}
-                      >CRN: {section.crn}</span
-                    >
-                  </div>
-
-                  {#if selected}<div
-                      class={styles['section-card-selected-badge']}
-                    >
-                      ✓ Selected
-                    </div>{/if}
+                  <SectionSummary {section} {selected} />
                 </div>
               {/each}
             </div>
@@ -407,56 +383,46 @@
   </div>
 
   <div class={styles['wizard-footer']}>
-    <button
-      class={[styles['wizard-btn'], styles['wizard-btn-secondary']]}
-      onclick={prev}
-      style:visibility={isFirstStep ? 'hidden' : 'visible'}
+    <Button
+      class={styles['wizard-btn']}
+      variant="secondary"
+      onclick={e => singleClick(e, prev)}
+      style={isFirstStep ? 'visibility: hidden' : undefined}
     >
       Back
-    </button>
-    <button
-      class={[styles['wizard-btn'], styles['wizard-btn-text']]}
-      onclick={cancel}>Cancel</button
+    </Button>
+    <Button class={styles['wizard-btn']} variant="quiet" onclick={cancel}
+      >Cancel</Button
     >
-    {#if hasSelection || isLastStep}
-      <button
+    {#if scheduleYearMismatch}
+      <!-- Nothing to pick or finish: the cards are replaced by the notice. -->
+    {:else if hasSelection || isLastStep}
+      <Button
         id="wizard-next-btn"
-        class={[styles['wizard-btn'], styles['wizard-btn-primary']]}
-        onclick={() => (isLastStep ? tryComplete() : next())}
+        class={styles['wizard-btn']}
+        variant="primary"
+        onclick={e => singleClick(e, isLastStep ? tryComplete : next)}
       >
         {isLastStep ? 'Finish' : 'Next'}
-      </button>
+      </Button>
     {:else}
-      <button
-        class={[styles['wizard-btn'], styles['wizard-btn-secondary']]}
-        onclick={next}>Skip</button
+      <Button
+        class={styles['wizard-btn']}
+        variant="secondary"
+        onclick={e => singleClick(e, next)}>Skip</Button
       >
     {/if}
   </div>
 </div>
 
 {#snippet filteredNotice()}
-  {#if yearMismatch}
-    <div class={styles['wizard-filtered-notice']}>
-      <span class={styles['wizard-filtered-notice-text']}>
-        This course is from {yearMismatch.courseYear}-{yearMismatch.courseYear +
-          1} but you're viewing
-        {yearMismatch.filterYear}-{yearMismatch.filterYear + 1}
-      </span>
-      <button class={styles['wizard-filtered-notice-btn']} onclick={switchYear}>
-        Switch to {yearMismatch.courseYear}-{yearMismatch.courseYear + 1}
-      </button>
-    </div>
-  {:else}
-    <div class={styles['wizard-filtered-notice']}>
-      <span class={styles['wizard-filtered-notice-text']}>
-        {hiddenCount}
-        {hiddenCount === 1 ? 'section' : 'sections'} hidden by filters
-      </span>
-      <button
-        class={styles['wizard-filtered-notice-btn']}
-        onclick={clearFilters}>Clear Filters</button
-      >
-    </div>
-  {/if}
+  <div class={styles['wizard-filtered-notice']}>
+    <span class={styles['wizard-filtered-notice-text']}>
+      {hiddenCount}
+      {hiddenCount === 1 ? 'section' : 'sections'} hidden by filters
+    </span>
+    <button class={styles['wizard-filtered-notice-btn']} onclick={clearFilters}
+      >Clear Filters</button
+    >
+  </div>
 {/snippet}

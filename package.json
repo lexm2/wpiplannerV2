@@ -8,6 +8,7 @@
     "build": "bun run generate-icons && bun ./node_modules/vite/bin/vite.js build",
     "preview": "bun ./node_modules/vite/bin/vite.js preview",
     "test": "bun ./node_modules/vitest/vitest.mjs run",
+    "test:deploy": "bun ./node_modules/vitest/vitest.mjs run --exclude '**/*RealData.test.ts'",
     "test:e2e": "playwright test --project=firefox",
     "typecheck": "tsc --noEmit",
     "check": "svelte-check --tsconfig ./tsconfig.json",
@@ -20,8 +21,10 @@
     "convert": "bun run scripts/convert-course-data.ts",
     "generate-icons": "bun run scripts/generate-icon-paths.ts",
     "fetch-data": "bun run scripts/fetch-course-data.ts",
+    "fetch-tracking-sheets": "bun run scripts/tracking-sheets/fetchTrackingSheets.ts",
     "fetch-rmp-data": "bun run scripts/rateMyProfessor/fetchRateMyProfessor.ts",
-    "merge-to-master": "bash scripts/merge-to-master.sh"
+    "merge-to-master": "bash scripts/merge-to-master.sh",
+    "serve:api": "bun server.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -53,10 +56,13 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@modelcontextprotocol/server": "2.3.1",
     "fflate": "^0.8.3",
     "ical-generator": "^10.0.0",
+    "ical.js": "^2.2.1",
     "lz-string": "^1.5.0",
-    "rrule": "^2.8.1",
-    "zod": "^4.1.13"
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^4.6.7"
   }
 }

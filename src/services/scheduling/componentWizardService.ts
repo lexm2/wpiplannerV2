@@ -5,6 +5,7 @@ import { determineAvailableSteps } from '../../svelte/wizardLogic';
 import { schedulePreviewState } from '../../svelte/schedule/schedulePreviewState.svelte';
 import type { CourseSelectionService } from '../selection/CourseSelectionService';
 import type { CourseDataService } from '../data/courseDataService';
+import type { YearScheduleSwitcher } from '../selection/YearScheduleSwitcher';
 import type { FilterService } from '../filtering/FilterService';
 import { logger } from '../../utils/logger';
 import { showAppError } from '../ui/uiState.svelte';
@@ -12,7 +13,7 @@ import { showAppError } from '../ui/uiState.svelte';
 /**
  * Standalone component-selection wizard launcher for the schedule page.
  *
- * Drives the reactive `wizardState` store (WizardHost renders the Svelte
+ * Drives the reactive `wizardState` store (WizardHost renders the
  * ComponentSelectionWizard panel) and pushes the calendar preview through the
  * `schedulePreviewState` rune. Persists committed selections via
  * CourseSelectionService - the schedule sidebar re-renders on its own.
@@ -23,22 +24,21 @@ class ComponentWizardService {
   private courseSelectionService: CourseSelectionService | null = null;
   private courseDataService: CourseDataService | null = null;
   private filterService: FilterService | null = null;
+  private yearScheduleSwitcher: YearScheduleSwitcher | null = null;
 
   init(
     courseSelectionService: CourseSelectionService,
     courseDataService: CourseDataService,
     filterService: FilterService,
+    yearScheduleSwitcher: YearScheduleSwitcher,
   ): void {
+    this.yearScheduleSwitcher = yearScheduleSwitcher;
     this.courseSelectionService = courseSelectionService;
     this.courseDataService = courseDataService;
     this.filterService = filterService;
   }
 
-  openComponentWizard(
-    course: Course,
-    existingSelections?: SelectedCourse,
-    initialStep?: ComponentKind,
-  ): void {
+  openComponentWizard(course: Course, initialStep?: ComponentKind): void {
     if (!this.courseDataService || !this.courseSelectionService) {
       logger.error('CourseDataService not available');
       return;
@@ -56,23 +56,40 @@ class ComponentWizardService {
       return;
     }
 
+    // The wizard edits a course that is already on the schedule, and starts
+    // from whatever it holds, whichever surface opened it.
+    const existingSelections = this.courseSelectionService
+      .getSelectedCourses()
+      .find(sc => sc.course.id === freshCourse.id);
+    if (!existingSelections) {
+      logger.error('Course is not selected:', course.id);
+      return;
+    }
+
+    // A wizard already open for another course leaves its previewed picks
+    // drawn on the grid; they are abandoned, not committed.
+    schedulePreviewState.clear();
+
     wizardState.open(
       {
         course: freshCourse,
-        courseDataService: this.courseDataService,
         filterService: this.filterService,
         existingSelections,
-        // onComplete returns void; onWizardComplete handles its own errors.
-        onComplete: selections => {
-          void this.onWizardComplete(freshCourse, selections);
-        },
-        onCancel: () => this.closeComponentWizard(),
-        onSelectionChange: selections =>
-          this.onWizardSelectionChange(freshCourse, selections),
-        onHoverPreview: selections =>
-          this.onWizardHoverPreview(freshCourse, selections),
       },
       initialStep,
+    );
+    // Seed the grid overlay with the wizard's own picks, so a hover preview
+    // never swaps the course's real blocks for an empty selection.
+    this.previewSelections(freshCourse, wizardState.selections);
+  }
+
+  /**
+   * The wizard was opened for a course of another academic year than the active
+   * schedule. Offers the move; afterwards the wizard reopens on the new schedule.
+   */
+  offerYearSwitch(course: Course): void {
+    this.yearScheduleSwitcher?.offerSwitch(course, () =>
+      this.openComponentWizard(course),
     );
   }
 
@@ -83,7 +100,7 @@ class ComponentWizardService {
     schedulePreviewState.clear();
   }
 
-  private async onWizardComplete(
+  async completeWizard(
     course: Course,
     selections: SectionsByKind,
   ): Promise<void> {
@@ -112,20 +129,14 @@ class ComponentWizardService {
     this.closeComponentWizard();
   }
 
-  private onWizardSelectionChange(
-    course: Course,
-    selections: SectionsByKind,
-  ): void {
+  previewSelections(course: Course, selections: SectionsByKind): void {
     // Committed wizard selection -> solid preview blocks (the grid reacts).
     schedulePreviewState.previewCourse = course;
     schedulePreviewState.selections = selections;
     schedulePreviewState.hover = null;
   }
 
-  private onWizardHoverPreview(
-    course: Course,
-    selections: SectionsByKind,
-  ): void {
+  previewHover(course: Course, selections: SectionsByKind): void {
     // Hovered (not-yet-committed) option -> dashed preview blocks.
     schedulePreviewState.previewCourse = course;
     schedulePreviewState.hover = selections;
@@ -144,11 +155,8 @@ class ComponentWizardService {
     isIncomplete: boolean;
     message: string;
   } {
-    if (!this.courseDataService) return { isIncomplete: false, message: '' };
-
     const steps = determineAvailableSteps(
       selectedCourse.course,
-      this.courseDataService,
       selectedCourse.selected.lecture ?? null,
     );
 

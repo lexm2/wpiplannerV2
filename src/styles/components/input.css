@@ -7,12 +7,12 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .field-label {
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   font-weight: var(--font-weight-medium);
   color: var(--color-text);
 }
@@ -23,19 +23,19 @@
 }
 
 /* Dimensions are rem so the field scales with root type; the 1px border and 2px
-   ring stay px as hairlines. reset.css:6 sets a universal 0.5s border-color
-   transition and none on box-shadow - declaring both here replaces that. */
+   ring stay px as hairlines. The shell owns focus for the control and its affixes. */
 .field-shell {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.75rem;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-3);
   background: var(--color-background);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    border-color var(--motion-standard) ease,
+    box-shadow var(--motion-standard) ease;
 }
 
 .field-shell:hover {
@@ -64,7 +64,7 @@
   background: none;
   color: var(--color-text);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
   line-height: 1.4;
 }
 
@@ -116,9 +116,9 @@
 .field-affix {
   display: flex;
   align-items: center;
-  gap: 0.225rem;
+  gap: var(--space-1);
   flex: 0 0 auto;
-  margin-left: 0.25rem;
+  margin-left: var(--space-1);
 }
 
 .field-affix button {
@@ -130,7 +130,7 @@
   border: 0;
   cursor: pointer;
   color: var(--color-text-secondary);
-  transition: color 0.18s ease;
+  transition: color var(--motion-standard) ease;
 }
 
 .field-affix button:hover {
@@ -143,6 +143,20 @@
   color: var(--color-primary);
 }
 
+/* The professor-search toggle's icon is 19px, too small to hit on a touch
+   screen. An invisible extension makes the hit area ~32x33 without moving
+   the icon: it reaches left into the field's padding and stops at the clear
+   button's side (half the gap) so the two never overlap. */
+.field-affix #search-mode-btn {
+  position: relative;
+}
+
+.field-affix #search-mode-btn::after {
+  content: '';
+  position: absolute;
+  inset: -7px -1.8px -7px -12px;
+}
+
 .field-affix button svg {
   display: block;
   width: 1.2rem;
@@ -150,7 +164,7 @@
 }
 
 .field-message {
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   line-height: 1.35;
   color: var(--color-danger);
 }
@@ -159,7 +173,7 @@
    already sat. Stays visible during an error; aria-describedby lists hint then
    message. Not a .field-message variant: that class means "the error". */
 .field-hint {
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   line-height: 1.35;
   color: var(--color-text-secondary);
 }
@@ -172,13 +186,10 @@
   cursor: not-allowed;
 }
 
-/* Filter-panel recipe. .filter-section is transparent, so these fields sit
-   directly on the dialog's --color-surface; filling them with it too keeps them
-   flush and border-defined rather than recessed, which is how .filter-search
-   and .filter-range-input input read before they moved onto this component. */
+/* Panel fields share the surface of the surrounding dialog section. */
 .field--panel .field-shell {
   background: var(--color-surface);
-  padding: 0.5rem;
+  padding: var(--space-2);
 }
 
 .field--panel .field-label {

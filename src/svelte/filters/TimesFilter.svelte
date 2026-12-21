@@ -1,7 +1,7 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import Button from '../ui/Button.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import { openModal } from '../../services/ui/uiState.svelte';
-  import { describeWindows } from '../../utils/timeWindows';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { TimesFilterCriteria } from '../../types/filters';
   import styles from '../../styles/components/time-grid.module.css';
@@ -13,14 +13,8 @@
   );
 
   const summary = $derived(
-    [
-      criteria?.windows?.length
-        ? describeWindows(criteria.windows, criteria.mode)
-        : 'Any time',
-      criteria?.includeAsync ? 'async included' : null,
-    ]
-      .filter(Boolean)
-      .join(' • '),
+    filterService.getActiveFilters().find(f => f.id === 'times')
+      ?.displayValue ?? 'Any time',
   );
 
   function clear(): void {
@@ -28,19 +22,19 @@
   }
 </script>
 
-<FilterSection title="Times">
+<ModalSection title="Times">
   {#snippet actions()}
     {#if criteria}
-      <button class="filter-clear-btn" onclick={clear}>Clear</button>
+      <Button compact onclick={clear}>Clear</Button>
     {/if}
   {/snippet}
 
   <div class={styles.panelRow}>
     <span class={styles.panelSummary}>{summary}</span>
-    <button
+    <Button
       id="edit-times-btn"
-      class="modal-btn btn-secondary"
-      onclick={() => openModal('time-grid')}>Edit times…</button
+      variant="secondary"
+      onclick={() => openModal('time-grid')}>Edit times…</Button
     >
   </div>
-</FilterSection>
+</ModalSection>

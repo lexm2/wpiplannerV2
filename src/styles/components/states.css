@@ -1,7 +1,14 @@
 .loading-message,
 .empty-state {
   text-align: center;
-  padding: 2rem;
+  padding: var(--space-8);
   color: var(--color-text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
+}
+
+.planner-card {
+  padding: var(--space-3);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
 }

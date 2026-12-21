@@ -1,126 +1,62 @@
 import { test, expect, type Page } from './fixtures';
-import { fileURLToPath } from 'node:url';
+import { PDF_JS_NOISE, openSheet } from './degreePage';
 
 /**
- * The Degree page above phone width: one toolbar row, the Assign menu's
- * bucket progress, the To place list wherever the rail would stack, and the
- * Move sheet on touch screens of any size.
+ * Where the list stands and how the sheet fits at each width: the list is a
+ * column beside the sheet, or a strip under it below 992px, and the sheet
+ * fills the width it is given until the student zooms.
  */
 
-const fixture = fileURLToPath(
-  new URL('../fixtures/academic-progress-sample.xlsx', import.meta.url),
-);
+test.use({ expectedConsole: PDF_JS_NOISE });
 
-/** Load the app, import the fixture, and put two courses in the schedule. */
-async function setup(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-  await page.click('#degree-tab');
-  await page.setInputFiles('#degree-import-file', fixture);
-  const warning = page.locator('[data-modal-type="degree-import-warning"]');
-  await warning.getByRole('button', { name: 'Got it' }).click();
-  await warning.waitFor({ state: 'detached' });
-  await page.evaluate(async () => {
-    const s = (window as any).services;
-    const deps = s.courseDataService.getAllDepartments();
-    for (const n of ['1004', '2102']) {
-      const course = deps
-        .find((d: any) => d.abbreviation === 'CS')
-        .courses.find((c: any) => c.number === n);
-      await s.courseSelectionService.selectCourse(course);
-    }
-  });
-}
+const rect = async (page: Page, selector: string) =>
+  (await page.locator(selector).boundingBox())!;
 
 test.describe('at 1280x800', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('search, status and layout share one toolbar row', async ({ page }) => {
-    await setup(page);
-    const centre = (sel: string) =>
-      page.locator(sel).evaluate(e => {
-        const r = e.getBoundingClientRect();
-        return Math.round(r.top + r.height / 2);
-      });
-    const row = await centre('#degree-course-search');
-    expect(await centre('.degree-filter-chip >> nth=0')).toBe(row);
-    expect(await centre('#degree-view-grid')).toBe(row);
-
-    // The legend explains only the bar colours; the cards' pills name status.
-    await expect(page.locator('.degree-legend-item')).toHaveText([
-      'Completed',
-      'Planned',
-      'Schedule',
-    ]);
-    // The total is the progress bar's label, not a fourth stat.
-    await expect(page.locator('.degree-stat-label')).toHaveText([
-      'Earned',
-      'In progress',
-      'Transfer',
-    ]);
-    await expect(page.locator('.degree-rail .course-badge')).toHaveCount(0);
-  });
-
-  test('the Assign menu shows each bucket’s progress and fits on screen', async ({
+  test('the list stands beside the sheet, which fits its width until zoomed, and stays put', async ({
+    app,
     page,
   }) => {
-    await setup(page);
-    await page.locator('.degree-rail .assign-menu-trigger').first().click();
-    const popup = page.locator('.assign-menu-popup');
-    await expect(popup).toBeVisible();
+    await openSheet(app, page, ['CS 3733']);
+    const list = await rect(page, '.degree-list');
+    const pane = await rect(page, '.sheet-pane');
+    const sheet = await rect(page, '.sheet-page');
+    expect(list.x + list.width).toBeLessThanOrEqual(pane.x + 1);
+    expect(sheet.width).toBeLessThanOrEqual(pane.width);
+    expect(pane.width - sheet.width).toBeLessThan(30);
 
-    // The first rail course has no room above it, so the menu drops down
-    // rather than running under the app header.
-    const header = (await page.locator('.app-header').boundingBox())!;
-    const box = (await popup.boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
+    // The sheet does not move when a course is picked up.
+    await page.locator('.course-tile').first().click();
+    expect(await rect(page, '.sheet-page')).toEqual(sheet);
+    await page.keyboard.press('Escape');
 
-    await expect(
-      popup.locator('.assign-menu-bucket', { hasText: 'Core' }),
-    ).toContainText('credits left');
-    // Degree-wide buckets are offered only while the page shows them.
-    await expect(
-      popup.locator('.assign-menu-bucket', { hasText: 'Total Credits' }),
-    ).toHaveCount(0);
+    // Zooms in and out, and back to fitting.
+    const fit = page.locator('.sheet-zoom-fit');
+    const width = async () => (await rect(page, '.sheet-page')).width;
+    const fitted = await width();
+    await expect(fit).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    expect(await width()).toBeGreaterThan(fitted);
+    await expect(fit).toHaveAttribute('aria-pressed', 'false');
+    await page.getByRole('button', { name: 'Zoom out' }).click();
+    await page.getByRole('button', { name: 'Zoom out' }).click();
+    expect(await width()).toBeLessThan(fitted);
+    await fit.click();
+    expect(await width()).toBeCloseTo(fitted, 0);
   });
 });
 
 test.describe('at 755x800', () => {
   test.use({ viewport: { width: 755, height: 800 } });
 
-  test('unplaced courses are listed at the top instead of a stacked rail', async ({
-    page,
-  }) => {
-    await setup(page);
-    await expect(page.locator('.degree-rail')).toHaveCount(0);
-    await expect(page.locator('.degree-to-place-row')).toHaveCount(2);
-
-    await page.locator('.degree-to-place-row').first().click();
-    const sheet = page.locator('[data-modal-type="move-course"]');
-    await sheet.locator('.move-sheet-bucket', { hasText: 'Core' }).click();
-    await expect(page.locator('.degree-to-place-row')).toHaveCount(1);
-  });
-});
-
-test.describe('on a 1280x800 touch screen', () => {
-  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: true });
-
-  test('Assign opens the Move sheet, since touch cannot drag', async ({
-    page,
-  }) => {
-    await setup(page);
-    await page.locator('.degree-rail .assign-menu-trigger').first().tap();
-    await expect(page.locator('[data-modal-type="move-course"]')).toBeVisible();
-    await expect(page.locator('.assign-menu-popup')).toHaveCount(0);
-    await expect(page.locator('.degree-rail-hint')).toContainText(
-      'Assign button',
-    );
+  test('the list is a strip under the sheet', async ({ app, page }) => {
+    await openSheet(app, page, ['CS 3733']);
+    const list = await rect(page, '.degree-list');
+    const pane = await rect(page, '.sheet-pane');
+    expect(list.y).toBeGreaterThanOrEqual(pane.y + pane.height - 1);
+    expect(list.height).toBeLessThan(110);
+    expect(Math.round(list.y + list.height)).toBeLessThanOrEqual(800);
   });
 });

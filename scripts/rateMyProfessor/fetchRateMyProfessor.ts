@@ -1,13 +1,14 @@
-/**
- * Script to fetch Rate My Professor data for WPI professors
- * Uses direct GraphQL queries to the Rate My Professors API
- */
+// Fetches WPI's professors from the Rate My Professors GraphQL API.
 
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import type { Professor, RateMyProfessorData, School } from './types';
+import type {
+  Professor,
+  RateMyProfessorData,
+  School,
+} from '../../src/types/rateMyProfessor';
 
-// WPI School Information (obtained from https://www.ratemyprofessors.com/school/1220)
+// From https://www.ratemyprofessors.com/school/1220.
 const WPI_LEGACY_ID = 1220;
 const WPI_SCHOOL_NAME = 'Worcester Polytechnic Institute';
 const WPI_SCHOOL_CITY = 'Worcester';
@@ -16,7 +17,6 @@ const WPI_SCHOOL_STATE = 'MA';
 // Encode school ID for GraphQL API (format: "School-{id}" in base64)
 const WPI_SCHOOL_ID = Buffer.from(`School-${WPI_LEGACY_ID}`).toString('base64');
 
-// Rate My Professors GraphQL API endpoint
 const GRAPHQL_URL = 'https://www.ratemyprofessors.com/graphql';
 
 // Authorization token (from @mtucourses/rate-my-professors library)
@@ -24,7 +24,6 @@ const AUTH_TOKEN = 'dGVzdDp0ZXN0';
 
 const OUTPUT_PATH = path.join(process.cwd(), 'public', 'rateMyProfessor.json');
 
-// Rate limiting configuration
 const DELAY_BETWEEN_REQUESTS_MS = 100;
 const REQUEST_TIMEOUT_MS = 15000;
 
@@ -32,11 +31,31 @@ const REQUEST_TIMEOUT_MS = 15000;
 // it; CI commits whatever gets written, so an API outage must not wipe the data.
 const MIN_RESULT_RATIO = 0.5;
 
+// The fields searchTeachers selects, as the API returns them.
+interface TeacherNode {
+  id: string;
+  legacyId: number;
+  firstName: string;
+  lastName: string;
+  department: string | null;
+  avgRating: number | null;
+  avgDifficulty: number | null;
+  numRatings: number | null;
+  wouldTakeAgainPercent: number | null;
+}
+
+interface SearchTeachersData {
+  newSearch: { teachers: { edges: { node: TeacherNode }[] } | null };
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function graphqlRequest(query: string, variables: any): Promise<any> {
+async function graphqlRequest(
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<SearchTeachersData> {
   const response = await fetch(GRAPHQL_URL, {
     method: 'POST',
     headers: {
@@ -54,7 +73,10 @@ async function graphqlRequest(query: string, variables: any): Promise<any> {
     throw new Error(`HTTP error! status: ${response.status}`);
   }
 
-  const result = await response.json();
+  const result = (await response.json()) as {
+    data: SearchTeachersData;
+    errors?: unknown;
+  };
 
   if (result.errors) {
     throw new Error(`GraphQL error: ${JSON.stringify(result.errors)}`);
@@ -68,8 +90,8 @@ async function graphqlRequest(query: string, variables: any): Promise<any> {
  */
 async function searchTeachers(
   schoolID: string,
-  query: string = '*',
-): Promise<any[]> {
+  query: string,
+): Promise<TeacherNode[]> {
   const graphqlQuery = `
     query NewSearchTeachersQuery($query: TeacherSearchQuery!) {
       newSearch {
@@ -109,80 +131,69 @@ async function searchTeachers(
     return [];
   }
 
-  return data.newSearch.teachers.edges.map((edge: any) => edge.node);
+  return data.newSearch.teachers.edges.map(edge => edge.node);
 }
 
-/**
- * Fetch all professors for WPI by searching through the alphabet
- */
 async function fetchWPIProfessors(): Promise<Professor[]> {
   console.log(`Searching for professors at ${WPI_SCHOOL_NAME}...`);
 
-  try {
-    // The API doesn't support getting all teachers at once, so we search by letter
-    // This is a workaround to get as many professors as possible
-    const allTeachers = new Map<string, any>();
-    const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
-    const failedLetters: string[] = [];
+  // The API can't list every teacher at once, so search letter by letter.
+  const allTeachers = new Map<string, TeacherNode>();
+  const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
+  const failedLetters: string[] = [];
 
-    console.log('Searching through alphabet to find all professors...');
+  console.log('Searching through alphabet to find all professors...');
 
-    for (const letter of letters) {
-      try {
-        await sleep(DELAY_BETWEEN_REQUESTS_MS);
-        const teachers = await searchTeachers(WPI_SCHOOL_ID, letter);
+  for (const letter of letters) {
+    try {
+      await sleep(DELAY_BETWEEN_REQUESTS_MS);
+      const teachers = await searchTeachers(WPI_SCHOOL_ID, letter);
 
-        for (const teacher of teachers) {
-          // Use ID as key to avoid duplicates
-          if (!allTeachers.has(teacher.id)) {
-            allTeachers.set(teacher.id, teacher);
-          }
+      for (const teacher of teachers) {
+        // A teacher turns up under several letters.
+        if (!allTeachers.has(teacher.id)) {
+          allTeachers.set(teacher.id, teacher);
         }
-
-        process.stdout.write(
-          `\rProgress: ${letter.toUpperCase()} (${allTeachers.size} unique professors found)`,
-        );
-      } catch (error) {
-        console.error(`\nFailed to search for letter ${letter}:`, error);
-        failedLetters.push(letter);
       }
-    }
 
-    // A missing letter silently drops every professor only it would find
-    if (failedLetters.length > 0) {
-      throw new Error(
-        `Search failed for letter(s): ${failedLetters.join(', ')}`,
+      process.stdout.write(
+        `\rProgress: ${letter.toUpperCase()} (${allTeachers.size} unique professors found)`,
       );
+    } catch (error) {
+      console.error(`\nFailed to search for letter ${letter}:`, error);
+      failedLetters.push(letter);
     }
-
-    console.log(`\n\nFound ${allTeachers.size} unique professors.`);
-
-    const teachers = Array.from(allTeachers.values());
-
-    if (teachers.length === 0) {
-      throw new Error('No professors found for WPI');
-    }
-
-    // The search nodes already carry the rating fields, so no per-teacher
-    // detail request is needed.
-    const professors: Professor[] = teachers.map((teacher): Professor => ({
-      id: teacher.id,
-      legacyId: teacher.legacyId,
-      firstName: teacher.firstName,
-      lastName: teacher.lastName,
-      department: teacher.department || 'Unknown',
-      avgRating: teacher.avgRating || 0,
-      avgDifficulty: teacher.avgDifficulty || 0,
-      numRatings: teacher.numRatings || 0,
-      wouldTakeAgainPercent: teacher.wouldTakeAgainPercent ?? null,
-      profileUrl: `https://www.ratemyprofessors.com/professor/${teacher.legacyId}`,
-    }));
-
-    return professors;
-  } catch (error) {
-    console.error('Error fetching professors:', error);
-    throw error;
   }
+
+  // A missing letter silently drops every professor only it would find
+  if (failedLetters.length > 0) {
+    throw new Error(`Search failed for letter(s): ${failedLetters.join(', ')}`);
+  }
+
+  console.log(`\n\nFound ${allTeachers.size} unique professors.`);
+
+  const teachers = Array.from(allTeachers.values());
+
+  if (teachers.length === 0) {
+    throw new Error('No professors found for WPI');
+  }
+
+  // The search nodes already carry the rating fields, so no per-teacher
+  // detail request is needed.
+  const professors: Professor[] = teachers.map((teacher): Professor => ({
+    id: teacher.id,
+    legacyId: teacher.legacyId,
+    firstName: teacher.firstName,
+    lastName: teacher.lastName,
+    department: teacher.department || 'Unknown',
+    avgRating: teacher.avgRating || 0,
+    avgDifficulty: teacher.avgDifficulty || 0,
+    numRatings: teacher.numRatings || 0,
+    wouldTakeAgainPercent: teacher.wouldTakeAgainPercent ?? null,
+    profileUrl: `https://www.ratemyprofessors.com/professor/${teacher.legacyId}`,
+  }));
+
+  return professors;
 }
 
 /**
@@ -208,18 +219,13 @@ async function checkAgainstExisting(totalProfessors: number): Promise<void> {
 }
 
 async function saveToFile(data: RateMyProfessorData): Promise<void> {
-  try {
-    const dataDir = path.dirname(OUTPUT_PATH);
-    await fs.mkdir(dataDir, { recursive: true });
+  const dataDir = path.dirname(OUTPUT_PATH);
+  await fs.mkdir(dataDir, { recursive: true });
 
-    await fs.writeFile(OUTPUT_PATH, JSON.stringify(data, null, 2), 'utf-8');
+  await fs.writeFile(OUTPUT_PATH, JSON.stringify(data, null, 2), 'utf-8');
 
-    console.log(`\nData successfully saved to ${OUTPUT_PATH}`);
-    console.log(`Total professors: ${data.totalProfessors}`);
-  } catch (error) {
-    console.error('Error saving file:', error);
-    throw error;
-  }
+  console.log(`\nData successfully saved to ${OUTPUT_PATH}`);
+  console.log(`Total professors: ${data.totalProfessors}`);
 }
 
 async function main() {

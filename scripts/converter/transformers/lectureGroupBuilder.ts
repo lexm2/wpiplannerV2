@@ -10,7 +10,7 @@ export function buildLectureGroups(
   for (const lecture of categorized.lectures) {
     // Handle GPS sections without cluster or Interest Lists
     // These cannot be combined with other sections
-    if ((lecture.isGps && !lecture.note) || lecture.isInterestList) {
+    if ((lecture.isGps && !lecture.cluster) || lecture.isInterestList) {
       lectureGroups.push({
         section: lecture,
         compatibleDiscussions: [],

@@ -1,7 +1,7 @@
 /**
  * The single place that maps a degree course (a Workday code string + academic
- * period) onto a catalog {@link Course}. degreeBuckets and degreePlanService use
- * it to take a tile back to its catalog entry. Pure (no service/state deps) so
+ * period) onto a catalog {@link Course}. The sheet entries and degreePlanService
+ * use it to take a course back to its catalog entry. Pure (no service/state deps) so
  * it's unit-testable.
  */
 import type { AppliedCourse } from '../../types/degree';
@@ -21,6 +21,15 @@ export function academicYearForPeriod(
 }
 
 /**
+ * Whether a transcript line's code can be a course's: it opens with a
+ * department in capitals. Other lines have reached the Degree page as courses,
+ * one of them called "Graded". A missing number is let through, since projects
+ * may be registered without one ("CS MQP").
+ */
+export const isCourseCode = (code: string): boolean =>
+  /^[A-Z]{2,}(?![a-z])/.test(code.trim());
+
+/**
  * Candidate {dept, number} pairs parsed from a course code, handling cross-listed
  * codes ("CS 2022/ MA 2201") and both spaced ("CS 3013") and unspaced ("CS3013") forms.
  */
@@ -33,6 +42,11 @@ export function candidateCodes(
     if (m) out.push({ dept: m[1].toUpperCase(), number: m[2] });
   }
   return out;
+}
+
+/** Every "DEPT NUM" a code names, cross-listings split. */
+export function canonicalCodes(code: string): string[] {
+  return candidateCodes(code).map(c => `${c.dept} ${c.number}`);
 }
 
 export interface FindCatalogCourseOptions {

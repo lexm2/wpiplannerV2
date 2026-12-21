@@ -14,20 +14,31 @@
 /* The border sits on the same edge as the handle, so the seam the user grabs is
    the line they see. */
 .side-panel-right {
-  border-right: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-rule);
 }
 
 .side-panel-left {
-  border-left: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-rule);
+}
+
+/* The page bounds exclude the top header and the phone's bottom tab bar.
+   Keep both the panel and its dimming layer inside those bounds. Clipped, not
+   just hidden: a closed drawer parked past the edge would otherwise be
+   somewhere the page can be scrolled to sideways. Unlike hidden, clip leaves a
+   flex item's minimum height at its content's. */
+.app-body:has(.side-panel-drawer) {
+  position: relative;
+  overflow: clip;
+  min-height: 0;
 }
 
 /* Drawer mode - SidePanel sets .side-panel-drawer wherever its page hides the
    panel (drawerState.svelte.ts). Closed, it is parked off screen and
    `visibility: hidden`, so nothing in it can be tabbed to or read out; the
-   visibility flip waits for the slide-out to finish. Fixed positioning also
+   visibility flip waits for the slide-out to finish. Absolute positioning also
    takes it out of the page grid, which then lays out as if it were absent. */
 .side-panel.side-panel-drawer {
-  position: fixed;
+  position: absolute;
   top: 0;
   bottom: 0;
   height: auto;
@@ -40,8 +51,8 @@
   box-shadow: var(--effect-shadow-large);
   visibility: hidden;
   transition:
-    transform 0.25s ease,
-    visibility 0s linear 0.25s;
+    transform var(--motion-standard) ease,
+    visibility 0s linear var(--motion-standard);
 }
 
 .side-panel-drawer.side-panel-right {
@@ -57,7 +68,7 @@
 .side-panel-drawer.side-panel-open {
   visibility: visible;
   transform: none;
-  transition: transform 0.25s ease;
+  transition: transform var(--motion-standard) ease;
 }
 
 /* Following a finger (SidePanel's swipe to close): no easing to lag behind. */
@@ -65,14 +76,8 @@
   transition: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .side-panel.side-panel-drawer {
-    transition: none;
-  }
-}
-
 .side-panel-backdrop {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 79;
   background-color: rgba(0, 0, 0, 0.5);
@@ -87,30 +92,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 0.75rem 0 1.5rem;
-  border-bottom: 1px solid var(--color-border);
+  padding: 0 var(--space-3) 0 var(--space-6);
+  border-bottom: 1px solid var(--color-rule);
   background: var(--color-surface);
 }
 
 .side-panel-drawer-title {
-  font-size: 1rem;
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text);
-}
-
-.side-panel-drawer-close {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  line-height: 1;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--effect-border-radius);
-}
-
-.side-panel-drawer-close:hover {
-  background-color: var(--color-surface-hover);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text);
 }
 
@@ -118,13 +107,13 @@
    breakpoints as drawerState.svelte.ts. */
 button.drawer-toggle {
   display: none;
-  gap: 0.4rem;
-  font-size: 0.875rem;
+  gap: var(--space-2);
+  font-size: var(--font-size-detail);
 }
 
 .drawer-toggle-icon {
-  width: 18px;
-  height: 18px;
+  width: var(--icon-medium);
+  height: var(--icon-medium);
   flex-shrink: 0;
 }
 
@@ -137,11 +126,11 @@ button.drawer-toggle {
 .drawer-toggle-count {
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-card);
   background: var(--color-primary);
   color: var(--color-text-inverse);
-  font-size: 0.7rem;
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-heavy);
   line-height: 18px;
   text-align: center;
@@ -166,11 +155,6 @@ button.drawer-toggle {
     display: none;
   }
 
-  /* The Degree page's slot in the bottom bar (ToPlaceButton.svelte). */
-  button.drawer-toggle-to-place {
-    display: inline-flex;
-  }
-
   .drawer-toggle-count {
     position: absolute;
     top: 2px;
@@ -181,17 +165,11 @@ button.drawer-toggle {
      and the close button is a full 44px target whose icon lines up with that
      gutter's right edge. */
   .side-panel-drawer-bar {
-    padding: 0 0.25rem 0 1rem;
-  }
-
-  .side-panel-drawer-close {
-    width: 44px;
-    height: 44px;
-    padding: 0;
+    padding: 0 var(--space-1) 0 var(--space-4);
   }
 
   /* Inside the button, so the bar's edge does not clip the ring. */
-  .side-panel-drawer-close:focus-visible {
+  .side-panel-drawer-bar .close-button:focus-visible {
     outline-offset: -2px;
   }
 }

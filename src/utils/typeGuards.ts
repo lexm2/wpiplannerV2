@@ -1,4 +1,4 @@
-import { SelectedCourse } from '../types/schedule';
+import { AcademicTerm, SelectedCourse } from '../types/schedule';
 import { sectionsOf } from './courseUtils';
 
 /** Type guards and validation utilities for runtime data integrity checks. */
@@ -14,20 +14,46 @@ export function getComputedTerm(sc: SelectedCourse): string | null {
 }
 
 /** The four quarter terms, in academic-year order. */
-export const QUARTER_TERMS: readonly string[] = ['A', 'B', 'C', 'D'];
+export const QUARTERS = [
+  AcademicTerm.A,
+  AcademicTerm.B,
+  AcademicTerm.C,
+  AcademicTerm.D,
+] as const;
+export type Quarter = 'A' | 'B' | 'C' | 'D';
+/** Every term a section can have, quarters first. */
+export const TERMS = [...QUARTERS, AcademicTerm.F, AcademicTerm.S] as const;
+
+/** QUARTERS as strings, to look up any term in. */
+export const QUARTER_TERMS: readonly string[] = [...QUARTERS];
 /** Semester terms: F runs through A and B, S through C and D. */
 export const SEMESTER_TERMS: readonly string[] = ['F', 'S'];
-/** Every term a section can have, quarters first. */
-export const TERM_ORDER: readonly string[] = [
-  ...QUARTER_TERMS,
-  ...SEMESTER_TERMS,
-];
+/** TERMS as strings, to look up any term in. */
+export const TERM_ORDER: readonly string[] = [...TERMS];
+
+/** A term's place in TERM_ORDER; terms outside it go last. */
+export function termRank(term: string): number {
+  const i = TERM_ORDER.indexOf(term);
+  return i === -1 ? TERM_ORDER.length : i;
+}
+
+const TERM_NAMES: Record<string, { short: string; long: string }> = {
+  A: { short: 'A Term', long: 'A Term (Fall 1)' },
+  B: { short: 'B Term', long: 'B Term (Fall 2)' },
+  C: { short: 'C Term', long: 'C Term (Spring 1)' },
+  D: { short: 'D Term', long: 'D Term (Spring 2)' },
+  F: { short: 'Fall semester', long: 'Fall semester (A and B terms)' },
+  S: { short: 'Spring semester', long: 'Spring semester (C and D terms)' },
+};
+
+/** A term's display name; 'long' says where it falls in the year. */
+export function termName(term: string, form: 'short' | 'long' = 'short') {
+  return TERM_NAMES[term]?.[form] ?? `${term} Term`;
+}
 
 /** A tooltip for a semester term's badge, which a single letter undersells. */
 export function semesterTermLabel(term: string): string | undefined {
-  if (term === 'F') return 'Fall semester (A and B terms)';
-  if (term === 'S') return 'Spring semester (C and D terms)';
-  return undefined;
+  return SEMESTER_TERMS.includes(term) ? termName(term, 'long') : undefined;
 }
 
 /**

@@ -1,6 +1,7 @@
 import { getAllSections } from '../utils/courseUtils';
+import { seatStatus, type SeatStatus } from '../utils/seats';
 import { QUARTER_TERMS, TERM_ORDER } from '../utils/typeGuards';
-import { rateMyProfessorService } from '../services/external/RateMyProfessorService';
+import { instructorsOf } from '../utils/sectionDisplay';
 import type { Course, Section } from '../types/types';
 
 /**
@@ -11,37 +12,38 @@ import type { Course, Section } from '../types/types';
 
 const MAX_BADGES = 100;
 
-type ProfLink = { text: string; url: string | null };
-
 interface SectionBadge {
+  crn: number;
   key: string;
   number: string;
-  isFull: boolean;
-  profPlain: string;
-  profs: ProfLink[];
+  status: SeatStatus;
+  instructors: string[];
 }
 
 interface TermInfo {
   term: string;
-  available: boolean;
-  allFull: boolean;
+  status: SeatStatus | 'unavailable';
 }
 
 export interface CourseView {
   course: Course;
   hasWarning: boolean;
   terms: TermInfo[];
-  sectionsByTerm: Map<
-    string,
-    { badges: SectionBadge[]; overflow: number; allFull: boolean }
-  >;
+  sectionsByTerm: Map<string, TermSections>;
 }
 
-function isMeaningfulProf(prof: string): boolean {
-  return (
-    !!prof && prof !== 'TBA' && prof !== 'Not Assigned' && prof.trim() !== ''
-  );
+export interface TermSections {
+  term: string;
+  badges: SectionBadge[];
+  overflow: number;
 }
+
+/** Why a term's badge is not simply open; other statuses need no tooltip. */
+export const TERM_STATUS_TITLES: Partial<Record<TermInfo['status'], string>> = {
+  full: 'All sections full',
+  interest:
+    'Only an interest list is shown - other sections are not scheduled or are hidden by your filters',
+};
 
 // Identity-keyed memo: a CourseView depends only on the Course object, which is
 // a `$state.raw` value replaced wholesale on data refresh - so a cache hit means
@@ -61,8 +63,7 @@ export function buildCourseView(course: Course): CourseView {
     sectionsByTermRaw.get(term)!.push(section);
   }
 
-  const hasWarning =
-    allSecs.length > 0 && allSecs.every(s => s.seatsAvailable <= 0);
+  const hasWarning = seatStatus(allSecs) === 'full';
 
   // Quarters always get a badge (greyed when not offered) so rows line up;
   // semester terms only when the course offers them.
@@ -73,15 +74,11 @@ export function buildCourseView(course: Course): CourseView {
     const secs = sectionsByTermRaw.get(term);
     return {
       term,
-      available: !!secs,
-      allFull: !!secs && secs.every(s => s.seatsAvailable <= 0),
+      status: secs ? seatStatus(secs) : 'unavailable',
     };
   });
 
-  const sectionsByTerm = new Map<
-    string,
-    { badges: SectionBadge[]; overflow: number; allFull: boolean }
-  >();
+  const sectionsByTerm = new Map<string, TermSections>();
   for (const term of TERM_ORDER) {
     const sections = sectionsByTermRaw.get(term);
     if (!sections) continue;
@@ -99,7 +96,7 @@ export function buildCourseView(course: Course): CourseView {
         return;
       }
       const withProf = group.filter(s =>
-        s.periods.some(p => isMeaningfulProf(p.professor)),
+        s.periods.some(p => p.instructors.length > 0),
       );
       if (withProf.length > 0) deduped.push(...withProf);
       else deduped.push(group[0]);
@@ -107,33 +104,18 @@ export function buildCourseView(course: Course): CourseView {
 
     const total = deduped.length;
     const display = deduped.slice(0, MAX_BADGES);
-    const badges: SectionBadge[] = display.map((section, i) => {
-      const profSet = new Set<string>();
-      section.periods.forEach(p => {
-        if (isMeaningfulProf(p.professor)) profSet.add(p.professor);
-      });
-      const profArray = Array.from(profSet);
-      const profPlain = profArray.join(', ') || 'TBA';
-      const profs: ProfLink[] =
-        profArray.length > 0
-          ? profArray.map(prof => ({
-              text: prof,
-              url: rateMyProfessorService.getProfessorRMPUrl(prof),
-            }))
-          : [{ text: 'TBA', url: null }];
-      return {
-        key: `${section.number}-${i}`,
-        number: section.number,
-        isFull: section.seatsAvailable <= 0,
-        profPlain,
-        profs,
-      };
-    });
+    const badges: SectionBadge[] = display.map((section, i) => ({
+      key: `${section.number}-${i}`,
+      crn: section.crn,
+      number: section.number,
+      status: seatStatus([section]),
+      instructors: instructorsOf(section),
+    }));
 
     sectionsByTerm.set(term, {
+      term,
       badges,
       overflow: total > MAX_BADGES ? total - MAX_BADGES : 0,
-      allFull: sections.every(s => s.seatsAvailable <= 0),
     });
   }
 

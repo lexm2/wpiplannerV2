@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import CloseButton from './ui/CloseButton.svelte';
   import ResizeHandle from './ResizeHandle.svelte';
   import type { PanelWidthConfig } from './panelWidths';
   import { trapFocus } from './modals/trapFocus';
@@ -103,7 +104,23 @@
   // focus back to the opener - attached only while the drawer is open.
   function focusTrap(node: HTMLElement): () => void {
     const trap = trapFocus(node);
-    return () => trap.destroy();
+    // The navigation stays outside the backdrop. Dismiss the drawer before
+    // the tapped tab or settings button handles the same click.
+    function onHeaderClick(event: MouseEvent): void {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest('.app-header'))
+        return;
+      if (!drawer || !isTopmostDrawer(drawer.id)) return;
+      // Tapping the opener again should close the drawer without reopening it.
+      if (target.closest('.drawer-toggle[aria-expanded="true"]'))
+        event.stopPropagation();
+      close();
+    }
+    document.addEventListener('click', onHeaderClick, true);
+    return () => {
+      document.removeEventListener('click', onHeaderClick, true);
+      trap.destroy();
+    };
   }
 
   let backdrop = $state<HTMLDivElement | null>(null);
@@ -168,12 +185,7 @@
   {#if asDrawer && drawer}
     <div class="side-panel-drawer-bar">
       <h2 class="side-panel-drawer-title">{drawer.title}</h2>
-      <button
-        type="button"
-        class="side-panel-drawer-close"
-        aria-label="Close {drawer.title}"
-        onclick={close}>&times;</button
-      >
+      <CloseButton label="Close {drawer.title}" onclick={close} />
     </div>
   {/if}
   {@render children()}

@@ -3,7 +3,10 @@
  * hidden because of its own chosen sections.
  */
 import { describe, it, expect } from 'vitest';
-import { ConflictFilter } from '../../src/core/filtering/filters/ConflictFilter';
+import {
+  ConflictFilter,
+  setActiveScheduleSource,
+} from '../../src/core/filtering/filters/ConflictFilter';
 import {
   DayOfWeek,
   PeriodType,
@@ -27,7 +30,7 @@ function mondayAt10(number: string): Section {
     periods: [
       {
         type: PeriodType.LECTURE,
-        professor: 'Prof X',
+        instructors: ['Prof X'],
         startTime: { hours: 10, minutes: 0 },
         endTime: { hours: 10, minutes: 50 },
         location: 'SH',
@@ -51,6 +54,9 @@ function course(id: string, lectures: Section[]): Course {
     description: '',
     departmentAbbr: id.replace(/\d+$/, ''),
     departmentName: '',
+    crossListedWith: [],
+    degreeAttributes: [],
+    courseTypes: [],
     minCredits: 3,
     maxCredits: 3,
     lectures: lectures.map(section => ({
@@ -80,14 +86,19 @@ describe('ConflictFilter.apply with selected sections', () => {
       lockedSections: new Set(),
     },
   ];
+  setActiveScheduleSource({
+    calendarSlots: () => [],
+    selectedCourses: () => selection,
+  });
   const result = new ConflictFilter().apply(
     [
       unit(cs2102, chosen),
       unit(cs2102, alternative),
       unit(ma1022, otherSection),
     ],
-    { avoidConflicts: true, blockedSlots: [], selectedCourses: selection },
+    { avoidConflicts: true, blockedSlots: [] },
   );
+  setActiveScheduleSource(null);
   const kept = result.map(fs => `${fs.course.id} ${fs.section.number}`);
 
   it('hides other courses that clash with a selected section', () => {

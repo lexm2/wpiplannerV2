@@ -1,9 +1,16 @@
-import { AvailabilityFilterCriteria } from '../../../types/filters';
+import {
+  AvailabilityFilterCriteriaSchema,
+  type AvailabilityFilterCriteria,
+} from '../../../types/filters';
 import { SectionBasedFilter } from '../SectionFilterPipeline';
 import type { FilterableSection } from '../../../types/filterableUnit';
 
 export class AvailabilityFilter implements SectionBasedFilter {
-  readonly id = 'availability';
+  static readonly id = 'availability';
+  static readonly judges = 'section';
+  static readonly criteria = AvailabilityFilterCriteriaSchema;
+  readonly id = AvailabilityFilter.id;
+  readonly criteria = AvailabilityFilter.criteria;
   readonly name = 'Availability';
   readonly description = 'Show only courses with available seats';
   readonly priority = 50;
@@ -12,7 +19,11 @@ export class AvailabilityFilter implements SectionBasedFilter {
     sections: FilterableSection[],
     criteria: AvailabilityFilterCriteria,
   ): FilterableSection[] {
-    if (!criteria.availableOnly && !criteria.minAvailable) {
+    if (
+      !criteria.availableOnly &&
+      !criteria.minAvailable &&
+      criteria.maxWaitlisted === undefined
+    ) {
       return sections;
     }
 
@@ -28,23 +39,25 @@ export class AvailabilityFilter implements SectionBasedFilter {
         return false;
       }
 
+      if (
+        criteria.maxWaitlisted !== undefined &&
+        fs.section.actualWaitlist > criteria.maxWaitlisted
+      ) {
+        return false;
+      }
+
       return true;
     });
   }
 
-  isValidCriteria(criteria: unknown): criteria is AvailabilityFilterCriteria {
-    if (!criteria || typeof criteria !== 'object') return false;
-    const c = criteria as Record<string, unknown>;
-    if (typeof c.availableOnly !== 'boolean') {
-      return false;
-    }
-    if (c.minAvailable !== undefined && typeof c.minAvailable !== 'number') {
-      return false;
-    }
-    return true;
+  getDisplayValue(criteria: AvailabilityFilterCriteria): string {
+    const base = this.seatsDisplay(criteria);
+    if (criteria.maxWaitlisted === undefined) return base;
+    const waitlist = `Waitlist at most ${criteria.maxWaitlisted}`;
+    return base === 'All courses' ? waitlist : `${base}, ${waitlist}`;
   }
 
-  getDisplayValue(criteria: AvailabilityFilterCriteria): string {
+  private seatsDisplay(criteria: AvailabilityFilterCriteria): string {
     if (criteria.availableOnly && criteria.minAvailable) {
       return `Available seats (min ${criteria.minAvailable})`;
     }

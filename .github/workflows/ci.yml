@@ -2,8 +2,9 @@ name: CI
 
 # Gates code changes before they can reach master. The deploy pipeline
 # (update-course-data.yml) carries its own lighter gate — typecheck + unit tests
-# only — because it runs on a schedule and must not download a browser or be
-# blocked by an e2e flake. The full suite lives here instead.
+# without the real-catalog files — because it runs on a schedule and must not
+# download a browser or be blocked by an e2e flake or a course dropped from the
+# refreshed catalog. The e2e suite lives here instead.
 on:
   pull_request:
   push:
@@ -55,8 +56,6 @@ jobs:
         run: bun run test
 
       - name: Build
-        env:
-          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
         run: bun run build
 
   e2e:
@@ -79,7 +78,8 @@ jobs:
       - name: Install Firefox
         run: bunx playwright install --with-deps firefox
 
-      # playwright.config.ts's webServer spawns its own vite on :3000. Course
-      # data and the degree fixture are committed, so no live WPI fetch happens.
-      - name: Run e2e tests
+      # playwright.config.ts's webServer builds the app in development mode and
+      # serves it on :3100. Course data and the degree fixture are committed, so
+      # no live WPI fetch happens.
+      - name: Run the e2e suite
         run: bun run test:e2e

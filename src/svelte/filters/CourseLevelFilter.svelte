@@ -1,31 +1,23 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import SegmentButton from '../ui/SegmentButton.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
-  import type { Course } from '../../types/types';
-  import type { AcademicTerm } from '../../types/schedule';
-  import type {
-    GraduateLevelFilterCriteria,
-    TermFilterCriteria,
-  } from '../../types/filters';
+  import { slideFade } from '../transitions';
+  import { UNDERGRAD_LEVELS } from '../../types/filters';
+  import type { GraduateLevelFilterCriteria } from '../../types/filters';
 
-  let {
-    filterService,
-    allCourses,
-  }: { filterService: FilterService; allCourses: Course[] } = $props();
+  let { filterService }: { filterService: FilterService } = $props();
 
   type Level = 'all' | 'undergraduate' | 'graduate';
-
-  const terms = $derived(
-    filterService.getFilterOptions('term', allCourses) as AcademicTerm[],
-  );
 
   const currentLevel = $derived<Level>(
     filterService.getCriteria<GraduateLevelFilterCriteria>('graduateLevel')
       ?.level ?? 'all',
   );
 
-  const activeTerms = $derived<AcademicTerm[]>(
-    filterService.getCriteria<TermFilterCriteria>('term')?.terms ?? [],
+  const currentUndergradLevel = $derived(
+    filterService.getCriteria<GraduateLevelFilterCriteria>('graduateLevel')
+      ?.undergradLevel,
   );
 
   function setLevel(level: Level): void {
@@ -33,46 +25,50 @@
     else filterService.addFilter('graduateLevel', { level });
   }
 
-  function toggleTerm(term: AcademicTerm, checked: boolean): void {
-    const next = checked
-      ? [...activeTerms, term]
-      : activeTerms.filter(t => t !== term);
-    if (next.length > 0) filterService.addFilter('term', { terms: next });
-    else filterService.removeFilter('term');
+  function setUndergradLevel(
+    undergradLevel: GraduateLevelFilterCriteria['undergradLevel'],
+  ): void {
+    filterService.addFilter(
+      'graduateLevel',
+      undergradLevel === undefined
+        ? { level: 'undergraduate' }
+        : { level: 'undergraduate', undergradLevel },
+    );
   }
 </script>
 
-<FilterSection title="Course Level">
-  <div class="filter-segmented-control">
-    <button
-      class="segmented-btn"
-      class:active={currentLevel === 'all'}
-      onclick={() => setLevel('all')}>All</button
+<ModalSection title="Course Level">
+  <div class="segmented-control" role="group" aria-label="Course level">
+    <SegmentButton
+      selected={currentLevel === 'all'}
+      onclick={() => setLevel('all')}>All</SegmentButton
     >
-    <button
-      class="segmented-btn"
-      class:active={currentLevel === 'undergraduate'}
-      onclick={() => setLevel('undergraduate')}>Undergrad</button
+    <SegmentButton
+      selected={currentLevel === 'undergraduate'}
+      onclick={() => setLevel('undergraduate')}>Undergrad</SegmentButton
     >
-    <button
-      class="segmented-btn"
-      class:active={currentLevel === 'graduate'}
-      onclick={() => setLevel('graduate')}>Graduate</button
+    <SegmentButton
+      selected={currentLevel === 'graduate'}
+      onclick={() => setLevel('graduate')}>Graduate</SegmentButton
     >
   </div>
-  <div class="filter-term-row">
-    {#each terms as term (term)}
-      <label class="filter-term-label">
-        <input
-          type="checkbox"
-          class="filter-toggle"
-          data-filter="term"
-          value={term}
-          checked={activeTerms.includes(term)}
-          onchange={e => toggleTerm(term, e.currentTarget.checked)}
-        />
-        <span class="filter-term-text">{term}</span>
-      </label>
-    {/each}
-  </div>
-</FilterSection>
+  {#if currentLevel === 'undergraduate'}
+    <div
+      class="segmented-control segmented-sub"
+      role="group"
+      aria-label="Undergraduate level"
+      transition:slideFade={{ duration: 150 }}
+    >
+      <SegmentButton
+        selected={currentUndergradLevel === undefined}
+        onclick={() => setUndergradLevel(undefined)}>All</SegmentButton
+      >
+      {#each UNDERGRAD_LEVELS as lvl (lvl)}
+        <SegmentButton
+          selected={currentUndergradLevel === lvl}
+          onclick={() => setUndergradLevel(lvl)}>{lvl}</SegmentButton
+        >
+      {/each}
+    </div>
+  {/if}
+</ModalSection>

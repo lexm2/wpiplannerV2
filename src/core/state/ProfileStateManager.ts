@@ -10,55 +10,80 @@ import type {
   SectionsByKind,
   Department,
 } from '../../types/types';
-import { COMPONENT_KINDS } from '../../types/types';
 import { ApplicationState } from '../../types/ApplicationState';
 import { ScheduleState } from '../../types/ScheduleState';
-import type { TransactionResult } from '../storage/TransactionalStorageManager';
 import { TransactionalStorageManager } from '../storage/TransactionalStorageManager';
-import { getAllSections } from '../../utils/courseUtils';
-import { TERM_ORDER } from '../../utils/typeGuards';
 import { logger } from '../../utils/logger';
-import { deepClone } from '../../utils/jsonSerializer';
-import { errorMessage } from '../../utils/errorMessage';
-import { MinimalSyncDataSchema } from '../../types/export';
-import { UndoRedoManager } from './UndoRedoManager';
+import { ExportDataSchema } from '../../types/export';
+import { UndoRedoManager, type StateSnapshot } from './UndoRedoManager';
 import { appState } from './appState.svelte';
 import { TermBoundsService } from '../../utils/termBounds';
-import { showAppError } from '../../services/ui/uiState.svelte';
+import { isYearPublished } from '../../utils/yearPublished';
+import { reportCatalogDrift, type CatalogDrift } from './catalogDrift';
+import { resolveSchedule } from './catalogReferences';
+import { ProfileSync, type StoredChange } from './profileSync';
 
 export interface ProfileState {
   activeScheduleId: string | null;
   schedules: Schedule[];
-  selectedCourses: SelectedCourse[];
+  readonly selectedCourses: SelectedCourse[];
   preferences: SchedulePreferences;
-  isLoading: boolean;
-  lastSaved: number;
-  hasUnsavedChanges: boolean;
 }
 
-/** Single source of truth for application state with synchronous persistence and event-driven updates. */
+/**
+ * State kept outside the schedules that still belongs in the one undo history
+ * (the Degree page's course placements). It is captured into every history
+ * entry and handed back on undo/redo, so a step of either kind undoes in the
+ * order it was made.
+ */
+export interface UndoSlice {
+  capture(): unknown;
+  restore(value: unknown): void;
+}
+
+/** An export file read against the catalog; see parseImport. */
+export type ImportParse =
+  | {
+      ok: true;
+      schedules: Schedule[];
+      skipped: string[][];
+      activeIndex: number;
+    }
+  | { ok: false; error: string };
+
+/** Two copies of the same course (code), from different catalog years. */
+function isOtherYearCopy(a: Course, b: Course): boolean {
+  return (
+    a.id !== b.id &&
+    a.departmentAbbr === b.departmentAbbr &&
+    a.number === b.number
+  );
+}
+
+/**
+ * Every change to the application state goes through here: the edits, their undo
+ * history and the save that follows each. ProfileSync does the saving.
+ */
 export class ProfileStateManager {
   private static instance: ProfileStateManager | null = null;
-  private storageManager: TransactionalStorageManager;
-  private isLoadingFlag = false;
+  private readonly sync: ProfileSync;
   private allDepartments: Department[] = [];
   private undoRedoManager: UndoRedoManager;
+  private undoSlice: UndoSlice | null = null;
   private isRestoringState = false;
-  private pendingSavePromises = new Set<Promise<void>>();
-  // The schedule object each id last saved successfully. Schedules in state
-  // are replaced, never mutated, so an unchanged object needs no re-save.
-  private savedSchedules = new Map<string, Schedule>();
-  public isBatchUpdate = false;
+  private isBatchUpdate = false;
 
   private constructor(storageManager?: TransactionalStorageManager) {
-    this.storageManager = storageManager || new TransactionalStorageManager();
     this.undoRedoManager = new UndoRedoManager();
-    this.setupBeforeUnloadHandler();
+    this.sync = new ProfileSync(
+      storageManager ?? new TransactionalStorageManager(),
+      change => this.takeIn(change),
+    );
   }
 
   /**
    * The reactive application state. Reads/writes go to the runes singleton;
-   * assigning a `$state.raw` field (e.g. `this.state.selectedCourses = [...]`)
+   * assigning a `$state.raw` field (e.g. `this.state.schedules = [...]`)
    * triggers reactivity, but in-place mutation does not - mutations below
    * always reassign immutably.
    */
@@ -73,17 +98,6 @@ export class ProfileStateManager {
     return ProfileStateManager.instance;
   }
 
-  private setupBeforeUnloadHandler(): void {
-    if (typeof window === 'undefined') return;
-
-    window.addEventListener('beforeunload', (e: BeforeUnloadEvent) => {
-      if (this.pendingSavePromises.size > 0) {
-        // Calling preventDefault() triggers the browser's "leave site?" prompt.
-        e.preventDefault();
-      }
-    });
-  }
-
   /**
    * Attach (or refresh) the catalog, and point every saved selection at its
    * live course and section objects. Storage loads before the catalog does,
@@ -91,33 +105,22 @@ export class ProfileStateManager {
    * counts. Not an edit: nothing is saved and no undo step is recorded.
    */
   setCourseData(departments: Department[]): void {
+    const firstCatalog = this.allDepartments.length === 0;
     this.allDepartments = departments;
     logger.log(
       `[CATALOG] Course catalog set with ${departments.length} departments`,
     );
     if (departments.length === 0) return;
 
-    this.state.schedules = this.state.schedules.map(s => ({
-      ...s,
-      selectedCourses: this.resolveCourseReferences(s.selectedCourses),
-    }));
-    this.state.selectedCourses = this.resolveCourseReferences(
-      this.state.selectedCourses,
-    );
-  }
-
-  getState(): Readonly<ProfileState> {
-    // Explicit copy (not `{...this.state}`): appState is a runes class whose
-    // fields are accessors, so spreading would not capture values reliably.
-    return {
-      activeScheduleId: appState.activeScheduleId,
-      schedules: appState.schedules,
-      selectedCourses: appState.selectedCourses,
-      preferences: appState.preferences,
-      isLoading: appState.isLoading,
-      lastSaved: appState.lastSaved,
-      hasUnsavedChanges: appState.hasUnsavedChanges,
-    };
+    const drift: CatalogDrift[] = [];
+    this.state.schedules = this.state.schedules.map(s => {
+      const resolved = this.resolve(s, drift);
+      this.sync.carryClean(s, resolved);
+      return resolved;
+    });
+    // Later calls (the tutorial adding its courses) find the sections already
+    // dropped, so only the first sees all there is to tell.
+    if (firstCatalog) reportCatalogDrift(drift);
   }
 
   getActiveSchedule(): Schedule | null {
@@ -145,7 +148,7 @@ export class ProfileStateManager {
   }
 
   hasPendingSaves(): boolean {
-    return this.pendingSavePromises.size > 0;
+    return this.sync.hasPending();
   }
 
   /**
@@ -158,14 +161,24 @@ export class ProfileStateManager {
     patch: (sc: SelectedCourse) => SelectedCourse,
   ): boolean {
     let found = false;
-    this.state.selectedCourses = this.state.selectedCourses.map(sc => {
+    const next = this.state.selectedCourses.map(sc => {
       if (sc.course.id === courseId) {
         found = true;
         return patch(sc);
       }
       return sc;
     });
+    if (found) this.setActiveCourses(next);
     return found;
+  }
+
+  /** Replaces the active schedule's courses; the live selection derives from it. */
+  private setActiveCourses(next: SelectedCourse[]): void {
+    this.state.schedules = this.state.schedules.map(s =>
+      s.id === this.state.activeScheduleId
+        ? { ...s, selectedCourses: next }
+        : s,
+    );
   }
 
   /**
@@ -192,12 +205,8 @@ export class ProfileStateManager {
     return this.patchSelectedCourse(courseId, sc => ({ ...sc, selected: {} }));
   }
 
-  selectCourse(
-    course: Course,
-    isRequired: boolean = false,
-    _source: string = 'user',
-  ): void {
-    this.withStateUpdate(() => {
+  selectCourse(course: Course, isRequired: boolean = false): void {
+    this.update(() => {
       const existing = this.state.selectedCourses.find(
         sc => sc.course.id === course.id,
       );
@@ -211,36 +220,51 @@ export class ProfileStateManager {
           isRequired,
           lockedSections: new Set(),
         };
-        this.state.selectedCourses = [
-          ...this.state.selectedCourses,
-          selectedCourse,
-        ];
+        // A saved copy of this course from another catalog year is the same
+        // course to the student: replace it rather than hold both. Its picks
+        // are CRNs of the old year and mean nothing here.
+        const staleIndex = this.state.selectedCourses.findIndex(sc =>
+          isOtherYearCopy(sc.course, course),
+        );
+        if (staleIndex >= 0) {
+          const stale = this.state.selectedCourses[staleIndex];
+          this.setActiveCourses(
+            this.state.selectedCourses.map((sc, i) =>
+              i === staleIndex
+                ? {
+                    ...selectedCourse,
+                    isRequired: isRequired || stale.isRequired,
+                    customColor: stale.customColor,
+                    allowedTerms: stale.allowedTerms,
+                  }
+                : sc,
+            ),
+          );
+        } else {
+          this.setActiveCourses([
+            ...this.state.selectedCourses,
+            selectedCourse,
+          ]);
+        }
       }
-
-      this.updateActiveScheduleWithCurrentCourses();
     });
   }
 
-  unselectCourse(course: Course, _source: string = 'user'): void {
-    this.withStateUpdate(() => {
+  unselectCourse(course: Course): void {
+    this.update(() => {
       const index = this.state.selectedCourses.findIndex(
         sc => sc.course.id === course.id,
       );
       if (index >= 0) {
-        this.state.selectedCourses = this.state.selectedCourses.filter(
-          sc => sc.course.id !== course.id,
+        this.setActiveCourses(
+          this.state.selectedCourses.filter(sc => sc.course.id !== course.id),
         );
-        this.updateActiveScheduleWithCurrentCourses();
       }
     });
   }
 
-  setSelectedSection(
-    course: Course,
-    sectionNumber: string | null,
-    _source: string = 'user',
-  ): void {
-    this.withStateUpdate(() => {
+  setSelectedSection(course: Course, sectionNumber: string | null): void {
+    this.update(() => {
       const selectedCourse = this.state.selectedCourses.find(
         sc => sc.course.id === course.id,
       );
@@ -297,66 +321,52 @@ export class ProfileStateManager {
       } else {
         this.setComponent(course.id, hit.kind, hit.section);
       }
-      this.updateActiveScheduleWithCurrentCourses();
     });
   }
 
-  setSelectedComponents(
-    course: Course,
-    selected: SectionsByKind,
-    _source: string = 'user',
-  ): void {
-    this.withStateUpdate(() => {
-      const found = this.patchSelectedCourse(course.id, sc => ({
-        ...sc,
-        selected,
-      }));
-      if (found) {
-        this.updateActiveScheduleWithCurrentCourses();
-      }
+  setSelectedComponents(course: Course, selected: SectionsByKind): void {
+    this.update(() => {
+      this.patchSelectedCourse(course.id, sc => ({ ...sc, selected }));
     });
   }
 
-  setCourseColor(
-    courseId: string,
-    color: string,
-    _source: string = 'user',
-  ): void {
-    this.withStateUpdate(() => {
-      const found = this.patchSelectedCourse(courseId, sc => ({
+  setCourseColor(courseId: string, color: string): void {
+    this.update(() => {
+      this.patchSelectedCourse(courseId, sc => ({
         ...sc,
         customColor: color,
       }));
-      if (found) {
-        this.updateActiveScheduleWithCurrentCourses();
-      }
     });
   }
 
   /**
-   * The academic year to select by default: the current academic year (date-driven,
-   * from term bounds) when course data exists for it, otherwise the newest year with data.
+   * The academic year to select by default: the current academic year
+   * (date-driven, from term bounds) when course data exists for it, otherwise
+   * the newest year with data. Once the next year is published it takes over,
+   * rather than waiting for the current year's last term to end.
    */
-  getDefaultAcademicYear(): number | undefined {
-    const available = new Set(
-      this.allDepartments
-        .flatMap(d => d.courses)
-        .map(c => c.academicYear)
-        .filter(Boolean) as number[],
-    );
-    if (!available.size) return undefined;
-    const current = TermBoundsService.getInstance().getCurrentAcademicYear();
-    if (current !== null && available.has(current)) return current;
-    return Math.max(...available);
+  getDefaultAcademicYear(now: Date = new Date()): number | undefined {
+    const counts = new Map<number, number>();
+    for (const course of this.allDepartments.flatMap(d => d.courses)) {
+      if (course.academicYear)
+        counts.set(
+          course.academicYear,
+          (counts.get(course.academicYear) ?? 0) + 1,
+        );
+    }
+    if (!counts.size) return undefined;
+    const current = TermBoundsService.getInstance().getCurrentAcademicYear(now);
+    if (current === null || !counts.has(current)) {
+      return Math.max(...counts.keys());
+    }
+    const next = current + 1;
+    return isYearPublished(counts.get(next) ?? 0, counts.get(current) ?? 0)
+      ? next
+      : current;
   }
 
-  createSchedule(
-    name: string,
-    _source: string = 'user',
-    id?: string,
-    year?: number,
-  ): Schedule {
-    return this.withStateUpdateSync(() => {
+  createSchedule(name: string, id?: string, year?: number): Schedule {
+    return this.update(() => {
       const schedule: Schedule = {
         id: id ?? this.generateScheduleId(),
         name,
@@ -370,22 +380,29 @@ export class ProfileStateManager {
     });
   }
 
+  /** Adds a schedule built elsewhere (an import) under a fresh id. */
+  createScheduleFrom(content: Omit<Schedule, 'id'>): Schedule {
+    return this.update(() => {
+      const schedule: Schedule = {
+        ...content,
+        id: this.generateScheduleId(),
+        generatedSchedules: [],
+      };
+      this.state.schedules = [...this.state.schedules, schedule];
+      return schedule;
+    });
+  }
+
   setActiveSchedule(scheduleId: string, source: string = 'user'): boolean {
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const schedule = this.state.schedules.find(s => s.id === scheduleId);
       if (!schedule) return false;
 
-      this.isLoadingFlag = true;
       this.state.activeScheduleId = scheduleId;
 
       this.undoRedoManager.clear();
 
-      const loadedCourses = [...schedule.selectedCourses];
-      this.state.selectedCourses = this.resolveCourseReferences(loadedCourses);
-
       this.signalActivation(source);
-
-      this.isLoadingFlag = false;
       return true;
     });
   }
@@ -395,44 +412,28 @@ export class ProfileStateManager {
     updates: Partial<Schedule>,
     source: string = 'user',
   ): boolean {
-    const isAutomated =
-      source === 'calendar-event-exclusion' || source === 'storage-service';
-    const update = () => {
+    return this.update(() => {
       const index = this.state.schedules.findIndex(s => s.id === scheduleId);
       if (index < 0) return false;
 
-      const updated = { ...this.state.schedules[index], ...updates };
+      const edited = { ...this.state.schedules[index], ...updates };
+      const updated = updates.selectedCourses ? this.resolve(edited) : edited;
       this.state.schedules = this.state.schedules.map(s =>
         s.id === scheduleId ? updated : s,
       );
 
       if (scheduleId === this.state.activeScheduleId) {
-        // The live selection mirrors the active schedule, so a course-list
-        // change has to reach it too. Doing it here, rather than through
-        // setActiveSchedule, keeps the undo history.
-        if (updates.selectedCourses) {
-          this.state.selectedCourses = this.resolveCourseReferences([
-            ...updates.selectedCourses,
-          ]);
-        }
+        // Consumers of the active schedule refresh on this, for a course-list
+        // change as well as a rename.
         this.signalActivation(source);
       }
       return true;
-    };
-    return isAutomated
-      ? this.withPersistSync(update)
-      : this.withStateUpdateSync(update);
+    });
   }
 
-  async deleteSchedule(
-    scheduleId: string,
-    source: string = 'user',
-  ): Promise<boolean> {
-    return this.withStateUpdateAsync(async () => {
-      const scheduleIndex = this.state.schedules.findIndex(
-        s => s.id === scheduleId,
-      );
-      if (scheduleIndex < 0) return false;
+  deleteSchedule(scheduleId: string, source: string = 'user'): boolean {
+    return this.update(() => {
+      if (!this.state.schedules.some(s => s.id === scheduleId)) return false;
 
       if (this.state.schedules.length <= 1) {
         logger.warn('Cannot delete the only remaining schedule');
@@ -442,24 +443,17 @@ export class ProfileStateManager {
       this.state.schedules = this.state.schedules.filter(
         s => s.id !== scheduleId,
       );
-
-      this.savedSchedules.delete(scheduleId);
-      const deleteResult = await this.storageManager.deleteSchedule(scheduleId);
-      if (!deleteResult.success) {
-        logger.warn(
-          'Failed to delete schedule from storage:',
-          deleteResult.error,
-        );
-      }
-
       if (this.state.activeScheduleId === scheduleId) {
-        const nextSchedule = this.state.schedules[0];
-        this.state.activeScheduleId = nextSchedule.id;
-        this.state.selectedCourses = [...nextSchedule.selectedCourses];
-        this.signalActivation(source);
+        this.activateFirstSchedule(source);
       }
       return true;
     });
+  }
+
+  private activateFirstSchedule(source: string): void {
+    const next = this.state.schedules[0];
+    this.state.activeScheduleId = next.id;
+    this.signalActivation(source);
   }
 
   renameSchedule(
@@ -470,22 +464,23 @@ export class ProfileStateManager {
     return this.updateSchedule(scheduleId, { name: newName }, source);
   }
 
-  duplicateSchedule(
-    scheduleId: string,
-    newName: string,
-    _source: string = 'user',
-  ): Schedule | null {
+  duplicateSchedule(scheduleId: string, newName: string): Schedule | null {
     const originalSchedule = this.state.schedules.find(
       s => s.id === scheduleId,
     );
     if (!originalSchedule) return null;
 
-    return this.withStateUpdateSync(() => {
+    return this.update(() => {
       const duplicatedSchedule: Schedule = {
         id: this.generateScheduleId(),
         name: newName,
         selectedCourses: [...originalSchedule.selectedCourses],
         generatedSchedules: [...originalSchedule.generatedSchedules],
+        // Events are part of the plan: Auto-Schedule keeps classes clear of
+        // them, so a copy without them would book over the student's commitments.
+        ...(originalSchedule.localEvents && {
+          localEvents: [...originalSchedule.localEvents],
+        }),
         year: originalSchedule.year,
       };
 
@@ -494,17 +489,14 @@ export class ProfileStateManager {
     });
   }
 
-  updatePreferences(
-    updates: Partial<SchedulePreferences>,
-    _source: string = 'user',
-  ): void {
-    this.withPersist(() => {
+  updatePreferences(updates: Partial<SchedulePreferences>): void {
+    this.update(() => {
       this.state.preferences = { ...this.state.preferences, ...updates };
-    });
+    }, false);
   }
 
-  bookmarkCourse(courseId: string, _source: string = 'user'): void {
-    this.withStateUpdate(() => {
+  bookmarkCourse(courseId: string): void {
+    this.update(() => {
       const bookmarks = this.state.preferences.bookmarkedCourseIds ?? [];
       if (!bookmarks.includes(courseId)) {
         this.state.preferences = {
@@ -515,8 +507,8 @@ export class ProfileStateManager {
     });
   }
 
-  unbookmarkCourse(courseId: string, _source: string = 'user'): void {
-    this.withStateUpdate(() => {
+  unbookmarkCourse(courseId: string): void {
+    this.update(() => {
       const bookmarks = this.state.preferences.bookmarkedCourseIds ?? [];
       const index = bookmarks.indexOf(courseId);
       if (index >= 0) {
@@ -528,39 +520,31 @@ export class ProfileStateManager {
     });
   }
 
-  isBookmarked(courseId: string): boolean {
-    return (
-      this.state.preferences.bookmarkedCourseIds?.includes(courseId) ?? false
-    );
-  }
-
   getBookmarkedCourseIds(): string[] {
     return [...(this.state.preferences.bookmarkedCourseIds ?? [])];
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await -- consumed as a promise by callers
   async undo(): Promise<boolean> {
-    const snapshot = this.undoRedoManager.undo();
-    if (!snapshot) return false;
-
-    this.isRestoringState = true;
-    try {
-      this.restoreFromSnapshot(snapshot);
-      this.save();
-      return true;
-    } finally {
-      this.isRestoringState = false;
-    }
+    return this.applyHistoryStep(
+      this.undoRedoManager.undo(this.state.schedules),
+    );
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await -- consumed as a promise by callers
   async redo(): Promise<boolean> {
-    const snapshot = this.undoRedoManager.redo();
+    return this.applyHistoryStep(
+      this.undoRedoManager.redo(this.state.schedules),
+    );
+  }
+
+  private applyHistoryStep(snapshot: StateSnapshot | null): boolean {
     if (!snapshot) return false;
 
     this.isRestoringState = true;
     try {
       this.restoreFromSnapshot(snapshot);
+      if (snapshot.extra !== undefined) this.undoSlice?.restore(snapshot.extra);
       this.save();
       return true;
     } finally {
@@ -568,69 +552,56 @@ export class ProfileStateManager {
     }
   }
 
-  private restoreFromSnapshot(snapshot: {
-    activeScheduleId: string | null;
-    schedules: Map<string, Schedule>;
-    preferences: SchedulePreferences;
-  }): void {
-    this.state.activeScheduleId = snapshot.activeScheduleId;
-
-    // The clone detaches every Course from the catalog, so point all
-    // schedules back at it (as loadFromStorage and setCourseData do), not
-    // just the active one: switching to another schedule reads these.
-    const schedulesArray = Array.from(snapshot.schedules.values());
-    this.state.schedules = deepClone(schedulesArray).map(s => ({
-      ...s,
-      selectedCourses: this.resolveCourseReferences(s.selectedCourses),
-    }));
-    this.state.preferences = deepClone(snapshot.preferences);
-
-    if (this.state.activeScheduleId) {
-      const activeSchedule = this.state.schedules.find(
-        s => s.id === this.state.activeScheduleId,
-      );
-      if (activeSchedule) {
-        this.state.selectedCourses = this.resolveCourseReferences(
-          activeSchedule.selectedCourses,
-        );
-      } else {
-        this.state.selectedCourses = [];
-      }
-    } else {
-      this.state.selectedCourses = [];
-    }
+  registerUndoSlice(slice: UndoSlice): void {
+    this.undoSlice = slice;
   }
 
-  restoreTutorialState(data: {
-    activeScheduleId: string | null;
-    schedules: Schedule[];
-    preferences: SchedulePreferences;
-  }): void {
-    this.isRestoringState = true;
-    try {
-      const schedulesMap = new Map(data.schedules.map(s => [s.id, s]));
-      this.restoreFromSnapshot({
-        activeScheduleId: data.activeScheduleId,
-        schedules: schedulesMap,
-        preferences: data.preferences,
-      });
-      this.save(true);
-    } finally {
-      this.isRestoringState = false;
-    }
+  /**
+   * Make the slice's current value a history step of its own, for changes that
+   * touch no schedule and so never reach save().
+   */
+  recordUndoStep(): void {
+    if (this.isRestoringState) return;
+    this.undoRedoManager.captureSnapshot(
+      this.state.activeScheduleId,
+      this.state.schedules,
+      this.state.preferences.bookmarkedCourseIds ?? [],
+      this.undoSlice?.capture(),
+    );
+  }
+
+  private restoreFromSnapshot(snapshot: StateSnapshot): void {
+    this.state.activeScheduleId = snapshot.activeScheduleId;
+
+    // A schedule the step left unchanged comes back as the live object and
+    // keeps it (and so its clean state). The rest are parsed copies that no
+    // longer point at the catalog, so they are resolved again (as
+    // loadFromStorage and setCourseData do) - all of them, not just the
+    // active one, because switching to another schedule reads these.
+    const live = new Set(this.state.schedules);
+    this.state.schedules = snapshot.schedules.map(s =>
+      live.has(s) ? s : this.resolve(s),
+    );
+    this.state.preferences = {
+      ...this.state.preferences,
+      bookmarkedCourseIds: snapshot.bookmarks,
+    };
   }
 
   /**
    * Records the as-loaded state as history[0] so the user's first change is
    * undoable. `canUndo()` needs `currentIndex > 0`, so without this the first
    * captured snapshot becomes the baseline and cannot be stepped back past.
-   * Call after the catalog is attached and before any user edit.
+   * Call after the catalog is attached and before any user edit, and again
+   * whenever another tab changes something it holds: a step restores the whole
+   * profile, so one recorded before that change would undo it too.
    */
   seedUndoBaseline(): void {
     this.undoRedoManager.captureBaseline(
       this.state.activeScheduleId,
-      new Map(this.state.schedules.map(s => [s.id, s])),
-      this.state.preferences,
+      this.state.schedules,
+      this.state.preferences.bookmarkedCourseIds ?? [],
+      this.undoSlice?.capture(),
     );
   }
 
@@ -638,198 +609,84 @@ export class ProfileStateManager {
     return this.undoRedoManager.canUndo();
   }
 
-  canRedo(): boolean {
-    return this.undoRedoManager.canRedo();
-  }
-
-  /**
-   * Make the next save write every schedule. save() skips a schedule whose
-   * object is unchanged, so a caller that edited one in place calls this
-   * first.
-   */
-  forgetSavedSchedules(): void {
-    this.savedSchedules.clear();
-  }
-
   save(skipSnapshot = false): void {
-    const savePromise = this.executeSave(skipSnapshot);
-    this.pendingSavePromises.add(savePromise);
-
-    savePromise
-      .catch(error => logger.error('Save failed:', error))
-      .finally(() => this.pendingSavePromises.delete(savePromise));
-  }
-
-  private async executeSave(skipSnapshot = false): Promise<void> {
-    try {
-      if (!this.isRestoringState && !skipSnapshot) {
-        const schedulesMap = new Map(this.state.schedules.map(s => [s.id, s]));
-        this.undoRedoManager.captureSnapshot(
-          this.state.activeScheduleId,
-          schedulesMap,
-          this.state.preferences,
-        );
-      }
-
-      const activeIdResult = this.storageManager.saveActiveScheduleId(
-        this.state.activeScheduleId,
-      );
-
-      const toSave = this.state.schedules.filter(
-        schedule => this.savedSchedules.get(schedule.id) !== schedule,
-      );
-      const savePromises = toSave.map(schedule => {
-        const scheduleToSave = {
-          ...schedule,
-          selectedCourses: schedule.selectedCourses.filter(
-            sc => !sc.course.transient,
-          ),
-        };
-        return this.storageManager.saveSchedule(scheduleToSave);
-      });
-      const results = await Promise.all(savePromises);
-      results.forEach((result, i) => {
-        if (result.success) this.savedSchedules.set(toSave[i].id, toSave[i]);
-      });
-      // Drop deleted schedules, so one restored later is written again.
-      const liveIds = new Set(this.state.schedules.map(s => s.id));
-      for (const id of this.savedSchedules.keys()) {
-        if (!liveIds.has(id)) this.savedSchedules.delete(id);
-      }
-
-      const preferencesResult = this.storageManager.savePreferences(
-        this.state.preferences,
-      );
-
-      // A rejected write comes back as a result, not a throw: falling through
-      // here would mark the state clean while the schedule is silently gone on
-      // the next reload. Stay dirty and say so instead. The localStorage
-      // writes (active id, preferences) fail the same way on a full quota.
-      const failed = [...results, activeIdResult, preferencesResult].filter(
-        r => !r.success,
-      );
-      if (failed.length > 0) {
-        logger.error(
-          `Save failed for ${failed.length} write(s):`,
-          failed.map(f => f.error),
-        );
-        showAppError(
-          'Your latest change could not be saved and will be lost if you reload.',
-        );
-        return;
-      }
-
-      this.state.hasUnsavedChanges = false;
-      this.state.lastSaved = Date.now();
-    } catch (error) {
-      logger.error('Save failed:', error);
-    }
+    if (!skipSnapshot) this.recordUndoStep();
+    this.sync.save();
   }
 
   async loadFromStorage(): Promise<boolean> {
-    if (this.isLoadingFlag) {
-      return false;
-    }
-
-    if (this.state.schedules.length > 0 && !this.state.isLoading) {
-      return true;
-    }
-
     try {
-      this.state.isLoading = true;
-      this.isLoadingFlag = true;
-      this.savedSchedules.clear();
+      const preferences = this.sync.loadPreferences();
+      if (preferences) this.state.preferences = preferences;
 
-      const preferencesResult = this.storageManager.loadPreferences();
-      if (preferencesResult.valid && preferencesResult.data) {
-        this.state.preferences = preferencesResult.data;
+      const stored = await this.sync.loadSchedules();
+      if (stored.schedules) {
+        this.state.schedules = stored.schedules.map(s => this.resolve(s));
+        // As loaded, every schedule is what storage holds: only an edit makes
+        // one dirty, so this tab's first save writes just what it changed.
+        for (const s of this.state.schedules) this.sync.markClean(s);
       }
-
-      const schedulesResult = await this.storageManager.loadAllSchedules();
-
-      if (schedulesResult.valid && schedulesResult.data) {
-        this.state.schedules = schedulesResult.data
-          .filter(s => !s.id.startsWith('tutorial_'))
-          .map(s => ({
-            ...s,
-            selectedCourses: this.resolveCourseReferences(s.selectedCourses),
-          }));
-      }
-
-      // The saved id can name a schedule that was not loaded back: tutorial
-      // schedules are filtered out above, so reloading mid-tutorial leaves
-      // one behind. Fall back to the first real schedule.
-      const activeIdResult = this.storageManager.loadActiveScheduleId();
-      const savedId = activeIdResult.valid ? activeIdResult.data : null;
-      this.state.activeScheduleId = this.state.schedules.some(
-        s => s.id === savedId,
-      )
-        ? savedId
-        : (this.state.schedules[0]?.id ?? null);
-
-      // Selected courses come from the active schedule only (no fallback)
-      let loadedCourses: SelectedCourse[] = [];
-      if (this.state.activeScheduleId) {
-        const activeSchedule = this.state.schedules.find(
-          s => s.id === this.state.activeScheduleId,
-        );
-        if (activeSchedule) {
-          loadedCourses = activeSchedule.selectedCourses;
-        }
-      }
-
-      this.state.selectedCourses = loadedCourses;
-
-      logger.log(
-        '%cLOADED - Parsed Data:',
-        'color: #2196F3; font-weight: bold',
-      );
-      const loadedData = {
-        activeScheduleId: this.state.activeScheduleId,
-        schedulesCount: this.state.schedules.length,
-        schedules: this.state.schedules.map(s => ({
-          id: s.id,
-          name: s.name,
-          coursesCount: s.selectedCourses.length,
-          selectedCourses: s.selectedCourses.map(sc => ({
-            courseId: sc.course.id,
-            courseName: `${sc.course.departmentAbbr}${sc.course.number}`,
-            selectedComponents: sc.selected,
-            isRequired: sc.isRequired,
-          })),
-        })),
-        selectedCoursesCount: loadedCourses.length,
-        selectedCourses: loadedCourses.map(sc => ({
-          courseId: sc.course.id,
-          courseName: `${sc.course.departmentAbbr}${sc.course.number}`,
-          selectedComponents: sc.selected,
-        })),
-      };
-      logger.log(JSON.stringify(loadedData, null, 2));
-      logger.log('---');
-
-      if (this.state.schedules.length === 0) {
-        logger.log('No schedules found, creating default schedule');
-        const defaultSchedule = this.createSchedule('My Schedule', 'system');
-        this.state.activeScheduleId = defaultSchedule.id;
-      }
-
-      if (!this.state.activeScheduleId && this.state.schedules.length > 0) {
-        logger.log('No active schedule, setting last schedule as active');
-        this.state.activeScheduleId =
-          this.state.schedules[this.state.schedules.length - 1].id;
-      }
-
-      this.state.hasUnsavedChanges = false;
-      this.state.lastSaved = Date.now();
-      return true;
+      // The saved id can name a schedule that was not loaded back, like a
+      // tutorial schedule from an older build. Fall back to the first real one.
+      const { schedules } = this.state;
+      this.state.activeScheduleId =
+        schedules.find(s => s.id === stored.activeScheduleId)?.id ??
+        schedules[0]?.id ??
+        null;
     } catch (error) {
       logger.error('Load failed:', error);
       return false;
-    } finally {
-      this.state.isLoading = false;
-      this.isLoadingFlag = false;
     }
+    if (this.state.schedules.length === 0) this.startFresh();
+    return true;
+  }
+
+  /** Shows what another tab stored. Not an edit: nothing is written for it. */
+  private takeIn(change: StoredChange): void {
+    if (change.type === 'preferences') {
+      const before = JSON.stringify(this.getBookmarkedCourseIds());
+      this.state.preferences = change.preferences;
+      // History holds only the bookmarks, so a new theme leaves it good.
+      if (JSON.stringify(this.getBookmarkedCourseIds()) === before) return;
+    } else if (change.type === 'schedule') {
+      const taken = this.resolve(change.schedule);
+      const { schedules } = this.state;
+      this.state.schedules = schedules.some(s => s.id === taken.id)
+        ? schedules.map(s => (s.id === taken.id ? taken : s))
+        : [...schedules, taken];
+      this.sync.markClean(taken);
+      if (taken.id === this.state.activeScheduleId) {
+        this.signalActivation('remote');
+      }
+    } else {
+      this.state.schedules = this.state.schedules.filter(
+        s => s.id !== change.id,
+      );
+      // The other tab deleted the last one.
+      if (this.state.schedules.length === 0) this.startFresh();
+      else if (change.id === this.state.activeScheduleId) {
+        this.activateFirstSchedule('remote');
+      }
+    }
+    this.seedUndoBaseline();
+  }
+
+  clearAllData(): Promise<{ success: boolean; error?: string }> {
+    return this.sync.clear(() => {
+      this.state.schedules = [];
+      this.state.activeScheduleId = null;
+      this.state.preferences = { theme: 'wpi-dark', bookmarkedCourseIds: [] };
+      this.startFresh();
+    });
+  }
+
+  private startFresh(): void {
+    const fresh = this.createSchedule('My Schedule');
+    this.setActiveSchedule(fresh.id, 'system');
+  }
+
+  private resolve(schedule: Schedule, drift?: CatalogDrift[]): Schedule {
+    return resolveSchedule(schedule, this.allDepartments, drift);
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await -- awaited by callers
@@ -850,169 +707,46 @@ export class ProfileStateManager {
     );
   }
 
-  parseImportCourses(data: string): SelectedCourse[] {
-    const parsed = MinimalSyncDataSchema.parse(JSON.parse(data));
-    const applicationState = ApplicationState.fromMinimalFormat(
-      parsed,
+  /**
+   * Reads an export file against the live catalog. Courses the catalog lacks
+   * are left out and named in `skipped` (parallel to `schedules`), so one
+   * stale course never costs the rest of the file.
+   */
+  parseImport(text: string): ImportParse {
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      return {
+        ok: false,
+        error: 'This file is not valid JSON, so it cannot be a planner export.',
+      };
+    }
+    const parsed = ExportDataSchema.safeParse(json);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        error:
+          'This file is not a planner export, or it is damaged. Pick a file saved with Export or Export All.',
+      };
+    }
+    if (!parsed.data.v.startsWith('4')) {
+      return {
+        ok: false,
+        error:
+          'Unsupported import format. Please export your schedules again using the latest version.',
+      };
+    }
+    const state = ApplicationState.fromMinimalFormat(
+      parsed.data,
       this.allDepartments,
     );
-    return applicationState.schedules[0]?.toSchedule().selectedCourses ?? [];
-  }
-
-  async importData(data: string): Promise<TransactionResult> {
-    try {
-      const parsed = MinimalSyncDataSchema.parse(JSON.parse(data));
-      const applicationState = ApplicationState.fromMinimalFormat(
-        parsed,
-        this.allDepartments,
-      );
-      const schedules = applicationState.schedules.map(s => s.toSchedule());
-
-      const result = await this.storageManager.importData(
-        schedules,
-        applicationState.activeScheduleId,
-        applicationState.preferences,
-      );
-
-      if (result.success) {
-        this.savedSchedules.clear();
-        this.state.schedules = [];
-        this.state.selectedCourses = [];
-        this.state.activeScheduleId = null;
-        await this.loadFromStorage();
-      } else {
-        logger.error('[ProfileStateManager] Import failed:', result.error);
-      }
-
-      return result;
-    } catch (error) {
-      logger.error('[ProfileStateManager] importData() failed:', error);
-      return {
-        success: false,
-        transactionId: `import-${Date.now()}`,
-        error: error as Error,
-      };
-    }
-  }
-
-  isHealthy(): { healthy: boolean; issues: string[] } {
-    const storageHealth = this.storageManager.isHealthy();
-    const issues = [...storageHealth.issues];
-
-    if (
-      this.state.activeScheduleId &&
-      !this.state.schedules.find(s => s.id === this.state.activeScheduleId)
-    ) {
-      issues.push('Active schedule ID references non-existent schedule');
-    }
-
     return {
-      healthy: issues.length === 0,
-      issues,
+      ok: true,
+      schedules: state.schedules.map(s => s.toSchedule()),
+      skipped: state.skippedCourseIds,
+      activeIndex: state.getActiveScheduleIndex(),
     };
-  }
-
-  private resolveCourseReferences(
-    selectedCourses: SelectedCourse[],
-  ): SelectedCourse[] {
-    // Before the catalog loads there is nothing to resolve against;
-    // setCourseData resolves everything once it arrives.
-    if (this.allDepartments.length === 0) return selectedCourses;
-
-    logger.log(
-      `Resolving course references for ${selectedCourses.length} courses`,
-    );
-
-    return selectedCourses.map(selectedCourse => {
-      const courseId = selectedCourse.course.id;
-
-      let liveCourse: Course | undefined;
-      for (const dept of this.allDepartments) {
-        liveCourse = dept.courses.find(c => c.id === courseId);
-        if (liveCourse) break;
-      }
-
-      if (!liveCourse) {
-        logger.warn(
-          `Course ${courseId} not found in catalog, keeping original reference`,
-        );
-        return selectedCourse;
-      }
-
-      const resolveSection = (section: Section | null): Section | null => {
-        if (!section || !liveCourse) return null;
-
-        if (typeof section.crn !== 'number') {
-          logger.warn(
-            `Section missing CRN field, cannot resolve for course ${courseId}`,
-          );
-          return null;
-        }
-
-        const allSections = getAllSections(liveCourse);
-        const liveSection = allSections.find(
-          (s: Section) => s.crn === section.crn,
-        );
-
-        if (!liveSection) {
-          logger.warn(
-            `Section CRN ${section.crn} not found for course ${courseId}, section may no longer exist`,
-          );
-          return null;
-        }
-
-        if (
-          typeof liveSection.computedTerm !== 'string' ||
-          !TERM_ORDER.includes(liveSection.computedTerm)
-        ) {
-          logger.error(
-            `Resolved section CRN ${liveSection.crn} has invalid computedTerm: ${liveSection.computedTerm}`,
-          );
-        }
-
-        return liveSection;
-      };
-
-      const lockedSections =
-        selectedCourse.lockedSections instanceof Set
-          ? selectedCourse.lockedSections
-          : new Set(
-              Array.isArray(selectedCourse.lockedSections)
-                ? selectedCourse.lockedSections
-                : [],
-            );
-
-      // Spread the stored course rather than naming each field: an allowlist
-      // rebuild silently drops every field it doesn't mention (allowedTerms)
-      // and would drop the next one anyone adds.
-      // A section that no longer exists in the catalog loses its key
-      // rather than becoming an explicit null.
-      const selected: SectionsByKind = {};
-      for (const kind of COMPONENT_KINDS) {
-        const live = resolveSection(selectedCourse.selected[kind] ?? null);
-        if (live) selected[kind] = live;
-      }
-
-      const resolved: SelectedCourse = {
-        ...selectedCourse,
-        course: liveCourse,
-        selected,
-        lockedSections,
-      };
-
-      return resolved;
-    });
-  }
-
-  /** Reset reactive state back to defaults (immutable reassignment). */
-  private resetState(): void {
-    appState.activeScheduleId = null;
-    appState.schedules = [];
-    appState.selectedCourses = [];
-    appState.preferences = { theme: 'wpi-dark', bookmarkedCourseIds: [] };
-    appState.isLoading = false;
-    appState.lastSaved = 0;
-    appState.hasUnsavedChanges = false;
   }
 
   /**
@@ -1025,53 +759,9 @@ export class ProfileStateManager {
   }
 
   // In batch mode the trailing save is skipped; withBatch saves once at the end.
-  private withStateUpdate(updateFn: () => void): void {
-    updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save();
-    }
-  }
-
-  private async withStateUpdateAsync<T>(
-    updateFn: () => Promise<T>,
-  ): Promise<T> {
-    const result = await updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save();
-    }
-    return result;
-  }
-
-  private withStateUpdateSync<T>(updateFn: () => T): T {
-    const result = updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save();
-    }
-    return result;
-  }
-
-  private withPersist(updateFn: () => void): void {
-    updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save(true);
-    }
-  }
-
-  private withPersistSync<T>(updateFn: () => T): T {
-    const result = updateFn();
-    this.state.hasUnsavedChanges = true;
-
-    if (!this.isBatchUpdate) {
-      this.save(true);
-    }
+  private update<T>(fn: () => T, undoable = true): T {
+    const result = fn();
+    if (!this.isBatchUpdate) this.save(!undoable);
     return result;
   }
 
@@ -1095,44 +785,7 @@ export class ProfileStateManager {
     }
   }
 
-  private updateActiveScheduleWithCurrentCourses(): void {
-    const activeId = this.state.activeScheduleId;
-    if (!activeId) return;
-    if (!this.state.schedules.some(s => s.id === activeId)) return;
-    const currentCourses = [...this.state.selectedCourses];
-    this.state.schedules = this.state.schedules.map(s =>
-      s.id === activeId ? { ...s, selectedCourses: currentCourses } : s,
-    );
-  }
-
   private generateScheduleId(): string {
     return `schedule_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
-  }
-
-  async clearAllData(): Promise<{ success: boolean; error?: string }> {
-    try {
-      const result = await this.storageManager.clearAllDataComplete();
-      // Cleared even on failure: storage may be partly wiped.
-      this.savedSchedules.clear();
-      if (!result.success) {
-        return {
-          success: false,
-          error: result.error?.message || 'Failed to clear storage',
-        };
-      }
-
-      this.resetState();
-      this.undoRedoManager.clear();
-
-      const defaultSchedule = this.createSchedule('My Schedule', 'system');
-      this.setActiveSchedule(defaultSchedule.id, 'system');
-
-      return { success: true };
-    } catch (error) {
-      return {
-        success: false,
-        error: `Failed to clear data: ${errorMessage(error)}`,
-      };
-    }
   }
 }

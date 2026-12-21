@@ -3,21 +3,21 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { WorkdayFeed, WorkdaySection } from './types/workdayTypes.js';
 import { PlannerOutput } from './types/outputTypes.js';
-import { ConverterConfig, isValidAcademicPeriod } from './ConverterConfig.js';
+import { ConverterConfig } from './ConverterConfig.js';
 import { transformCourse } from './transformers/courseTransformer.js';
 import {
   initializeDepartments,
   getDepartment,
 } from './transformers/departmentTransformer.js';
-import { TermBoundsOutput } from './types/termBoundsTypes.js';
+import type { TermBoundsData, TermBoundInfo } from '../../src/utils/termBounds';
+import { estimatedQuarter } from '../../src/utils/estimatedTerms';
+import { indexCrossListings } from './utils/crossListings.js';
+import { courseCodeOf, isListedRow } from './utils/workdayRow.js';
 
 export class WorkdayConverter {
   constructor(private config: ConverterConfig) {}
 
-  /**
-   * Main conversion method
-   * Reads Workday JSON, transforms it, and writes planner JSON
-   */
+  /** Reads Workday JSON, transforms it, and writes planner JSON. */
   async convert(inputPath: string, outputPath: string): Promise<void> {
     console.log('Starting Workday to Planner conversion...');
     console.log(`Input: ${inputPath}`);
@@ -28,7 +28,7 @@ export class WorkdayConverter {
       `Read ${workdayData.Report_Entry.length} sections from Workday`,
     );
 
-    const validSections = this.preFilterSections(workdayData.Report_Entry);
+    const validSections = workdayData.Report_Entry.filter(isListedRow);
     console.log(
       `${validSections.length} sections after filtering canceled courses`,
     );
@@ -41,19 +41,20 @@ export class WorkdayConverter {
     console.log(`Grouped into ${courseGroups.length} unique courses`);
 
     const departments = initializeDepartments();
+    const crossListedWith = indexCrossListings(validSections);
 
     let coursesProcessed = 0;
     for (const group of courseGroups) {
       const firstSection = group[0];
-      const courseSection = firstSection.Course_Section;
-      const dashIndex = courseSection.indexOf('-');
-      const subjectAndNumber = courseSection.substring(0, dashIndex);
-      const departmentAbbrev = subjectAndNumber.substring(
-        0,
-        subjectAndNumber.indexOf(' '),
-      );
+      const code = courseCodeOf(firstSection);
+      const departmentAbbrev = code.substring(0, code.indexOf(' '));
 
-      const course = transformCourse(group, departmentAbbrev, this.config);
+      const course = transformCourse(
+        group,
+        departmentAbbrev,
+        this.config,
+        crossListedWith(group),
+      );
 
       const department = getDepartment(departments, departmentAbbrev);
       department.courses.push(course);
@@ -83,26 +84,6 @@ export class WorkdayConverter {
     return JSON.parse(content) as WorkdayFeed;
   }
 
-  private preFilterSections(sections: WorkdaySection[]): WorkdaySection[] {
-    return sections.filter(section => {
-      if (section.Section_Status === 'Canceled: Preliminary') {
-        return false;
-      }
-
-      if (
-        !isValidAcademicPeriod(
-          section.Offering_Period,
-          section.Course_Section,
-          section.Instructional_Format,
-        )
-      ) {
-        return false;
-      }
-
-      return true;
-    });
-  }
-
   /**
    * Groups sections by course AND academic year (all terms combined within a year).
    * Uses a Map because the Workday feed interleaves years per section
@@ -115,11 +96,7 @@ export class WorkdayConverter {
     const groupMap = new Map<string, WorkdaySection[]>();
 
     for (const section of sections) {
-      const courseSection = section.Course_Section;
-      const dashIndex = courseSection.indexOf('-');
-      const courseId = courseSection.substring(0, dashIndex); // e.g., "CS 1101"
-      const academicYear = parseInt(section.Academic_Year);
-      const key = `${courseId}|${academicYear}`;
+      const key = `${courseCodeOf(section)}|${parseInt(section.Academic_Year)}`;
 
       if (!groupMap.has(key)) {
         groupMap.set(key, []);
@@ -179,7 +156,7 @@ export class WorkdayConverter {
     console.log('----------------------------\n');
   }
 
-  private calculateTermBounds(sections: WorkdaySection[]): TermBoundsOutput {
+  private calculateTermBounds(sections: WorkdaySection[]): TermBoundsData {
     const uniqueYears = [
       ...new Set(sections.map(s => parseInt(s.Academic_Year))),
     ].sort((a, b) => a - b);
@@ -187,60 +164,24 @@ export class WorkdayConverter {
       `[TermBounds] Detected academic years: ${uniqueYears.join(', ')}`,
     );
 
-    const result: TermBoundsOutput = {
+    const result: TermBoundsData = {
       generated: new Date().toISOString(),
       years: {},
     };
 
     for (const fallYear of uniqueYears) {
-      const springYear = fallYear + 1;
       const yearSections = sections.filter(
         s => parseInt(s.Academic_Year) === fallYear,
       );
 
-      const FALLBACK_DATES = {
-        A: {
-          start: `${fallYear}-07-25`,
-          end: `${fallYear}-09-13`,
-          period: `${fallYear} Fall A Term`,
-        },
-        B: {
-          start: `${fallYear}-09-21`,
-          end: `${fallYear}-11-13`,
-          period: `${fallYear} Fall B Term`,
-        },
-        C: {
-          start: `${springYear}-01-06`,
-          end: `${springYear}-03-07`,
-          period: `${springYear} Spring C Term`,
-        },
-        D: {
-          start: `${springYear}-03-17`,
-          end: `${springYear}-05-09`,
-          period: `${springYear} Spring D Term`,
-        },
-      };
-
-      const terms = ['A', 'B', 'C', 'D'] as const;
-      const yearBounds: any = {};
-
-      for (const term of terms) {
+      const boundsFor = (term: 'A' | 'B' | 'C' | 'D'): TermBoundInfo => {
+        const period =
+          term === 'A' || term === 'B'
+            ? `${fallYear} Fall ${term} Term`
+            : `${fallYear + 1} Spring ${term} Term`;
         const termSections = yearSections.filter(
           s => this.extractTermFromOfferingPeriod(s.Offering_Period) === term,
         );
-
-        if (termSections.length === 0) {
-          console.warn(
-            `[TermBounds] No sections for year ${fallYear} term ${term}, using fallback`,
-          );
-          yearBounds[term] = {
-            startDate: FALLBACK_DATES[term].start,
-            endDate: FALLBACK_DATES[term].end,
-            offeringPeriod: FALLBACK_DATES[term].period,
-            sampleSize: 0,
-          };
-          continue;
-        }
 
         const datePairs = new Map<string, number>();
         for (const section of termSections) {
@@ -260,15 +201,13 @@ export class WorkdayConverter {
 
         if (datePairs.size === 0) {
           console.warn(
-            `[TermBounds] No valid dates for year ${fallYear} term ${term}, using fallback`,
+            `[TermBounds] No valid dates for year ${fallYear} term ${term}, using an estimate`,
           );
-          yearBounds[term] = {
-            startDate: FALLBACK_DATES[term].start,
-            endDate: FALLBACK_DATES[term].end,
-            offeringPeriod: FALLBACK_DATES[term].period,
+          return {
+            ...estimatedQuarter(term, fallYear),
+            offeringPeriod: period,
             sampleSize: 0,
           };
-          continue;
         }
 
         let maxCount = 0;
@@ -287,20 +226,23 @@ export class WorkdayConverter {
             s.Course_Section_End_Date === endDate,
         );
 
-        yearBounds[term] = {
-          startDate,
-          endDate,
-          offeringPeriod:
-            sampleSection?.Offering_Period || FALLBACK_DATES[term].period,
-          sampleSize: maxCount,
-        };
-
         console.log(
           `[TermBounds] Year ${fallYear} Term ${term}: ${startDate} to ${endDate} (${maxCount}/${termSections.length} sections)`,
         );
-      }
+        return {
+          startDate,
+          endDate,
+          offeringPeriod: sampleSection?.Offering_Period || period,
+          sampleSize: maxCount,
+        };
+      };
 
-      result.years[fallYear] = yearBounds;
+      result.years[fallYear] = {
+        A: boundsFor('A'),
+        B: boundsFor('B'),
+        C: boundsFor('C'),
+        D: boundsFor('D'),
+      };
     }
 
     return result;
@@ -316,7 +258,7 @@ export class WorkdayConverter {
   }
 
   private async writeTermBounds(
-    data: TermBoundsOutput,
+    data: TermBoundsData,
     projectRoot: string,
   ): Promise<void> {
     const outputPath = join(projectRoot, 'public', 'term-bounds.json');

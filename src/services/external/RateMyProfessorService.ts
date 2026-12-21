@@ -3,11 +3,23 @@ import {
   type Professor,
   type RateMyProfessorData,
 } from '../../types/rateMyProfessor';
+import { foldText } from '../../utils/search/text';
 
 // calculateFirstNameSimilarity's floor for a fuzzy first-name match: any
 // prefix or containment passes, and a plain edit-distance match needs about
 // two thirds of the letters right ("Jon" ~ "John", not "Jane" ~ "John").
 const MIN_FIRST_NAME_SCORE = 20;
+
+/** A professor's ratings, rounded to the precision the app shows. */
+export interface RatingSummary {
+  /** Out of 5, to one decimal. */
+  rating: number;
+  /** Out of 5, to one decimal. */
+  difficulty: number;
+  numRatings: number;
+  /** Whole percent; null when RMP has none (it reports -1 when too few raters answered). */
+  wouldTakeAgain: number | null;
+}
 
 export class RateMyProfessorService {
   private data: RateMyProfessorData | null = null;
@@ -36,34 +48,51 @@ export class RateMyProfessorService {
         );
       }
 
-      // Parsed, not asserted: a scheduled job regenerates this file, so a
-      // shape change arrives at runtime with no rebuild.
-      this.data = RateMyProfessorDataSchema.parse(await response.json());
-      this.matchCache.clear();
-
-      if (this.data && this.data.professors) {
-        for (const professor of this.data.professors) {
-          const fullName = this.normalizeName(
-            `${professor.firstName} ${professor.lastName}`,
-          );
-          const lastName = this.normalizeName(professor.lastName);
-
-          this.professorsByFullName.set(fullName, professor);
-
-          if (!this.professorsByLastName.has(lastName)) {
-            this.professorsByLastName.set(lastName, []);
-          }
-          this.professorsByLastName.get(lastName)!.push(professor);
-        }
-      }
+      this.loadFromData(await response.json());
     } catch {
       // Ratings are optional: on a failed load every lookup returns null and
       // the next loadData() call tries again.
     }
   }
 
+  /**
+   * Replaces the ratings with already-fetched rateMyProfessor.json content,
+   * e.g. read from disk by the course API server. Throws if it does not
+   * match the schema, leaving the previous data in place.
+   */
+  loadFromData(json: unknown): void {
+    // Parsed, not asserted: a scheduled job regenerates this file, so a
+    // shape change arrives at runtime with no rebuild.
+    const data = RateMyProfessorDataSchema.parse(json);
+
+    this.data = data;
+    this.professorsByFullName = new Map();
+    this.professorsByLastName = new Map();
+    this.matchCache = new Map();
+
+    // RMP lists some people twice (a department rename, a stray empty
+    // profile): keep the profile with the most ratings, the first on a tie,
+    // so an empty duplicate never hides the real one.
+    for (const professor of data.professors) {
+      const fullName = this.normalizeName(
+        `${professor.firstName} ${professor.lastName}`,
+      );
+      const kept = this.professorsByFullName.get(fullName);
+      if (kept && kept.numRatings >= professor.numRatings) continue;
+      this.professorsByFullName.set(fullName, professor);
+
+      const lastName = this.normalizeName(professor.lastName);
+      const sameLastName = this.professorsByLastName.get(lastName) ?? [];
+      const at = kept ? sameLastName.indexOf(kept) : -1;
+      if (at !== -1) sameLastName[at] = professor;
+      else sameLastName.push(professor);
+      this.professorsByLastName.set(lastName, sameLastName);
+    }
+  }
+
+  /** Lowercased, accents dropped ("Néel" is "neel"), spaces collapsed. */
   private normalizeName(name: string): string {
-    return name.toLowerCase().trim().replace(/\s+/g, ' ');
+    return foldText(name).trim().replace(/\s+/g, ' ');
   }
 
   private extractLastName(professorName: string): string {
@@ -151,6 +180,9 @@ export class RateMyProfessorService {
     const c = candidate.split(' ')[0].replace(/[^a-z]/g, '');
     if (!q || !c) return true;
     if (q.length === 1 || c.length === 1) return q[0] === c[0];
+    // A two-letter name is a whole one, not the start of another: "Qi" is not
+    // "Qingyang". The other way round it is a nickname, "Ed" for "Edward".
+    if (q.length === 2 && q !== c && c.startsWith(q)) return false;
     return this.calculateFirstNameSimilarity(q, c) >= MIN_FIRST_NAME_SCORE;
   }
 
@@ -161,7 +193,10 @@ export class RateMyProfessorService {
    * 3. If several fit, disambiguate via first name fuzzy matching
    *
    * Co-taught sections list several names ("Amy Curran; Laura Susanin");
-   * the first instructor that matches is used.
+   * of the instructors that match, the one with the most ratings is used
+   * (the first on a tie), so a co-instructor's empty profile never stands
+   * in for the other's ratings. A filter judging each instructor on their
+   * own should look each name up separately.
    */
   findProfessor(professorName: string): Professor | null {
     if (!this.data || !professorName) return null;
@@ -172,8 +207,10 @@ export class RateMyProfessorService {
     let match: Professor | null = null;
     for (const name of professorName.split(/\s*;\s*/)) {
       if (!name) continue;
-      match = this.findSingleProfessor(name);
-      if (match) break;
+      const found = this.findSingleProfessor(name);
+      if (found && (!match || found.numRatings > match.numRatings)) {
+        match = found;
+      }
     }
 
     this.matchCache.set(professorName, match);
@@ -202,7 +239,11 @@ export class RateMyProfessorService {
         queryFirstName,
         firstName,
       );
-      if (score > bestScore) {
+      // Equally good names: the profile with more ratings says more.
+      const better =
+        score > bestScore ||
+        (score === bestScore && prof.numRatings > best!.numRatings);
+      if (better) {
         best = prof;
         bestScore = score;
       }
@@ -211,17 +252,10 @@ export class RateMyProfessorService {
   }
 
   /**
-   * The matched professor's ratings as numbers, at the precision
-   * getRatingDisplay shows: rating and difficulty to one decimal, the retake
-   * share to a whole percent (RMP's -1 for "not enough data" stays -1). Null
-   * when there is no match or the professor has no ratings.
+   * The matched professor's ratings. Null when there is no match or the
+   * professor has no ratings.
    */
-  getRatings(professorName: string): {
-    rating: number;
-    difficulty: number;
-    numRatings: number;
-    wouldTakeAgain: number | null;
-  } | null {
+  getRatings(professorName: string): RatingSummary | null {
     const professor = this.findProfessor(professorName);
 
     if (!professor || professor.numRatings === 0) return null;
@@ -231,29 +265,10 @@ export class RateMyProfessorService {
       difficulty: Number(professor.avgDifficulty.toFixed(1)),
       numRatings: professor.numRatings,
       wouldTakeAgain:
-        professor.wouldTakeAgainPercent !== null
+        professor.wouldTakeAgainPercent !== null &&
+        professor.wouldTakeAgainPercent >= 0
           ? Math.round(professor.wouldTakeAgainPercent)
           : null,
-    };
-  }
-
-  getRatingDisplay(professorName: string): {
-    rating: string;
-    difficulty: string;
-    numRatings: number;
-    wouldTakeAgain: string | null;
-    hasData: boolean;
-  } | null {
-    const ratings = this.getRatings(professorName);
-    if (!ratings) return null;
-
-    return {
-      rating: ratings.rating.toFixed(1),
-      difficulty: ratings.difficulty.toFixed(1),
-      numRatings: ratings.numRatings,
-      wouldTakeAgain:
-        ratings.wouldTakeAgain !== null ? `${ratings.wouldTakeAgain}%` : null,
-      hasData: true,
     };
   }
 

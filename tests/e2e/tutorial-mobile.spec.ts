@@ -1,0 +1,125 @@
+import { test, expect, type Page } from './fixtures';
+import { IPHONE_UA } from './devices';
+
+/**
+ * The interactive tutorial is desktop-only: on a phone (narrow layout, or a
+ * phone user agent at any width) it never starts and is not offered.
+ */
+
+const SKIP = '[data-tutorial-skip]';
+
+/** Open the gear menu, where Clear All Data always is and Tutorials sometimes. */
+async function openSettingsMenu(page: Page): Promise<void> {
+  await page.click('.settings-menu-btn');
+  await expect(page.locator('#clear-all-data-btn')).toHaveCount(1);
+}
+
+async function expectNoTutorialNorButton(page: Page): Promise<void> {
+  // Startup, where a first visit would start it, is over once the app is open.
+  await expect(page.locator(SKIP)).toHaveCount(0);
+  await expect(page.locator('.tutorial-highlight-svg')).toHaveCount(0);
+  expect(
+    await page.evaluate(() => localStorage.getItem('wpi_visited')),
+  ).toBeNull();
+
+  await openSettingsMenu(page);
+  await expect(page.locator('#tutorials-btn')).toHaveCount(0);
+}
+
+test.describe('phone width', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('first visit starts no tutorial and offers none', async ({
+    app,
+    page,
+  }) => {
+    await app.open({ firstVisit: true });
+    await expectNoTutorialNorButton(page);
+  });
+});
+
+test.describe('phone in landscape', () => {
+  test.use({ viewport: { width: 844, height: 390 }, userAgent: IPHONE_UA });
+
+  test('first visit starts no tutorial and offers none', async ({
+    app,
+    page,
+  }) => {
+    await app.open({ firstVisit: true });
+    await expectNoTutorialNorButton(page);
+  });
+});
+
+test.describe('desktop', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('narrowing to a phone ends the running tutorial', async ({
+    app,
+    page,
+  }) => {
+    await app.open({ firstVisit: true });
+    await expect(page.locator(SKIP)).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator(SKIP)).toHaveCount(0);
+    await expect(page.locator('.tutorial-highlight-svg')).toHaveCount(0);
+
+    // The app is usable afterwards: the menu opens with no tutorial button.
+    await openSettingsMenu(page);
+    await expect(page.locator('#tutorials-btn')).toHaveCount(0);
+  });
+});
+
+test.describe('collapsed header', () => {
+  test.use({ viewport: { width: 1100, height: 800 } });
+
+  // The header hides the Schedules button here, so the Managing Schedules
+  // tutorial points at the gear and advances on choosing Schedules in its menu.
+  test('the schedules tutorial opens through the gear menu', async ({
+    app,
+    page,
+  }) => {
+    await app.open({ firstVisit: true });
+    await expect(page.locator(SKIP)).toBeVisible();
+    await page.evaluate(() => window.services.tutorial?.start('schedules'));
+
+    await expect(page.locator('#schedule-picker-btn')).toBeHidden();
+    const gear = page.locator('#settings-menu-btn');
+    const outline = '.tutorial-highlight-svg';
+    await expect(gear.locator(outline)).toBeAttached();
+
+    // The outline is always on what to click next, so it follows the menu.
+    const schedules = page.locator('#settings-schedules-btn');
+    await gear.click();
+    await expect(schedules.locator(outline)).toBeAttached();
+    await expect(gear.locator(outline)).toHaveCount(0);
+    // The menu scrolls, so anything drawn past its edge would be cut off.
+    await expect
+      .poll(() =>
+        schedules.locator(`${outline} rect`).evaluate(rect => {
+          const r = rect.getBoundingClientRect();
+          const m = rect
+            .closest('.settings-dropdown-menu')!
+            .getBoundingClientRect();
+          return (
+            r.left >= m.left &&
+            r.top >= m.top &&
+            r.right <= m.right &&
+            r.bottom <= m.bottom
+          );
+        }),
+      )
+      .toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(gear.locator(outline)).toBeAttached();
+
+    await gear.click();
+    await schedules.click();
+    await expect(page.locator('.schedule-picker-modal-dialog')).toBeVisible();
+    expect(
+      await page.evaluate(() =>
+        window.services.tutorial?.service.getCurrentStepIndex(),
+      ),
+    ).toBe(1);
+  });
+});

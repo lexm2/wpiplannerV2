@@ -3,6 +3,7 @@ import { uiState } from '../services/ui/uiState.svelte';
 import { tutorialOverlayState } from './tutorial/tutorialOverlayState.svelte';
 import { horizontalSwipe } from './horizontalSwipe';
 import { reduceMotion } from './transitions';
+import { phoneLayout } from './phoneLayout.svelte';
 import type { PageId } from '../types/uiState';
 
 /**
@@ -42,7 +43,6 @@ const PAGE_DISPLAY: Record<PageId, string> = {
   degree: 'flex',
 };
 
-const PHONE = '(max-width: 560px)';
 const SWITCH_AT = 1 / 3; // share of the screen width that commits a switch
 const FLICK = 0.4; // px/ms
 const EDGE_GIVE = 0.25; // how far the first and last pages stretch, per px
@@ -67,13 +67,17 @@ function inHorizontalScroller(el: Element | null): boolean {
 }
 
 function canStart(e: TouchEvent): boolean {
-  if (!matchMedia(PHONE).matches) return false;
+  if (!phoneLayout.current) return false;
   // A drawer is an entry in openModals too, so this also covers drawers.
   if (uiState.openModals.length > 0 || tutorialOverlayState.step) return false;
   const x = e.touches[0].clientX;
   if (x < EDGE_PX || x > window.innerWidth - EDGE_PX) return false;
   const target = e.target as Element | null;
-  if (target?.closest('input, textarea, select, [contenteditable="true"]'))
+  if (
+    target?.closest(
+      'input, textarea, select, dialog, [contenteditable], .degree-pane [data-entry-key]',
+    )
+  )
     return false;
   return !inHorizontalScroller(target);
 }

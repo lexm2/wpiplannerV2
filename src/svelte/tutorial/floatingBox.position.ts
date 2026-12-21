@@ -3,134 +3,277 @@
  * `box` element and read live layout; none touch component state.
  */
 
+type Area = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+
+// Where the box is once it has landed. Its offset box, because it arrives scaling
+// in and getBoundingClientRect would report it mid-animation.
+function boxArea(box: HTMLElement): Area {
+  const left = box.offsetLeft;
+  const top = box.offsetTop;
+  return {
+    left,
+    top,
+    right: left + box.offsetWidth,
+    bottom: top + box.offsetHeight,
+  };
+}
+
+/** What to click right now: the step's target, or what opens the way to it. */
+export function clickTarget(step: { selector: string; via?: string }): string {
+  return step.via && !document.querySelector(step.selector)
+    ? step.via
+    : step.selector;
+}
+
+/**
+ * Whether the student can actually get at a step's target: not hidden on another
+ * page, parked off-canvas in a closed drawer, scrolled out of its container or
+ * under another window, including the tutorial box after a manual scroll.
+ */
+export function targetOnScreen(selector: string): boolean {
+  const el = document.querySelector(selector);
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return false;
+  const at = document.elementFromPoint(
+    r.left + r.width / 2,
+    r.top + r.height / 2,
+  );
+  if (!at) return false;
+  return el.contains(at) || !!at.closest('label')?.contains(el);
+}
+
+/** Whether everything a step needs (what to click, or what opens the way to it, and what it describes) is within the student's reach. */
+export function stepOnScreen(step: {
+  selector: string;
+  via?: string;
+  about?: string;
+}): boolean {
+  return (
+    targetOnScreen(clickTarget(step)) &&
+    (!step.about || targetOnScreen(step.about))
+  );
+}
+
 /** Nudge the box back inside the viewport (8px inset) if it overflows any edge. */
 export function clampToViewport(box: HTMLElement): void {
-  const rect = box.getBoundingClientRect();
+  const area = boxArea(box);
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  let left = rect.left;
-  let top = rect.top;
+  let { left, top } = area;
 
-  if (rect.bottom > vh) top = vh - rect.height - 8;
-  if (top < 0) top = 8;
-  if (rect.right > vw) left = vw - rect.width - 8;
-  if (rect.left < 0) left = 8;
+  if (area.bottom > vh) top = vh - box.offsetHeight - INSET;
+  if (top < 0) top = INSET;
+  if (area.right > vw) left = vw - box.offsetWidth - INSET;
+  if (area.left < 0) left = INSET;
 
-  if (left !== rect.left || top !== rect.top) {
+  if (left !== area.left || top !== area.top) {
     box.style.left = `${left}px`;
     box.style.top = `${top}px`;
     box.style.bottom = 'auto';
   }
 }
 
-/**
- * If the box overlaps the highlighted target, move it to the first viewport
- * corner that clears the target. If the target isn't mounted or laid out yet,
- * watch for it (bounded to 1s) and retry - a step's target is routinely still
- * being built by that same step's state transition when this first runs. Pass
- * `waitForTarget: false` from repeat callers (scroll/resize) so only the once-per-
- * step call arms that watcher. Returns a disposer that stops it early - call it
- * when the step changes or the box unmounts.
- */
-export function repositionIfObstructed(
-  box: HTMLElement,
-  selector: string,
-  waitForTarget = true,
-): () => void {
-  const noop = () => {};
-  const target = document.querySelector(selector);
-  if (target && box.contains(target)) return noop;
+// The window each box was last placed against. See `placeBox`.
+const placedIn = new WeakMap<HTMLElement, Element | undefined>();
 
-  const targetRect = target?.getBoundingClientRect();
+const INSET = 8;
+const SPOT_SPACING = 24;
+// The highlight is drawn 5px outside its target.
+const HIGHLIGHT_RING = 6;
+const CONTROL_GAP = 4;
 
-  if (!targetRect || (targetRect.width === 0 && targetRect.height === 0)) {
-    if (!waitForTarget) return noop;
-    const obs = new MutationObserver(() => {
-      const el = document.querySelector(selector);
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) return;
-      dispose();
-      repositionIfObstructed(box, selector, false);
-      clampToViewport(box);
-    });
-    obs.observe(document.body, {
-      childList: true,
-      attributes: true,
-      subtree: true,
-      attributeFilter: ['class', 'style'],
-    });
-    const timer = setTimeout(() => obs.disconnect(), 1000);
-    const dispose = () => {
-      obs.disconnect();
-      clearTimeout(timer);
-    };
-    return dispose;
-  }
+// What the student acts on, plus the live counts that show what acting did.
+const IN_THE_WAY = [
+  'a[href]',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'label',
+  'summary',
+  '[role="button"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+  '[role="switch"]',
+  '[role="tab"]',
+  '[role="status"]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
 
-  const boxRect = box.getBoundingClientRect();
-  const overlaps = (a: DOMRect, b: DOMRect) =>
-    !(
-      a.right < b.left ||
-      a.left > b.right ||
-      a.bottom < b.top ||
-      a.top > b.bottom
-    );
-
-  if (!overlaps(boxRect, targetRect)) return noop;
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const boxW = boxRect.width;
-  const boxH = boxRect.height;
-
-  const candidates = [
-    { left: 20, top: vh - boxH - 20 },
-    { left: vw - boxW - 20, top: vh - boxH - 20 },
-    { left: vw - boxW - 20, top: 20 },
-    { left: 20, top: 20 },
-  ];
-
-  for (const pos of candidates) {
-    const candidate = new DOMRect(pos.left, pos.top, boxW, boxH);
-    if (!overlaps(candidate, targetRect)) {
-      box.style.left = `${pos.left}px`;
-      box.style.top = `${pos.top}px`;
-      box.style.bottom = 'auto';
-      return noop;
-    }
-  }
-  return noop;
+function overlap(a: Area, b: Area): number {
+  const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return width > 0 && height > 0 ? width * height : 0;
 }
 
 /**
- * Decorate any `.tutorial-inline-highlight` spans inside the step description with
- * the marching-ants dashed-rect SVG (sized to each span). Kept as SVG - the
- * dashoffset animation is exactly what CSS approximates poorly.
+ * The parts of a step's targets the box mustn't hide. A list that scrolls is
+ * mostly empty space until it fills up, and judging it as one block leaves the
+ * box nowhere to go, so a scroller counts as the rows showing in it.
  */
-export function decorateInlineHighlights(descEl: HTMLElement): void {
-  descEl
-    .querySelectorAll<HTMLElement>('.tutorial-inline-highlight')
-    .forEach(span => {
-      if (span.querySelector('svg')) return;
-      const w = span.offsetWidth + 4;
-      const h = span.offsetHeight + 4;
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('width', String(w));
-      svg.setAttribute('height', String(h));
-      const rect = document.createElementNS(
-        'http://www.w3.org/2000/svg',
-        'rect',
-      );
-      rect.setAttribute('x', '1');
-      rect.setAttribute('y', '1');
-      rect.setAttribute('rx', '4');
-      rect.setAttribute('width', String(w - 2));
-      rect.setAttribute('height', String(h - 2));
-      rect.setAttribute('fill', 'none');
-      rect.setAttribute('stroke-width', '2');
-      rect.setAttribute('stroke-dasharray', '8 6');
-      svg.appendChild(rect);
-      span.insertBefore(svg, span.firstChild);
-    });
+function targetAreas(el: Element | null): Area[] {
+  if (!el?.isConnected) return [];
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return [];
+
+  const { overflowY } = getComputedStyle(el);
+  if (overflowY === 'auto' || overflowY === 'scroll') {
+    const rows = [...el.children]
+      .filter(child => !(child instanceof SVGElement))
+      .map(child => {
+        const r = child.getBoundingClientRect();
+        return {
+          left: Math.max(r.left, rect.left),
+          top: Math.max(r.top, rect.top),
+          right: Math.min(r.right, rect.right),
+          bottom: Math.min(r.bottom, rect.bottom),
+        };
+      })
+      .filter(r => r.right > r.left && r.bottom > r.top);
+    if (rows.length > 0) return rows;
+  }
+  return [
+    {
+      left: rect.left - HIGHLIGHT_RING,
+      top: rect.top - HIGHLIGHT_RING,
+      right: rect.right + HIGHLIGHT_RING,
+      bottom: rect.bottom + HIGHLIGHT_RING,
+    },
+  ];
+}
+
+/** What the student could click right now, so not whatever a window is hiding. */
+function reachableControls(box: HTMLElement): Area[] {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const controls: Area[] = [];
+  for (const el of document.querySelectorAll(IN_THE_WAY)) {
+    if (box.contains(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    const x = (Math.max(r.left, 0) + Math.min(r.right, vw)) / 2;
+    const y = (Math.max(r.top, 0) + Math.min(r.bottom, vh)) / 2;
+    if (x < 0 || x >= vw || y < 0 || y >= vh) continue;
+    const onTop = document
+      .elementsFromPoint(x, y)
+      .find(at => !box.contains(at));
+    if (onTop && el.contains(onTop)) {
+      controls.push({
+        left: r.left - CONTROL_GAP,
+        top: r.top - CONTROL_GAP,
+        right: r.right + CONTROL_GAP,
+        bottom: r.bottom + CONTROL_GAP,
+      });
+    }
+  }
+  return controls;
+}
+
+interface Placement {
+  here: Area;
+  targets: Area[];
+  navigation: Area[];
+  dialog?: Area;
+  arriving: boolean;
+}
+
+function measure(box: HTMLElement, target: Element | null): Placement {
+  const dialog = target?.closest('[role="dialog"]') ?? undefined;
+  const arriving =
+    !placedIn.has(box) || (!!dialog && placedIn.get(box) !== dialog);
+  placedIn.set(box, dialog);
+  // Page navigation is unavailable behind a modal.
+  const tabs = dialog ? null : document.querySelector('.header-navigation');
+  return {
+    here: boxArea(box),
+    targets: targetAreas(target),
+    navigation: tabs ? [tabs.getBoundingClientRect()] : [],
+    dialog: dialog?.getBoundingClientRect(),
+    arriving,
+  };
+}
+
+const covers = (spot: Area, regions: Area[]) =>
+  regions.some(region => overlap(spot, region) > 0);
+
+function needsPlacement(
+  { here, targets, navigation, arriving }: Placement,
+  dragged: boolean,
+): boolean {
+  if (covers(here, targets)) return true;
+  if (dragged) return false;
+  return arriving || covers(here, navigation);
+}
+
+/** Only a blocked or newly arriving popup needs the expensive control scan. */
+export function placeBox(
+  box: HTMLElement,
+  target: Element | null,
+  dragged: boolean,
+): void {
+  clampToViewport(box);
+  const layout = measure(box, target);
+  if (!needsPlacement(layout, dragged)) return;
+  const best = bestSpot(
+    layout,
+    reachableControls(box),
+    window.innerWidth,
+    window.innerHeight,
+  );
+  if (best.left === layout.here.left && best.top === layout.here.top) return;
+  box.style.left = `${best.left}px`;
+  box.style.top = `${best.top}px`;
+  box.style.bottom = 'auto';
+}
+
+/** Rank geometry alone, in priority order, keeping the current spot on ties. */
+function bestSpot(
+  { here, targets, navigation, dialog }: Placement,
+  controls: Area[],
+  vw: number,
+  vh: number,
+) {
+  const width = here.right - here.left;
+  const height = here.bottom - here.top;
+  const quarterOfBox = (width * height) / 4;
+
+  const score = (left: number, top: number, staying: boolean): number[] => {
+    const spot = { left, top, right: left + width, bottom: top + height };
+    const tucked =
+      Math.min(left, vw - spot.right) + Math.min(top, vh - spot.bottom);
+    return [
+      covers(spot, targets) ? 1 : 0,
+      covers(spot, navigation) ? 1 : 0,
+      controls.filter(c => overlap(spot, c) > 0).length,
+      targets.reduce((sum, a) => sum + overlap(spot, a), 0),
+      dialog ? Math.round(overlap(spot, dialog) / quarterOfBox) : 0,
+      staying ? -1 : tucked,
+    ];
+  };
+  const beats = (a: number[], b: number[]) => {
+    const i = a.findIndex((n, at) => n !== b[at]);
+    return i >= 0 && (a[i] ?? 0) < (b[i] ?? 0);
+  };
+
+  const positions = (max: number) => {
+    const end = Math.max(INSET, max);
+    const at = [end];
+    for (let p = INSET; p < end; p += SPOT_SPACING) at.push(p);
+    return at;
+  };
+
+  let best = { left: here.left, top: here.top };
+  let bestScore = score(best.left, best.top, true);
+  for (const top of positions(vh - height - INSET)) {
+    for (const left of positions(vw - width - INSET)) {
+      const candidate = score(left, top, false);
+      if (beats(candidate, bestScore)) {
+        best = { left, top };
+        bestScore = candidate;
+      }
+    }
+  }
+
+  return best;
 }

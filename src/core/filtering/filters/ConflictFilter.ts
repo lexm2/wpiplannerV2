@@ -1,64 +1,64 @@
-import { AcademicTerm, WeeklyTimeSlot } from '../../../types/schedule';
-import { ConflictCriteria } from '../../../types/filters';
+import {
+  AcademicTerm,
+  type SelectedCourse,
+  type WeeklyTimeSlot,
+} from '../../../types/schedule';
+import {
+  ConflictCriteriaSchema,
+  type ConflictCriteria,
+} from '../../../types/filters';
 import { SectionBasedFilter } from '../SectionFilterPipeline';
 import { FilterableSection } from '../../../types/filterableUnit';
-import { sectionToWeeklySlots } from '../../../utils/timeSlotUtils';
-import { weeklySlotToMask } from '../../scheduling/BitMaskEngine';
+import {
+  scopesOverlap,
+  sectionToWeeklySlots,
+  type TermScope,
+} from '../../../utils/timeSlotUtils';
 import { getSelectedSections } from '../../../utils/courseUtils';
 
-const QUARTERS = [
-  AcademicTerm.A,
-  AcademicTerm.B,
-  AcademicTerm.C,
-  AcademicTerm.D,
-];
-
-/**
- * The terms a slot occupies, for overlap tests and mask keys. With `spans`
- * a semester term is its two quarters, so F meets A and B. Without it terms
- * stand alone, and only ALL reaches every other term.
- */
-function termsCovered(term: AcademicTerm, spans: boolean): AcademicTerm[] {
-  if (spans) {
-    if (term === AcademicTerm.ALL) return QUARTERS;
-    if (term === AcademicTerm.F) return [AcademicTerm.A, AcademicTerm.B];
-    if (term === AcademicTerm.S) return [AcademicTerm.C, AcademicTerm.D];
-    return [term];
-  }
-  if (term === AcademicTerm.ALL)
-    return [...QUARTERS, AcademicTerm.F, AcademicTerm.S];
-  return [term];
-}
-
-/** A blocked slot parsed once per apply: owning CRN, terms, minute range. */
+/** A blocked slot parsed once per apply: owning CRN, term scope, minute range. */
 interface PreparedSlot {
   crn: string;
-  terms: AcademicTerm[];
+  scope: TermScope;
   start: number;
   end: number;
 }
 
+/** What the filter reads from the active schedule each time it runs. */
+export interface ActiveScheduleSource {
+  calendarSlots(): WeeklyTimeSlot[];
+  selectedCourses(): readonly SelectedCourse[];
+}
+
+let activeSchedule: ActiveScheduleSource | null = null;
+
+/**
+ * Injects the active schedule, which the filter reads live so that nothing
+ * about it is copied into the criteria and goes stale. Left unset on the
+ * server, where only `blockedSlots` apply.
+ */
+export function setActiveScheduleSource(
+  source: ActiveScheduleSource | null,
+): void {
+  activeSchedule = source;
+}
+
 export class ConflictFilter implements SectionBasedFilter {
-  readonly id = 'periodConflict';
+  static readonly id = 'periodConflict';
+  static readonly judges = 'section';
+  static readonly criteria = ConflictCriteriaSchema;
+  readonly id = ConflictFilter.id;
+  readonly criteria = ConflictFilter.criteria;
   readonly name = 'Time Conflicts';
   readonly description =
     'Hide periods that conflict with selected sections or blocked times';
   readonly priority = 65;
 
-  private blockedMasksByTerm: Map<string, bigint> = new Map();
-
-  apply(sections: FilterableSection[], criteria: unknown): FilterableSection[] {
-    return this.applyToFilterableSections(
-      sections,
-      criteria as ConflictCriteria,
-    );
-  }
-
-  private applyToFilterableSections(
+  apply(
     sections: FilterableSection[],
     criteria: ConflictCriteria,
   ): FilterableSection[] {
-    if (!criteria.avoidConflicts) {
+    if (!criteria.avoidConflicts && !criteria.avoidCalendarEvents) {
       return sections;
     }
 
@@ -71,7 +71,7 @@ export class ConflictFilter implements SectionBasedFilter {
     // Selected section CRNs per course: a course is never hidden for clashing
     // with its own picks, since another of its sections would replace them.
     const ownCrnsByCourse = new Map<string, Set<string>>();
-    for (const sc of criteria.selectedCourses ?? []) {
+    for (const sc of activeSchedule?.selectedCourses() ?? []) {
       ownCrnsByCourse.set(
         sc.course.id,
         new Set(getSelectedSections(sc).map(s => String(s.crn))),
@@ -87,7 +87,11 @@ export class ConflictFilter implements SectionBasedFilter {
     for (const slot of blockedSlots) {
       const prepared: PreparedSlot = {
         crn: slot.id.split('-')[0],
-        terms: termsCovered(slot.term, spans),
+        scope: {
+          term: slot.term,
+          startDate: slot.startDate,
+          endDate: slot.endDate,
+        },
         start: slot.startTime.hours * 60 + slot.startTime.minutes,
         end: slot.endTime.hours * 60 + slot.endTime.minutes,
       };
@@ -105,10 +109,11 @@ export class ConflictFilter implements SectionBasedFilter {
         return true;
       }
 
-      const sectionTerms = termsCovered(
-        fs.section.computedTerm || AcademicTerm.ALL,
-        spans,
-      );
+      const sectionScope: TermScope = {
+        term: fs.section.computedTerm || AcademicTerm.ALL,
+        startDate: fs.section.startDate,
+        endDate: fs.section.endDate,
+      };
 
       for (const period of fs.section.periods) {
         const start = period.startTime.hours * 60 + period.startTime.minutes;
@@ -122,7 +127,7 @@ export class ConflictFilter implements SectionBasedFilter {
             if (
               start < blocked.end &&
               blocked.start < end &&
-              blocked.terms.some(t => sectionTerms.includes(t))
+              scopesOverlap(sectionScope, blocked.scope, spans)
             ) {
               return false;
             }
@@ -136,66 +141,28 @@ export class ConflictFilter implements SectionBasedFilter {
   private getBlockedSlots(criteria: ConflictCriteria): WeeklyTimeSlot[] {
     const slots: WeeklyTimeSlot[] = [];
 
-    if (criteria.blockedSlots) {
-      slots.push(...criteria.blockedSlots);
+    if (criteria.avoidConflicts) {
+      if (criteria.blockedSlots) {
+        slots.push(...criteria.blockedSlots);
+      }
+
+      for (const sc of activeSchedule?.selectedCourses() ?? []) {
+        for (const section of getSelectedSections(sc)) {
+          slots.push(...sectionToWeeklySlots(section));
+        }
+      }
     }
 
-    for (const sc of criteria.selectedCourses ?? []) {
-      for (const section of getSelectedSections(sc)) {
-        slots.push(...sectionToWeeklySlots(section));
-      }
+    if (criteria.avoidCalendarEvents) {
+      slots.push(...(activeSchedule?.calendarSlots() ?? []));
     }
 
     return slots;
   }
 
-  isValidCriteria(criteria: unknown): boolean {
-    if (!criteria || typeof criteria !== 'object') {
-      return false;
-    }
-    return (
-      typeof (criteria as Record<string, unknown>).avoidConflicts === 'boolean'
-    );
-  }
-
-  getDisplayValue(criteria: unknown): string {
-    if (!criteria || typeof criteria !== 'object') return 'Conflicts allowed';
-    const c = criteria as ConflictCriteria;
-    if (c.avoidConflicts) {
-      const blockedSlots = this.getBlockedSlots(c);
-      if (blockedSlots.length > 0) {
-        return `Avoiding conflicts (${blockedSlots.length} blocked slots)`;
-      }
-      return 'Avoiding conflicts';
-    }
+  getDisplayValue(criteria: ConflictCriteria): string {
+    if (criteria.avoidConflicts) return 'Avoiding conflicts';
+    if (criteria.avoidCalendarEvents) return 'Avoiding calendar events';
     return 'Conflicts allowed';
-  }
-
-  private precomputeBlockedMasks(
-    blockedSlots: WeeklyTimeSlot[],
-    spans: boolean,
-  ): Map<string, bigint> {
-    const masks = new Map<string, bigint>();
-
-    for (const slot of blockedSlots) {
-      const mask = weeklySlotToMask(slot);
-      if (mask === 0n) continue;
-
-      for (const term of termsCovered(slot.term, spans)) {
-        masks.set(term, (masks.get(term) || 0n) | mask);
-      }
-    }
-    return masks;
-  }
-
-  getBlockedMasksByTerm(criteria?: ConflictCriteria): Map<string, bigint> {
-    if (criteria) {
-      const blockedSlots = this.getBlockedSlots(criteria);
-      this.blockedMasksByTerm = this.precomputeBlockedMasks(
-        blockedSlots,
-        criteria.semesterSpansQuarters ?? true,
-      );
-    }
-    return new Map(this.blockedMasksByTerm);
   }
 }

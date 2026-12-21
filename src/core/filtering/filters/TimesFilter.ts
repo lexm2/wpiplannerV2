@@ -1,5 +1,7 @@
-import { DayOfWeek } from '../../../types/types';
-import type { TimesFilterCriteria, TimeWindow } from '../../../types/filters';
+import {
+  TimesFilterCriteriaSchema,
+  type TimesFilterCriteria,
+} from '../../../types/filters';
 import { SectionBasedFilter } from '../SectionFilterPipeline';
 import type { FilterableSection } from '../../../types/filterableUnit';
 import {
@@ -11,8 +13,6 @@ import {
   windowsByDay,
 } from '../../../utils/timeWindows';
 
-const VALID_DAYS = new Set<string>(Object.values(DayOfWeek));
-
 /**
  * Restricts courses by when they meet, using the weekly grid painted in the
  * Times modal.
@@ -22,11 +22,17 @@ const VALID_DAYS = new Set<string>(Object.values(DayOfWeek));
  * The two are mirror images: a section passes `only` exactly when none of its
  * meetings fall outside the selection.
  *
- * A section with nothing on the grid (async) has no meetings to test, so it
- * is kept only when the criteria ask for it with `includeAsync`.
+ * A section with nothing on the grid (async, no set times) has no meetings
+ * to test. Under `avoid` it overlaps nothing, so it always passes; under
+ * `only` it is kept only when the criteria ask for it with `includeAsync`,
+ * since painting the times to meet in says when classes should meet.
  */
 export class TimesFilter implements SectionBasedFilter {
-  readonly id = 'times';
+  static readonly id = 'times';
+  static readonly judges = 'section';
+  static readonly criteria = TimesFilterCriteriaSchema;
+  readonly id = TimesFilter.id;
+  readonly criteria = TimesFilter.criteria;
   readonly name = 'Times';
   readonly description = 'Show only courses that meet during selected times';
   readonly priority = 15;
@@ -43,7 +49,9 @@ export class TimesFilter implements SectionBasedFilter {
     const whitelist = criteria.mode === 'only';
 
     return sections.filter(fs => {
-      if (isAsyncSection(fs.section)) return criteria.includeAsync === true;
+      if (isAsyncSection(fs.section)) {
+        return !whitelist || criteria.includeAsync === true;
+      }
       const periods = timedPeriods(fs.section);
 
       return whitelist
@@ -52,33 +60,14 @@ export class TimesFilter implements SectionBasedFilter {
     });
   }
 
-  isValidCriteria(criteria: unknown): criteria is TimesFilterCriteria {
-    if (!criteria || typeof criteria !== 'object') return false;
-    const c = criteria as Record<string, unknown>;
-
-    if (c.mode !== 'only' && c.mode !== 'avoid') return false;
-    if (!Array.isArray(c.windows)) return false;
-    if (c.includeAsync !== undefined && typeof c.includeAsync !== 'boolean')
-      return false;
-
-    // An empty window list is valid - it is the cleared state.
-    return c.windows.every(w => {
-      if (!w || typeof w !== 'object') return false;
-      const t = w as TimeWindow;
-      return (
-        VALID_DAYS.has(t.day) &&
-        Number.isFinite(t.startMin) &&
-        Number.isFinite(t.endMin) &&
-        t.startMin < t.endMin
-      );
-    });
-  }
-
   getDisplayValue(criteria: TimesFilterCriteria): string {
     const times = describeWindows(
       criteria?.windows ?? [],
       criteria?.mode ?? 'only',
     );
-    return criteria?.includeAsync ? `${times} • async included` : times;
+    // Avoiding times keeps async sections anyway, so saying so adds nothing.
+    return criteria?.includeAsync && criteria.mode === 'only'
+      ? `${times} • async included`
+      : times;
   }
 }

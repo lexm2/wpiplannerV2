@@ -1,0 +1,151 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.hidden-input {
+  display: none;
+}
+
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  background: var(--color-background);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+}
+
+.drop-zone :global(.drop-icon) {
+  width: 32px;
+  height: 32px;
+  color: var(--color-text-secondary);
+}
+
+.drop-title {
+  font-weight: var(--font-weight-medium);
+}
+
+.error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  background: var(--color-background);
+  line-height: 1.4;
+}
+
+.help {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-detail);
+  line-height: 1.4;
+}
+
+.help strong {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.status {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+}
+
+.rule,
+.span {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-detail);
+  line-height: 1.45;
+}
+
+.select-row {
+  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-detail);
+}
+
+.row {
+  cursor: pointer;
+}
+
+.row:hover {
+  border-color: var(--color-primary);
+}
+
+.row.disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.row.disabled:hover {
+  border-color: var(--color-border);
+}
+
+.location {
+  color: var(--color-text-secondary);
+  font-weight: normal;
+  font-size: var(--font-size-detail);
+}
+
+.coverage {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.skipped {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-detail);
+  line-height: 1.45;
+}
+
+.skipped-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  /* Short enough that the event list stays in view on a laptop screen. */
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.skipped-heading {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.skipped-titles {
+  margin: var(--space-1) 0 0;
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
+}

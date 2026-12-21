@@ -1,9 +1,17 @@
-import { GraduateLevelFilterCriteria } from '../../../types/filters';
+import {
+  GraduateLevelFilterCriteriaSchema,
+  type GraduateLevelFilterCriteria,
+} from '../../../types/filters';
 import { SectionBasedFilter } from '../SectionFilterPipeline';
 import type { FilterableSection } from '../../../types/filterableUnit';
+import { courseLevel } from '../../../utils/courseUtils';
 
 export class GraduateLevelFilter implements SectionBasedFilter {
-  readonly id = 'graduateLevel';
+  static readonly id = 'graduateLevel';
+  static readonly judges = 'course';
+  static readonly criteria = GraduateLevelFilterCriteriaSchema;
+  readonly id = GraduateLevelFilter.id;
+  readonly criteria = GraduateLevelFilter.criteria;
   readonly name = 'Graduate Level';
   readonly description = 'Filter courses by graduate/undergraduate level';
   readonly priority = 80;
@@ -22,21 +30,15 @@ export class GraduateLevelFilter implements SectionBasedFilter {
       if (criteria.level === 'graduate') {
         return isGraduate;
       } else if (criteria.level === 'undergraduate') {
-        return !isGraduate;
+        if (isGraduate) return false;
+        return (
+          criteria.undergradLevel === undefined ||
+          courseLevel(fs.course) === criteria.undergradLevel / 1000
+        );
       }
 
       return true;
     });
-  }
-
-  isValidCriteria(criteria: unknown): criteria is GraduateLevelFilterCriteria {
-    if (!criteria || typeof criteria !== 'object' || !('level' in criteria))
-      return false;
-    const c = criteria as Record<string, unknown>;
-    return (
-      typeof c.level === 'string' &&
-      ['all', 'undergraduate', 'graduate'].includes(c.level)
-    );
   }
 
   getDisplayValue(criteria: GraduateLevelFilterCriteria): string {
@@ -44,7 +46,9 @@ export class GraduateLevelFilter implements SectionBasedFilter {
       case 'graduate':
         return 'Graduate Only';
       case 'undergraduate':
-        return 'Undergraduate Only';
+        return criteria.undergradLevel === undefined
+          ? 'Undergraduate Only'
+          : `Undergraduate Only - ${criteria.undergradLevel} level`;
       case 'all':
         return 'All Levels';
       default:

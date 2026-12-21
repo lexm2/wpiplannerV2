@@ -5,21 +5,50 @@ import type {
   ComponentKind,
   Course,
   Section,
-  Period,
   SectionsByKind,
 } from '../types/types';
 
-import type { CourseDataService } from '../services/data/courseDataService';
 import type { FilterService } from '../services/filtering/FilterService';
-import type { AcademicYearFilterCriteria } from '../types/filters';
-import { TERM_ORDER, semesterTermLabel } from '../utils/typeGuards';
+import {
+  COURSE_FILTER_IDS,
+  sectionFilters,
+} from '../services/filtering/sectionFilters';
+import { termRank } from '../utils/typeGuards';
 
-const TERM_NAMES: Record<string, string> = {
-  A: 'A Term (Fall 1)',
-  B: 'B Term (Fall 2)',
-  C: 'C Term (Spring 1)',
-  D: 'D Term (Spring 2)',
-};
+/** No lectures, only standalone labs. */
+export function isLabOnly(course: Course): boolean {
+  return !course.lectures?.length && !!course.standaloneLabs?.length;
+}
+
+// With a lecture, that lecture's children; without one, every lecture's. A lab
+// or discussion open to several lectures is listed under each, so the union
+// dedupes by CRN.
+function childrenOf(
+  course: Course,
+  key: 'compatibleDiscussions' | 'compatibleLabs',
+  lecture?: Section | null,
+): Section[] {
+  if (lecture) {
+    return (
+      course.lectures?.find(lg => lg.section.crn === lecture.crn)?.[key] ?? []
+    );
+  }
+  const all = new Map<number, Section>();
+  for (const lg of course.lectures ?? []) {
+    for (const s of lg[key]) all.set(s.crn, s);
+  }
+  return [...all.values()];
+}
+
+export function discussionsOf(course: Course, lecture?: Section | null) {
+  return childrenOf(course, 'compatibleDiscussions', lecture);
+}
+
+export function labsOf(course: Course, lecture?: Section | null) {
+  return isLabOnly(course)
+    ? (course.standaloneLabs ?? [])
+    : childrenOf(course, 'compatibleLabs', lecture);
+}
 
 /**
  * Which steps are available for a course, given the currently-selected lecture.
@@ -27,57 +56,19 @@ const TERM_NAMES: Record<string, string> = {
  */
 export function determineAvailableSteps(
   course: Course,
-  courseDataService: CourseDataService,
   selectedLecture: Section | null,
 ): ComponentKind[] {
-  const steps: ComponentKind[] = [];
-  const isHierarchical = courseDataService.isHierarchicalCourse(course);
-  const isLabOnly = courseDataService.isLabOnlyCourse(course);
+  if (isLabOnly(course)) return ['lab'];
+  if (!course.lectures?.length) return [];
 
-  if (isLabOnly) {
-    if (courseDataService.getStandaloneLabs(course).length > 0) {
-      steps.push('lab');
-    }
-  } else if (isHierarchical) {
-    const lectures = courseDataService.getLecturesForCourse(course);
-    if (lectures.length > 0) {
-      steps.push('lecture');
-
-      if (selectedLecture) {
-        return computeStepsForLecture(
-          course,
-          courseDataService,
-          selectedLecture,
-        );
-      }
-
-      const hasDiscussions = lectures.some(
-        lg => lg.compatibleDiscussions.length > 0,
-      );
-      const hasLabs = lectures.some(lg => lg.compatibleLabs.length > 0);
-      if (hasDiscussions) steps.push('discussion');
-      if (hasLabs) steps.push('lab');
-    }
-  }
-
-  return steps;
-}
-
-/** Steps relevant to one specific lecture section. */
-function computeStepsForLecture(
-  course: Course,
-  courseDataService: CourseDataService,
-  lecture: Section,
-): ComponentKind[] {
+  // Once a lecture is chosen its interest lists no longer count as options.
+  const options = (sections: Section[]) =>
+    selectedLecture ? sections.filter(s => !s.isInterestList) : sections;
   const steps: ComponentKind[] = ['lecture'];
-  const discussions = courseDataService
-    .getDiscussionsForLecture(course, lecture)
-    .filter(s => !s.isInterestList);
-  const labs = courseDataService
-    .getLabsForLecture(course, lecture)
-    .filter(s => !s.isInterestList);
-  if (discussions.length > 0) steps.push('discussion');
-  if (labs.length > 0) steps.push('lab');
+  if (options(discussionsOf(course, selectedLecture)).length > 0) {
+    steps.push('discussion');
+  }
+  if (options(labsOf(course, selectedLecture)).length > 0) steps.push('lab');
   return steps;
 }
 
@@ -87,7 +78,6 @@ function computeStepsForLecture(
  */
 export function getOptionsWithFilterInfo(
   course: Course,
-  courseDataService: CourseDataService,
   filterService: FilterService | null,
   step: ComponentKind,
   selections: SectionsByKind,
@@ -95,25 +85,13 @@ export function getOptionsWithFilterInfo(
   let sections: Section[] = [];
 
   if (step === 'lecture') {
-    if (courseDataService.isLabOnlyCourse(course)) {
-      sections = courseDataService.getStandaloneLabs(course);
-    } else {
-      sections = courseDataService
-        .getLecturesForCourse(course)
-        .map(lg => lg.section);
-    }
+    sections = isLabOnly(course)
+      ? (course.standaloneLabs ?? [])
+      : (course.lectures ?? []).map(lg => lg.section);
   } else if (step === 'discussion') {
-    sections = selections.lecture
-      ? courseDataService.getDiscussionsForLecture(course, selections.lecture)
-      : getAllDiscussionsForCourse(course, courseDataService);
+    sections = discussionsOf(course, selections.lecture);
   } else if (step === 'lab') {
-    if (courseDataService.isLabOnlyCourse(course)) {
-      sections = courseDataService.getStandaloneLabs(course);
-    } else {
-      sections = selections.lecture
-        ? courseDataService.getLabsForLecture(course, selections.lecture)
-        : getAllLabsForCourse(course, courseDataService);
-    }
+    sections = labsOf(course, selections.lecture);
   }
 
   // Term-filter child components to the selected lecture's term.
@@ -125,9 +103,11 @@ export function getOptionsWithFilterInfo(
   sections = sections.filter(s => !s.isInterestList);
   const totalBeforeFilter = sections.length;
 
-  if (filterService && !filterService.isEmpty() && sections.length > 0) {
+  if (filterService && sections.length > 0) {
     const passing = new Set(
-      filterService.apply([course]).map(fs => fs.section.crn),
+      filterService
+        .applyExcluding([course], COURSE_FILTER_IDS)
+        .map(fs => fs.section.crn),
     );
     return {
       filtered: sections.filter(s => passing.has(s.crn)),
@@ -138,31 +118,13 @@ export function getOptionsWithFilterInfo(
   return { filtered: sections, totalBeforeFilter };
 }
 
-function getAllDiscussionsForCourse(
-  course: Course,
-  cds: CourseDataService,
-): Section[] {
-  const all = new Map<number, Section>();
-  for (const lg of cds.getLecturesForCourse(course)) {
-    for (const d of lg.compatibleDiscussions) all.set(d.crn, d);
-  }
-  return Array.from(all.values());
-}
-
-function getAllLabsForCourse(
-  course: Course,
-  cds: CourseDataService,
-): Section[] {
-  const all = new Map<number, Section>();
-  for (const lg of cds.getLecturesForCourse(course)) {
-    for (const l of lg.compatibleLabs) all.set(l.crn, l);
-  }
-  return Array.from(all.values());
-}
-
-/** Group sections by academic term: quarters A-D, then semesters F, S. */
+/**
+ * Group sections by academic term: quarters A-D, then semesters F, S. The terms
+ * in `first` lead, so a course limited to C term doesn't open on A term's.
+ */
 export function groupSectionsByTerm(
   sections: Section[],
+  first: readonly string[] = [],
 ): Array<{ term: string; sections: Section[] }> {
   const grouped = new Map<string, Section[]>();
   for (const section of sections) {
@@ -172,56 +134,27 @@ export function groupSectionsByTerm(
   }
 
   return Array.from(grouped.entries())
-    .sort((a, b) => termRank(a[0]) - termRank(b[0]))
+    .sort(
+      ([a], [b]) =>
+        Number(first.includes(b)) - Number(first.includes(a)) ||
+        termRank(a) - termRank(b),
+    )
     .map(([term, sections]) => ({ term, sections }));
-}
-
-// Unrecognised terms ('Unknown') go last rather than ahead of A.
-function termRank(term: string): number {
-  const i = TERM_ORDER.indexOf(term);
-  return i === -1 ? TERM_ORDER.length : i;
-}
-
-export function getTermName(term: string): string {
-  return TERM_NAMES[term] || semesterTermLabel(term) || `${term} Term`;
-}
-
-/** Async = explicit flag or a 12:00-12:00 placeholder time. */
-export function isAsyncPeriod(period: Period | undefined): boolean {
-  return Boolean(
-    period?.isAsync ||
-    (period &&
-      period.startTime.hours === 12 &&
-      period.startTime.minutes === 0 &&
-      period.endTime.hours === 12 &&
-      period.endTime.minutes === 0),
-  );
-}
-
-export function getSeatsInfo(section: Section): string {
-  return section.seatsAvailable > 0
-    ? `${section.seatsAvailable}/${section.seats} seats remaining`
-    : `Full (${section.actualWaitlist}/${section.maxWaitlist} waitlist)`;
-}
-
-export function getRmpRatingClass(
-  rating: string,
-): 'excellent' | 'good' | 'poor' {
-  const n = parseFloat(rating);
-  return n >= 4.0 ? 'excellent' : n >= 3.0 ? 'good' : 'poor';
 }
 
 /**
  * Human-readable descriptions of the active filters, for the filter-status banner.
- * RMP ranges are collapsed into one entry; search text is excluded (shown elsewhere).
+ * RMP ranges are collapsed into one entry; search text is excluded (shown
+ * elsewhere). The academic year is listed, with the year, only once the student
+ * has moved it off the schedule's own.
  */
 export function describeActiveFilters(
   filterService: FilterService | null,
 ): string[] {
-  if (!filterService || filterService.isEmpty()) return [];
+  if (!filterService) return [];
 
   const descriptions: string[] = [];
-  for (const filter of filterService.getActiveFilters()) {
+  for (const filter of sectionFilters(filterService.getActiveFilters())) {
     if (filter.id === 'rmpRating' && filter.criteria) {
       const c = filter.criteria as {
         minRating?: number;
@@ -251,7 +184,7 @@ export function describeActiveFilters(
         );
       }
       if (parts.length > 0) descriptions.push(`RMP: ${parts.join(' • ')}`);
-    } else if (filter.id !== 'searchText') {
+    } else {
       descriptions.push(filter.name);
     }
   }
@@ -259,21 +192,15 @@ export function describeActiveFilters(
 }
 
 /**
- * If an academic-year filter is active and doesn't match this course, returns the
- * info needed to render the "switch year" notice. Otherwise null.
+ * A course published for another academic year than the active schedule's can't
+ * be placed on that schedule's grid, whatever the filters currently show.
  */
-export function getYearMismatch(
+export function getScheduleYearMismatch(
   course: Course,
-  filterService: FilterService | null,
-): { courseYear: number; filterYear: number } | null {
-  if (!filterService || !course.academicYear) return null;
-  const yearFilter = filterService
-    .getActiveFilters()
-    .find(f => f.id === 'academicYear');
-  if (!yearFilter) return null;
-  const filterYear = (yearFilter.criteria as AcademicYearFilterCriteria).year;
-  if (typeof filterYear === 'number' && filterYear !== course.academicYear) {
-    return { courseYear: course.academicYear, filterYear };
-  }
-  return null;
+  scheduleYear: number | undefined,
+): { courseYear: number; scheduleYear: number } | null {
+  if (!course.academicYear || typeof scheduleYear !== 'number') return null;
+  return course.academicYear !== scheduleYear
+    ? { courseYear: course.academicYear, scheduleYear }
+    : null;
 }

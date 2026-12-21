@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import ModalFooter from './ModalFooter.svelte';
+  import ModalHeader from './ModalHeader.svelte';
+  import Button from '../ui/Button.svelte';
   /**
    * Themed replacement for native confirm() and prompt().
    *
@@ -8,28 +12,18 @@
 
   import Modal from './Modal.svelte';
   import TextField from '../ui/TextField.svelte';
-  import { modalState } from './modalState.svelte';
+  import type { ConfirmPayload } from './modalState.svelte';
 
-  let { onRequestClose }: { onRequestClose: () => void } = $props();
+  let props: { payload: ConfirmPayload; onRequestClose: () => void } = $props();
 
-  const payload = $derived(modalState.confirm);
-
-  // Keyed on payload identity so reopening re-seeds the field.
-  let inputValue = $state('');
-  let seededFor: unknown = null;
-  $effect(() => {
-    const p = modalState.confirm;
-    if (p !== seededFor) {
-      seededFor = p;
-      inputValue = p?.defaultValue ?? '';
-    }
-  });
+  // Read once: ModalLayer mounts a dialog per payload, and this one keeps its
+  // own while it fades out.
+  const { payload, onRequestClose } = untrack(() => ({ ...props }));
+  let inputValue = $state(payload.defaultValue ?? '');
 
   function submit(close: () => void): void {
-    const p = payload;
-    if (!p) return;
-    if (p.input && !inputValue.trim()) return;
-    p.onConfirm(p.input ? inputValue.trim() : undefined);
+    if (payload.input && !inputValue.trim()) return;
+    payload.onConfirm(payload.input ? inputValue.trim() : undefined);
     close();
   }
 
@@ -41,44 +35,38 @@
   }
 </script>
 
-{#if payload}
-  <Modal typeId="confirm" title={payload.title} {onRequestClose}>
-    {#snippet children(close)}
-      <div class="modal-header">
-        <h2 class="modal-title">{payload.title}</h2>
+<Modal typeId="confirm" title={payload.title} {onRequestClose}>
+  {#snippet children(close)}
+    <ModalHeader title={payload.title} />
+    <div class="modal-body">
+      <div class="modal-text">
+        {#each payload.message.split('\n') as line, i (i)}
+          <p>{line}</p>
+        {/each}
+        {#if payload.input}
+          <TextField
+            fieldClass="confirm-input"
+            autofocus
+            ariaLabel={payload.placeholder ?? payload.title}
+            bind:value={inputValue}
+            placeholder={payload.placeholder ?? ''}
+            onkeydown={e => onKeydown(e, close)}
+          />
+        {/if}
       </div>
-      <div class="modal-body">
-        <div class="modal-text">
-          {#each payload.message.split('\n') as line, i (i)}
-            <p>{line}</p>
-          {/each}
-          {#if payload.input}
-            <TextField
-              fieldClass="confirm-input"
-              autofocus
-              ariaLabel={payload.placeholder ?? payload.title}
-              bind:value={inputValue}
-              placeholder={payload.placeholder ?? ''}
-              onkeydown={e => onKeydown(e, close)}
-            />
-          {/if}
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="modal-btn btn-secondary" onclick={close}>
-          {payload.cancelLabel ?? 'Cancel'}
-        </button>
-        <button
-          id="confirm-primary-btn"
-          class="modal-btn {payload.variant === 'danger'
-            ? 'btn-danger'
-            : 'btn-primary'}"
-          disabled={payload.input && !inputValue.trim()}
-          onclick={() => submit(close)}
-        >
-          {payload.confirmLabel ?? 'Confirm'}
-        </button>
-      </div>
-    {/snippet}
-  </Modal>
-{/if}
+    </div>
+    <ModalFooter
+      onCancel={payload.notice ? undefined : close}
+      cancelLabel={payload.cancelLabel ?? 'Cancel'}
+    >
+      <Button
+        id="confirm-primary-btn"
+        variant={payload.variant === 'danger' ? 'danger' : 'primary'}
+        disabled={payload.input && !inputValue.trim()}
+        onclick={() => submit(close)}
+      >
+        {payload.confirmLabel ?? 'Confirm'}
+      </Button>
+    </ModalFooter>
+  {/snippet}
+</Modal>

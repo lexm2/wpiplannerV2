@@ -24,27 +24,21 @@
 }
 
 .schedule-sidebar-header {
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-rule);
   flex-shrink: 0;
-}
-
-.schedule-filter-controls {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
 }
 
 .schedule-sidebar-content {
   flex: 1;
-  padding: 1rem 1.5rem;
+  padding: var(--space-4) var(--space-6);
   overflow-y: auto;
   background: var(--color-surface);
   position: relative; /* Allow wizard to position absolutely inside */
 }
 
 .sidebar-content-item {
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
 }
 
 .sidebar-content-item:last-child {
@@ -59,18 +53,18 @@
   display: none;
 }
 
-.schedule-sidebar-content .empty-state {
-  color: var(--color-text-secondary);
-  font-style: italic;
+.schedule-empty {
+  --empty-state-title: var(--font-size-section);
+  margin: clamp(1rem, 8vh, 6rem) auto;
   text-align: center;
-  margin-top: 2rem;
+  max-width: 28ch;
 }
 
 .term-separator {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0.75rem 0 0.5rem;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-2);
 }
 
 .term-separator:first-child {
@@ -78,11 +72,10 @@
 }
 
 .term-separator-label {
-  font-size: 0.7rem;
+  font-size: var(--font-size-section);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  color: var(--color-text);
+  letter-spacing: 0;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -94,7 +87,7 @@
 }
 
 .schedule-sidebar-content-footer {
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-rule);
   background: var(--color-background-alt);
   flex-shrink: 0;
   display: flex;
@@ -103,33 +96,30 @@
 
 .schedule-footer-row {
   display: flex;
-  gap: 0.5rem;
-  padding: 1rem 1.5rem;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
 }
 
 .auto-schedule-btn {
   flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  font-weight: var(--font-weight-medium);
+  padding: var(--space-3) var(--space-4);
 }
 
-.auto-schedule-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.schedule-sidebar-content .clear-all-sections-btn {
+  display: block;
+  margin: 1rem auto 0;
+  padding: var(--space-1) var(--space-2);
+  background: none;
+  border: none;
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-detail);
+  color: var(--color-text-secondary);
+  cursor: pointer;
 }
 
-.schedule-filter-controls .clear-all-sections-btn {
-  padding: 0.5rem 0.75rem;
-  flex-shrink: 0;
-}
-
-.schedule-filter-controls .clear-all-sections-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.schedule-sidebar-content .clear-all-sections-btn:hover {
+  color: var(--color-error);
 }
 
 .schedule-generating-overlay {
@@ -140,9 +130,9 @@
   align-items: center;
   justify-content: center;
   z-index: 10;
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-standard) ease;
 }
 
 .schedule-generating-overlay.visible {
@@ -158,35 +148,25 @@
   animation: spin 0.75s linear infinite;
 }
 
-.auto-schedule-icon,
-.clear-all-eraser-icon {
-  width: 18px;
-  height: 18px;
-  display: block;
-  stroke: currentColor;
-  color: inherit;
+.schedule-result-status {
+  font-size: var(--font-size-detail);
+  color: var(--color-text-secondary);
+  text-align: center;
+  align-self: center;
+  white-space: nowrap;
 }
 
 /* Schedule navigation buttons (shown after auto-generation) */
 .schedule-nav-buttons {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex: 1;
 }
 
 .schedule-nav-btn {
   flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.75rem;
-}
-
-.schedule-nav-btn svg {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
+  padding: var(--space-3);
 }
 
 .schedule-progress-track {
@@ -200,13 +180,13 @@
   background: var(--color-primary);
   border-radius: 0 9999px 9999px 0;
   width: 0%;
-  transition: width 0.25s ease;
+  transition: width var(--motion-standard) ease;
 }
 
 .schedule-course-item {
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   background: var(--color-background);
   /* Breathing room for the hover reveal (revealSidebarCourse): scrollIntoView
      stops the moment the item fits, which without this parks it flush against
@@ -222,8 +202,8 @@
 .schedule-course-header {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.75rem;
+  gap: var(--space-3);
+  padding: var(--space-3);
   cursor: pointer;
   transition: var(--effect-transition);
 }
@@ -238,36 +218,37 @@
 }
 
 .schedule-course-code {
-  font-weight: var(--font-weight-medium);
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
-  font-size: 0.9rem;
-  margin-bottom: 0.25rem;
+  font-size: var(--font-size-card);
+  margin-bottom: var(--space-1);
 }
 
 .schedule-course-name {
-  font-size: 0.85rem;
+  font-size: var(--font-size-body);
   color: var(--color-text);
   line-height: 1.3;
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--space-1);
 }
 
 .schedule-course-credits {
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
 
 .schedule-course-components {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  margin-top: 0.5rem;
-  margin-bottom: 5px;
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .selected-component {
-  font-size: 0.7rem;
-  padding: 0.15rem 0.4rem;
-  border-radius: 3px;
+  font-size: var(--font-size-caption);
+  padding: 0.15rem var(--space-2);
+  border-radius: var(--radius-small);
   font-weight: var(--font-weight-medium);
   color: white;
 }
@@ -290,6 +271,20 @@
   justify-content: center;
 }
 
+.schedule-course-list {
+  display: contents;
+}
+
+.incomplete-warning {
+  gap: var(--space-1);
+}
+
+.incomplete-label {
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
 .incomplete-warning .warning-icon {
   color: var(--color-warning);
   vertical-align: middle;
@@ -299,15 +294,15 @@
 .course-item-controls {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-shrink: 0;
 }
 
 .course-clear-sections-btn {
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   background: transparent;
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -320,11 +315,10 @@
 }
 
 /* Scoped to this button: a bare .eraser-icon also styled the Clear-filters
-   button's icon (main-content.css). The hover state lives in header.css, next
-   to the remove button's matching rule. */
+   button's icon (main-content.css). */
 .course-clear-sections-btn .eraser-icon {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-small);
+  height: var(--icon-small);
   display: block;
   pointer-events: none;
   stroke: currentColor;
@@ -332,12 +326,18 @@
   opacity: 0.7;
 }
 
+.course-clear-sections-btn:hover .eraser-icon {
+  color: var(--color-text);
+  opacity: 1;
+}
+
 .schedule-main {
+  position: relative;
   display: flex;
   flex-direction: column;
   background: var(--color-background);
   overflow: hidden;
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 /* The pane's inset lives on .schedule-main, so this box carries no padding of
@@ -350,10 +350,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
-  gap: 1rem;
+  gap: var(--space-4);
   overflow: hidden;
   position: relative;
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
 }
 
 /* Each card is pinned to its own cell. Without this, the focused card leaving
@@ -394,20 +394,104 @@
   z-index: 5;
 }
 
-.term-graph {
+/* Above the focused card (5), below the generating overlay (10). */
+.term-pager {
+  --term-width: 2.625rem;
+  --term-gap: var(--space-1);
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  gap: var(--term-gap);
+  padding: var(--space-1);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius-large);
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: var(--effect-shadow);
+}
+
+/* Slide one highlight between the four fixed buttons. */
+.term-pager::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-1);
+  left: var(--space-1);
+  width: var(--term-width);
+  border-radius: inherit;
+  background: var(--color-primary);
+  transform: translateX(calc(var(--active-index) * (100% + var(--term-gap))));
+  transition: transform var(--motion-standard) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.term-pager-button {
+  position: relative;
+  width: var(--term-width);
+  min-height: 2.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition: var(--effect-transition);
+}
+
+.term-pager-button.has-classes {
+  color: var(--color-text);
+}
+
+.term-pager-button.has-classes:not([aria-current='true'])::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+}
+
+@media (hover: hover) {
+  .term-pager-button:not([aria-current='true']):hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+}
+
+.term-pager-button[aria-current='true'] {
+  color: var(--color-text-inverse);
+  font-weight: var(--font-weight-heavy);
+}
+
+@media (pointer: coarse) {
+  .term-pager {
+    --term-width: 2.75rem;
+  }
+
+  .term-pager-button {
+    min-height: 2.75rem;
+  }
+}
+
+.term-graph {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   min-height: 200px;
   cursor: pointer;
-  /* Deliberately not --effect-transition (`all 0.5s ease`): that would tween
-     the box on every focus change and fight the WAAPI zoom. */
+  /* Deliberately not --effect-transition: its `all` would tween the box on
+     every focus change and fight the WAAPI zoom. */
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color var(--motion-standard) ease,
+    box-shadow var(--motion-standard) ease;
   position: relative;
 }
 
@@ -417,17 +501,10 @@
 }
 
 .term-conflict-warning {
-  position: absolute;
-  top: 0.4rem;
-  right: 0.4rem;
+  flex-shrink: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  animation: pulse-warning 2s infinite;
-  z-index: 30;
-  pointer-events: none;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .conflict-warning-icon {
@@ -437,27 +514,16 @@
   fill: var(--color-danger);
 }
 
-@keyframes pulse-warning {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.7;
-    transform: scale(1.1);
-  }
-}
-
 .schedule-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: 60px repeat(5, 1fr);
+  /* The label column follows the root font size with the labels in it. */
+  grid-template-columns: 3.75rem repeat(5, 1fr);
   grid-template-rows: auto repeat(var(--grid-hours, 12), minmax(0, 1fr));
   gap: 1px;
   container-type: inline-size;
-  background: var(--color-border);
-  font-size: 0.7rem;
+  background: var(--color-rule);
+  font-size: var(--font-size-caption);
   overflow: hidden;
   min-height: 150px;
   /* positioned so the absolutely-placed .block-layer resolves its containing
@@ -477,15 +543,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
   font-weight: var(--font-weight-medium);
   /* No vertical padding or min-content floor: a widened range packs more hour
      rows into the same card, and they must shrink rather than overflow it. */
-  padding: 0 0.25rem;
+  padding: 0 var(--space-1);
   min-height: 0;
   overflow: hidden;
-  border-right: 2px solid var(--color-border);
+  /* A wrapped "8:00 AM" is twice the row and runs into the next hour. */
+  white-space: nowrap;
+  line-height: 1;
+  border-right: 2px solid var(--color-rule);
 }
 
 .day-header {
@@ -493,19 +562,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(0.6rem, 1.5cqi, 0.9rem);
+  font-size: clamp(0.75rem, 2.5cqi, 0.95rem);
   color: var(--color-text);
   font-weight: var(--font-weight-medium);
-  border-bottom: 2px solid var(--color-border);
+}
+
+.day-header,
+.term-letter-label {
+  border-bottom: 2px solid var(--color-rule);
   min-height: 2rem;
 }
 
 .term-letter-label {
-  font-size: 1rem;
+  /* Tint an opaque surface so the grid rule cannot show through the cell. */
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 10%,
+    var(--color-surface)
+  );
+  gap: var(--space-1);
+  font-size: var(--font-size-card);
   font-weight: var(--font-weight-bold);
   color: var(--color-primary);
   letter-spacing: 0.05em;
-  min-height: 2rem;
 }
 
 .schedule-cell {
@@ -545,12 +624,14 @@
   color: white;
   text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(0, 0, 0, 0.2);
-  border-radius: 3px;
-  font-size: 0.8rem;
+  border-radius: var(--radius-small);
+  font-size: var(--font-size-caption);
   font-weight: bold;
   display: flex;
-  justify-content: center;
-  align-items: center;
+  /* `safe` falls back to start alignment when the label is wider than the
+     block, so an overflowing label is cut at its end, not at both ends. */
+  justify-content: safe center;
+  align-items: safe center;
   text-align: center;
   cursor: pointer;
   transition: var(--effect-transition);
@@ -560,7 +641,50 @@
   box-sizing: border-box;
   z-index: 10;
   overflow: hidden;
+  container-type: inline-size;
   /* height and top set inline based on actual class duration */
+}
+
+/* The label wraps instead of overflowing (the markup offers a break between
+   the department and the number). A conflict splits a day column into 2-3
+   blocks, down to ~30px wide on a phone, so the type steps down with the
+   block's own width and the label drops out entirely when not even a few
+   digits fit; the block's title and aria-label still name the course. */
+.block-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+}
+
+/* The thresholds are in em, which a container query resolves against the
+   block's own font size, so they follow the root font size like the type does.
+
+   Half-width blocks (two classes sharing a column) keep the code on a line or
+   two at a smaller size instead of clipping at full size. */
+@container (max-width: 4.7em) {
+  .block-label {
+    /* Capped by the block's width so a larger root font cannot outgrow it. */
+    font-size: min(0.62rem, 24cqi);
+    line-height: 1;
+  }
+}
+
+@container (max-width: 2.6em) {
+  .block-label {
+    font-size: 0.6rem;
+  }
+}
+
+@container (max-width: 1.8em) {
+  .block-label {
+    font-size: 0.5rem;
+  }
+}
+
+@container (max-width: 1.3em) {
+  .block-label {
+    display: none;
+  }
 }
 
 .section-block:hover {
@@ -572,13 +696,13 @@
 .section-preview {
   background: transparent;
   border: 2px dashed var(--color-primary);
-  border-radius: 3px;
-  font-size: 0.8rem;
+  border-radius: var(--radius-small);
+  font-size: var(--font-size-caption);
   font-weight: bold;
   color: var(--color-text);
   display: flex;
-  justify-content: center;
-  align-items: center;
+  justify-content: safe center;
+  align-items: safe center;
   text-align: center;
   pointer-events: none;
   position: absolute;
@@ -588,6 +712,7 @@
   z-index: 15;
   overflow: hidden;
   opacity: 0.8;
+  container-type: inline-size;
   box-shadow: 0 0 8px 2px var(--preview-color, var(--color-primary));
   /* height and top set inline based on actual class duration */
 }
@@ -595,7 +720,7 @@
 .conflict-overlay {
   position: absolute;
   border: 3px solid #ffeb3b;
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   pointer-events: none;
   z-index: 20;
   background: repeating-linear-gradient(
@@ -622,22 +747,39 @@
   background: rgba(107, 114, 128, 0.15);
   border: 2px dashed #6b7280;
   color: var(--color-text-secondary);
-  padding: 2px 4px;
+  padding: 2px var(--space-1);
   cursor: pointer;
   position: absolute;
   width: 100%;
   left: 0;
   z-index: 5;
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
   font-weight: 500;
-  font-size: 0.7rem;
+  font-size: var(--font-size-caption);
   overflow: hidden;
+  container-type: inline-size;
   /* height and top set inline based on actual event duration */
+}
+
+/* One line cut with an ellipsis, so a long title never spills out of its
+   block; in a block too narrow for even that (many overlapping events) the
+   label is dropped and the tooltip carries it. */
+.external-event-block .event-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-width: 1.3em) {
+  .external-event-block .event-label {
+    display: none;
+  }
 }
 
 .external-event-block:hover {
@@ -647,9 +789,6 @@
 }
 
 .calendar-events-header-slot {
-  flex: 1;
-  min-width: 0;
-  align-self: stretch;
   display: flex;
 }
 
@@ -658,11 +797,11 @@
   height: 100%;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background: var(--color-background);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
   transition: var(--effect-transition);
   white-space: nowrap;
@@ -681,22 +820,24 @@
 }
 
 .calendar-events-btn-icon .calendar-btn-icon {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-small);
+  height: var(--icon-small);
   color: var(--color-primary);
 }
 
 .calendar-events-btn-name {
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
   font-weight: var(--font-weight-medium);
   color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* The schedule sidebar becomes a drawer at this width (drawerState.svelte.ts
+   mirrors the breakpoint), so the grid gives up its column. */
 @media (max-width: 1024px) {
   .schedule-page-layout {
-    grid-template-columns: 20rem 1fr;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -724,34 +865,81 @@ html.is-mobile .term-graph {
 }
 
 @media (max-width: 560px) {
-  .schedule-main {
-    padding: 0;
-  }
-
-  .terms-grid {
-    gap: 0;
-    border-radius: 0;
-    touch-action: none;
-  }
-
-  .term-graph {
-    min-height: 0;
-    border-radius: 0;
-  }
-
   /* The Courses drawer's rows take the drawer bar's 1rem gutter. */
   .schedule-sidebar-header,
   .schedule-sidebar-content,
   .schedule-footer-row {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
   }
 
-  /* The term warning sat in the card's top-right corner, on top of the "Fri"
-     header. It belongs to the whole term, so it moves beside the term letter
-     in the corner cell. */
-  .term-conflict-warning {
-    right: auto;
-    left: 0.25rem;
+  /* In a ~270px drawer the name sat in a column beside the two icon buttons
+     (125px at 320: ECE 2010 broke over four lines). The buttons take the
+     code's line instead and the name, sections and credits run the full
+     width below. `display: contents` lets the info's children join the
+     header's grid. */
+  .schedule-course-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-items: start;
+  }
+
+  .schedule-course-info {
+    display: contents;
+  }
+
+  .schedule-course-info > * {
+    grid-column: 1 / -1;
+  }
+
+  .schedule-course-info > .schedule-course-code {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    margin-bottom: 0;
+  }
+
+  .course-item-controls {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  /* Tap targets: the Clear sections button was 34x26. The remove button's
+     twin rule is in right-panel.module.css. */
+  .course-clear-sections-btn {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+  }
+}
+
+/* Short screens (a phone held sideways is 360-430px tall): the Courses drawer
+   spent its height on chrome, leaving ~200px for the course list. The paddings
+   tighten, and while the section wizard is open the Calendar Events button goes,
+   since it has nothing to do with a course being edited. */
+@media (max-height: 500px) {
+  .schedule-sidebar-header {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .schedule-sidebar-header:has(~ .schedule-sidebar-content.wizard-active) {
+    display: none;
+  }
+
+  .schedule-sidebar-content {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .schedule-footer-row {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .auto-schedule-btn {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
   }
 }

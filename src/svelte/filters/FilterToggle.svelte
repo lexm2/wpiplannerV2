@@ -13,13 +13,13 @@
   } = $props();
 </script>
 
-<label class="filter-toggle-label">
+<label class="toggle-switch-label">
   <input
     type="checkbox"
-    class="filter-toggle"
+    class="toggle-switch"
     {id}
     {checked}
     onchange={e => onchange(e.currentTarget.checked)}
   />
-  <span class="filter-toggle-text">{label}</span>
+  <span class="toggle-switch-text">{label}</span>
 </label>

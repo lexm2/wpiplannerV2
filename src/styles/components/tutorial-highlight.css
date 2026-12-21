@@ -26,13 +26,36 @@
   animation: tutorial-march 0.6s linear infinite;
 }
 
+/* Keep reading targets still and solid so they remain distinct from the
+   moving dashes even in high contrast. Leave a gap around text and buttons. */
+[data-tutorial-about] {
+  --tutorial-ring: color-mix(
+    in srgb,
+    var(--color-primary) 80%,
+    var(--color-text)
+  );
+  outline: 2px solid var(--tutorial-ring) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px var(--color-primary-background);
+}
+
+/* Flush panels already have padded gutters. Paint at their inside edge
+   because their parents clip outside outlines. Shadows sit behind the rows. */
+:is(#course-container, #course-description)[data-tutorial-about] {
+  outline-offset: -1px !important;
+  outline-width: 1px !important;
+  box-shadow:
+    inset 0 0 0 2px var(--tutorial-ring),
+    inset 0 0 0 5px var(--color-primary-background);
+}
+
 .tutorial-scroll-arrow {
   position: fixed;
   background: var(--color-primary);
   color: #fff;
   border-radius: 20px;
   border: 2px solid rgba(255, 255, 255, 0.4);
-  padding: 6px;
+  padding: var(--space-1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -42,28 +65,9 @@
 }
 
 .tutorial-scroll-arrow-icon {
-  width: 20px;
-  height: 20px;
+  width: var(--icon-medium);
+  height: var(--icon-medium);
   display: block;
-}
-
-.tutorial-inline-highlight {
-  position: relative;
-  display: inline-block;
-  padding: 1px 4px;
-}
-
-.tutorial-inline-highlight svg {
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.tutorial-inline-highlight svg rect {
-  stroke: var(--color-primary);
-  animation: tutorial-march 0.6s linear infinite;
 }
 
 .tutorial-find-overlay {

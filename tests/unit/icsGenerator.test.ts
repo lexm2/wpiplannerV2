@@ -63,7 +63,7 @@ afterEach(() => {
 function period(days: DayOfWeek[], overrides: Partial<Period> = {}): Period {
   return {
     type: PeriodType.LECTURE,
-    professor: 'Prof',
+    instructors: ['Prof'],
     startTime: { hours: 10, minutes: 0, displayTime: '10:00 AM' },
     endTime: { hours: 10, minutes: 50, displayTime: '10:50 AM' },
     location: 'SL 104',
@@ -86,6 +86,12 @@ function section(term: AcademicTerm, periods: Period[]): Section {
     seatsAvailable: 10,
     actualWaitlist: 0,
     maxWaitlist: 0,
+    meetsWith: [],
+    isOnlineGrad: false,
+    deliveryMode: 'In-Person',
+    status: 'Open',
+    startDate: '',
+    endDate: '',
     computedTerm: term,
     periods,
   };
@@ -100,6 +106,9 @@ function course(sec: Section, academicYear?: number): SelectedCourse {
       description: '',
       departmentAbbr: 'CS',
       departmentName: 'Computer Science',
+      crossListedWith: [],
+      degreeAttributes: [],
+      courseTypes: [],
       minCredits: 1,
       maxCredits: 1,
       academicYear,
@@ -150,8 +159,12 @@ function exportICS(s: Schedule): string {
   return result.data!;
 }
 
+/** Event lines only: the VTIMEZONE block has DTSTART and RRULE lines too. */
 function lines(ics: string, prefix: string): string[] {
-  return ics.split('\r\n').filter(l => l.startsWith(prefix));
+  return ics
+    .replace(/BEGIN:VTIMEZONE[\s\S]*?END:VTIMEZONE\r\n/, '')
+    .split('\r\n')
+    .filter(l => l.startsWith(prefix));
 }
 
 describe('localDate', () => {
@@ -213,6 +226,39 @@ describe('ICSGenerator.findFirstMeetingDate', () => {
     expect(first([T, R])).toBe('2026-08-20');
     expect(first([M])).toBe('2026-08-24');
     expect(ICSGenerator.findFirstMeetingDate(thursday, [])).toBeNull();
+  });
+});
+
+describe('planner export markers', () => {
+  const unfold = (ics: string) => ics.replace(/\r\n[ \t]/g, '');
+
+  it.each([true, false])(
+    'marks a course event (includeDescription %s)',
+    includeDescription => {
+      const result = ICSGenerator.generateICS(
+        schedule([course(section(AcademicTerm.A, [period([M])]), 2026)]),
+        { includeDescription },
+      );
+      const ics = unfold(result.data!);
+      expect(lines(ics, 'X-WPIPLANNER-KIND')).toEqual([
+        'X-WPIPLANNER-KIND:course',
+      ]);
+      const [desc] = lines(ics, 'DESCRIPTION');
+      expect(desc.endsWith('Added by WPI Course Planner')).toBe(true);
+      if (!includeDescription) {
+        expect(desc).toBe('DESCRIPTION:Added by WPI Course Planner');
+      } else {
+        expect(desc).toContain('\\n\\nAdded by');
+      }
+    },
+  );
+
+  it('leaves local events unmarked', () => {
+    const ics = unfold(
+      exportICS(schedule([], [recurring([AcademicTerm.A], [M])], 2026)),
+    );
+    expect(lines(ics, 'X-WPIPLANNER-KIND')).toEqual([]);
+    expect(ics).not.toContain('Added by WPI Course Planner');
   });
 });
 
@@ -292,5 +338,39 @@ describe('ICSGenerator.generateICS', () => {
     expect(lines(ics, 'DTSTART')).toEqual([
       'DTSTART;TZID=America/New_York:20270826T180000',
     ]);
+  });
+
+  it("ends a section at its own last day, not the term's", () => {
+    const sec = section(AcademicTerm.F, [period([W])]);
+    sec.startDate = '2026-08-20';
+    sec.endDate = '2026-11-20';
+    const ics = exportICS(schedule([course(sec, 2026)]));
+    // 23:59:59 EST on Nov 20 is 04:59:59 UTC on Nov 21.
+    expect(lines(ics, 'RRULE')[0]).toContain('UNTIL=20261121T045959Z');
+  });
+
+  it('keeps the term when a section carries dates outside it', () => {
+    const sec = section(AcademicTerm.A, [period([M])]);
+    sec.startDate = '2027-01-01';
+    sec.endDate = '2027-02-01';
+    const ics = exportICS(schedule([course(sec, 2026)]));
+    expect(lines(ics, 'RRULE')[0]).toContain('UNTIL=20261010T035959Z');
+  });
+
+  it('writes a VTIMEZONE and a valid header that ical.js parses', async () => {
+    const ics = exportICS(
+      schedule([course(section(AcademicTerm.A, [period([M, W])]), 2026)]),
+    );
+    expect(ics).toContain('PRODID:-//WPI Course Planner V2//EN');
+    expect(ics).not.toContain('TIMEZONE-ID');
+
+    const { default: ICAL } = await import('ical.js');
+    const root = new ICAL.Component(ICAL.parse(ics));
+    const zone = root.getFirstSubcomponent('vtimezone');
+    expect(zone?.getFirstPropertyValue('tzid')).toBe('America/New_York');
+    const event = new ICAL.Event(root.getFirstSubcomponent('vevent')!);
+    expect(event.startDate.zone.tzid).toBe('America/New_York');
+    expect(zone?.getAllSubcomponents('daylight')).toHaveLength(1);
+    expect(zone?.getAllSubcomponents('standard')).toHaveLength(1);
   });
 });

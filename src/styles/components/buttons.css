@@ -1,35 +1,121 @@
-.btn {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: var(--effect-border-radius);
-  font-size: 0.9rem;
-  font-weight: var(--font-weight-medium);
+/* Shared by native actions, links styled as actions and ui/Button. */
+:where(.btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  min-height: var(--control-height);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-detail);
+  line-height: 1.25;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   transition: var(--effect-transition);
 }
 
-.btn-primary {
+.btn-compact {
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
+}
+
+.btn-primary,
+.btn.active {
   background: var(--color-primary);
   color: var(--color-text-inverse);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled):where(:not([aria-pressed='true'])) {
   background: var(--color-primary-hover);
 }
 
 .btn-secondary {
   background: var(--color-secondary);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
+  border-color: var(--color-border);
 }
 
-.btn-secondary:hover {
+.btn-quiet {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+:is(.btn-secondary, .btn-quiet):hover:not(:disabled) {
+  color: var(--color-text);
   background: var(--color-secondary-hover);
+  border-color: var(--color-border-hover);
 }
 
-.btn.active {
-  background: var(--color-primary);
+.btn-danger {
+  background: var(--color-danger);
   color: var(--color-text-inverse);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--color-danger-hover);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:active:not(:disabled) {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+@media (pointer: coarse) {
+  :where(.btn) {
+    min-height: 44px;
+  }
+}
+
+/* See ui/CloseButton.svelte. --color-surface-hover because a header sits on
+   --color-surface, which --color-secondary matches in some themes. */
+.close-button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  /* Not "all": that would also delay the visibility it inherits from an opening
+     drawer, leaving it unfocusable just as the drawer moves focus to it. */
+  transition:
+    background-color var(--motion-standard) ease,
+    color var(--motion-standard) ease;
+}
+
+.close-button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.close-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.close-button-icon {
+  display: block;
+  width: var(--icon-medium);
+  height: var(--icon-medium);
+  pointer-events: none;
+}
+
+@media (max-width: 560px) {
+  .close-button {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 @keyframes spin {
@@ -41,12 +127,7 @@
   }
 }
 
-/* Professor Links
-   `color: inherit` is deliberate: these links appear inside .section-badge in
-   the course list, and .section-badge.full uses --color-primary as its
-   BACKGROUND - a primary-coloured link there would be invisible. The underline
-   carries the "this is clickable" affordance instead, which is safe on every
-   background. */
+/* Inherit the surrounding text colour on every badge and panel surface. */
 .professor-link {
   color: inherit;
   text-decoration: underline;
@@ -55,4 +136,39 @@
 
 .professor-link:hover {
   text-decoration: none;
+}
+
+/* A .btn that holds an icon; see ui/IconButton.svelte. */
+:where(.icon-action) {
+  padding: var(--space-2);
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* Keep the active foreground visible while the pointer stays over a toggle. */
+.icon-action:where(:hover:not(:disabled)) {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.icon-action:is(.active, [aria-pressed='true']) {
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  border-color: var(--color-primary);
+}
+
+.icon-action svg,
+.bookmark-icon {
+  width: var(--icon-medium);
+  height: var(--icon-medium);
+  display: block;
+  color: inherit;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .icon-action {
+    min-width: 44px;
+  }
 }

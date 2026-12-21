@@ -48,12 +48,9 @@ interface ThemeSpacing {
 }
 
 interface ThemeEffects {
-  borderRadius: string;
-  borderRadiusLarge: string;
   shadow: string;
   shadowHover: string;
   shadowLarge: string;
-  transition: string;
 }
 
 export interface ThemeDefinition {

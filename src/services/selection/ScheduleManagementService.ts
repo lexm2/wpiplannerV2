@@ -1,4 +1,8 @@
-import { Schedule, SelectedCourse } from '../../types/schedule';
+import type {
+  LocalCalendarEvent,
+  Schedule,
+  SelectedCourse,
+} from '../../types/schedule';
 import { ProfileStateManager } from '../../core/state/ProfileStateManager';
 import { DataValidator } from '../../core/validation/DataValidator';
 import { CourseSelectionService } from './CourseSelectionService';
@@ -9,7 +13,7 @@ import {
 } from '../../utils/icsGenerator';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errorMessage';
-import { MinimalSyncDataSchema } from '../../types/export';
+import { ExportDataSchema } from '../../types/export';
 
 export interface ScheduleOperationResult {
   success: boolean;
@@ -17,12 +21,17 @@ export interface ScheduleOperationResult {
   error?: string;
   warnings?: string[];
   message?: string;
+  /** Set by importSchedulesFromFile: how many schedules it created. */
+  importedCount?: number;
+}
+
+/** "CS-2102-2026" reads as "CS 2102" to a student. */
+function describeCourses(ids: string[]): string {
+  return ids.map(id => id.split('-').slice(0, 2).join(' ')).join(', ');
 }
 
 export interface ScheduleCreationOptions {
   id?: string;
-  includeCurrentCourses?: boolean;
-  copyFromSchedule?: string;
   autoActivate?: boolean;
 }
 
@@ -81,12 +90,7 @@ export class ScheduleManagementService {
   ): Promise<ScheduleOperationResult> {
     await this.ensureInitialized();
 
-    const {
-      id,
-      includeCurrentCourses = false,
-      copyFromSchedule,
-      autoActivate = true,
-    } = options;
+    const { id, autoActivate = true } = options;
 
     try {
       if (!name || name.trim().length === 0) {
@@ -97,46 +101,11 @@ export class ScheduleManagementService {
       }
 
       // Auto-generate a unique name instead of rejecting duplicates
-      const existingSchedules = this.profileStateManager.getAllSchedules();
       name = this.generateUniqueScheduleName(name);
-
-      let selectedCourses: SelectedCourse[] = [];
-
-      if (copyFromSchedule) {
-        const sourceSchedule = existingSchedules.find(
-          s => s.id === copyFromSchedule,
-        );
-        if (!sourceSchedule) {
-          return {
-            success: false,
-            error: `Source schedule with ID "${copyFromSchedule}" not found`,
-          };
-        }
-        selectedCourses = [...sourceSchedule.selectedCourses];
-      } else if (includeCurrentCourses) {
-        selectedCourses = this.profileStateManager.getSelectedCourses();
-      }
 
       // Each step below saves on its own; batched, they save once.
       return await this.profileStateManager.withBatch(async () => {
-        const schedule = this.profileStateManager.createSchedule(
-          name,
-          'api',
-          id,
-        );
-
-        if (selectedCourses.length > 0) {
-          const updateResult = await this.updateScheduleCourses(
-            schedule.id,
-            selectedCourses,
-          );
-          if (!updateResult.success) {
-            return {
-              success: false,
-              error: `Schedule created but failed to add courses: ${updateResult.error}`,
-            };
-          }
-        }
+        const schedule = this.profileStateManager.createSchedule(name, id);
 
         if (autoActivate) {
           const activateResult = await this.setActiveSchedule(schedule.id);
@@ -301,7 +270,6 @@ export class ScheduleManagementService {
       const duplicatedSchedule = this.profileStateManager.duplicateSchedule(
         scheduleId,
         this.generateUniqueScheduleName(newName),
-        'api',
       );
 
       if (!duplicatedSchedule) {
@@ -342,7 +310,6 @@ export class ScheduleManagementService {
         };
       }
 
-      // Prevent deletion of last schedule unless forced
       if (schedules.length <= 1 && !force) {
         return {
           success: false,
@@ -351,9 +318,9 @@ export class ScheduleManagementService {
         };
       }
 
-      // Saves on its own, once activeScheduleId has moved off the deleted
-      // schedule (which happens only after storage resolves).
-      const deleted = await this.profileStateManager.deleteSchedule(
+      // The edit saves through the normal flush, which also removes the row
+      // from storage and retries if that fails.
+      const deleted = this.profileStateManager.deleteSchedule(
         scheduleId,
         'api',
       );
@@ -376,7 +343,6 @@ export class ScheduleManagementService {
   }
 
   getActiveSchedule(): Schedule | null {
-    if (!this.isInitialized) return null;
     return this.profileStateManager.getActiveSchedule();
   }
 
@@ -386,46 +352,12 @@ export class ScheduleManagementService {
   }
 
   getAllSchedules(): Schedule[] {
-    if (!this.isInitialized) return [];
     return this.profileStateManager.getAllSchedules();
   }
 
   getScheduleById(scheduleId: string): Schedule | null {
     const schedules = this.getAllSchedules();
     return schedules.find(s => s.id === scheduleId) || null;
-  }
-
-  private async updateScheduleCourses(
-    scheduleId: string,
-    selectedCourses: SelectedCourse[],
-  ): Promise<{ success: boolean; error?: string }> {
-    try {
-      const validation = this.dataValidator.validateBatch(
-        selectedCourses,
-        course => this.dataValidator.validateSelectedCourse(course),
-      );
-
-      if (!validation.valid) {
-        return {
-          success: false,
-          error: `Course validation failed: ${validation.errors.map(e => e.message).join(', ')}`,
-        };
-      }
-
-      const updateResult = await this.updateSchedule(scheduleId, {
-        selectedCourses: [...selectedCourses],
-      });
-
-      return {
-        success: updateResult.success,
-        error: updateResult.error,
-      };
-    } catch (error) {
-      return {
-        success: false,
-        error: `Failed to update schedule courses: ${errorMessage(error)}`,
-      };
-    }
   }
 
   async exportSchedule(
@@ -440,7 +372,7 @@ export class ScheduleManagementService {
         };
       }
 
-      const parsed = MinimalSyncDataSchema.parse(JSON.parse(data));
+      const parsed = ExportDataSchema.parse(JSON.parse(data));
       const scheduleIndex = this.profileStateManager
         .getAllSchedules()
         .findIndex(s => s.id === scheduleId);
@@ -523,6 +455,81 @@ export class ScheduleManagementService {
     }
   }
 
+  /**
+   * Adds every schedule in an export file as a new schedule, named as the file
+   * names it (`fileName` only stands in for a schedule the file leaves
+   * unnamed). The file is read and checked before anything is created, so a
+   * bad file leaves nothing behind to undo, and the new schedules are one undo
+   * step. `schedule` is the one the file had active.
+   */
+  async importSchedulesFromFile(
+    jsonData: string,
+    fileName: string,
+  ): Promise<ScheduleOperationResult> {
+    try {
+      await this.ensureInitialized();
+
+      const file = this.profileStateManager.parseImport(jsonData);
+      if (!file.ok) return { success: false, error: file.error };
+
+      const kept = file.schedules.reduce(
+        (n, s) => n + s.selectedCourses.length + (s.localEvents?.length ?? 0),
+        0,
+      );
+      const unknown = file.skipped.flat();
+      if (file.schedules.length === 0) {
+        return { success: false, error: 'This file holds no schedules.' };
+      }
+      if (kept === 0 && unknown.length > 0) {
+        return {
+          success: false,
+          error: `None of the courses in this file are in the current catalog: ${describeCourses(unknown)}.`,
+        };
+      }
+      for (const schedule of file.schedules) {
+        const validation = this.dataValidator.validateSchedule(schedule);
+        if (!validation.valid) {
+          return {
+            success: false,
+            error: `Schedule validation failed: ${validation.errors.map(e => e.message).join(', ')}`,
+          };
+        }
+      }
+
+      // eslint-disable-next-line @typescript-eslint/require-await -- withBatch takes an async body
+      const created = await this.profileStateManager.withBatch(async () =>
+        file.schedules.map(schedule =>
+          this.profileStateManager.createScheduleFrom({
+            ...schedule,
+            name: this.generateUniqueScheduleName(
+              schedule.name.trim() || fileName,
+            ),
+          }),
+        ),
+      );
+
+      return {
+        success: true,
+        schedule: created[file.activeIndex] ?? created[0],
+        importedCount: created.length,
+        warnings: unknown.length
+          ? [
+              `Not in the current catalog, so left out: ${describeCourses(unknown)}.`,
+            ]
+          : undefined,
+      };
+    } catch (error) {
+      logger.error('Error importing schedules:', error);
+      return { success: false, error: errorMessage(error) };
+    }
+  }
+
+  /**
+   * Merges one schedule of an export file into `scheduleId`: its courses and
+   * calendar events, keeping whatever the target already has. A file holds
+   * several schedules after Export All; the one it had active is taken, and
+   * the result's `message` says so.
+   */
   async importScheduleInto(
     scheduleId: string,
     jsonData: string,
@@ -530,26 +537,34 @@ export class ScheduleManagementService {
     try {
       await this.ensureInitialized();
 
-      // safeParse, and a guarded JSON.parse, so a malformed file gets the same
-      // friendly message as an out-of-date one rather than a parser error.
-      let json: unknown;
-      try {
-        json = JSON.parse(jsonData);
-      } catch {
-        json = undefined;
-      }
-      const parsed = MinimalSyncDataSchema.safeParse(json);
-      if (!parsed.success || !parsed.data.v.startsWith('4')) {
-        return {
-          success: false,
-          error:
-            'Unsupported import format. Please export your schedules again using the latest version.',
-        };
-      }
+      const file = this.profileStateManager.parseImport(jsonData);
+      if (!file.ok) return { success: false, error: file.error };
 
-      const importedCourses =
-        this.profileStateManager.parseImportCourses(jsonData);
-      return await this.mergeCoursesInto(scheduleId, importedCourses);
+      const source = file.schedules[file.activeIndex] ?? file.schedules[0];
+      if (!source) {
+        return { success: false, error: 'This file holds no schedules.' };
+      }
+      const unknown = file.skipped[file.activeIndex] ?? [];
+
+      const merged = await this.mergeCoursesInto(
+        scheduleId,
+        source.selectedCourses,
+        source.localEvents ?? [],
+      );
+      if (!merged.success) return merged;
+
+      return {
+        ...merged,
+        message:
+          file.schedules.length > 1
+            ? `This file holds ${file.schedules.length} schedules. Only "${source.name}", the one it had active, was imported. Use Import at the bottom of the list to add them all.`
+            : undefined,
+        warnings: unknown.length
+          ? [
+              `Not in the current catalog, so left out: ${describeCourses(unknown)}.`,
+            ]
+          : undefined,
+      };
     } catch (error) {
       return { success: false, error: errorMessage(error) };
     }
@@ -588,6 +603,37 @@ export class ScheduleManagementService {
     }
   }
 
+  /** Re-import by source and year. Names can change or belong to a personal schedule. */
+  async addImportedCourses(
+    source: NonNullable<Schedule['importSource']>,
+    name: string,
+    year: number,
+    courses: SelectedCourse[],
+  ): Promise<
+    ScheduleOperationResult & { isNew: boolean; added: SelectedCourse[] }
+  > {
+    await this.ensureInitialized();
+    const existing = this.getAllSchedules().find(
+      s => s.importSource === source && s.year === year,
+    );
+    if (existing) {
+      const has = new Set(existing.selectedCourses.map(c => c.course.id));
+      const added = courses.filter(c => !has.has(c.course.id));
+      const merged = added.length
+        ? await this.mergeCoursesInto(existing.id, added)
+        : { success: true, schedule: existing };
+      return { ...merged, isNew: false, added };
+    }
+    const schedule = this.profileStateManager.createScheduleFrom({
+      name: this.generateUniqueScheduleName(name),
+      importSource: source,
+      year,
+      selectedCourses: courses,
+      generatedSchedules: [],
+    });
+    return { success: true, schedule, isNew: true, added: courses };
+  }
+
   /**
    * Append the courses the target does not already have. Courses it does have
    * keep their own section picks.
@@ -595,6 +641,7 @@ export class ScheduleManagementService {
   private async mergeCoursesInto(
     scheduleId: string,
     courses: SelectedCourse[],
+    events: LocalCalendarEvent[] = [],
   ): Promise<ScheduleOperationResult> {
     const existing = this.getScheduleById(scheduleId);
     if (!existing) {
@@ -607,9 +654,19 @@ export class ScheduleManagementService {
       ...courses.filter(c => !existingIds.has(c.course.id)),
     ];
 
+    const existingEventIds = new Set(
+      (existing.localEvents ?? []).map(e => e.id),
+    );
+    const newEvents = events.filter(e => !existingEventIds.has(e.id));
+
     // updateSchedule also refreshes the live selection when the target is
     // the active schedule.
-    return this.updateSchedule(scheduleId, { selectedCourses: merged });
+    return this.updateSchedule(scheduleId, {
+      selectedCourses: merged,
+      ...(newEvents.length > 0 && {
+        localEvents: [...(existing.localEvents ?? []), ...newEvents],
+      }),
+    });
   }
 
   getCourseSelectionService(): CourseSelectionService {
@@ -623,20 +680,16 @@ export class ScheduleManagementService {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await -- awaited by its caller
-  async initializeDefaultScheduleIfNeeded(): Promise<void> {
+  private async initializeDefaultScheduleIfNeeded(): Promise<void> {
     const existingSchedules = this.profileStateManager.getAllSchedules();
 
     if (existingSchedules.length === 0) {
       // Use ProfileStateManager directly to avoid circular dependency
-      const defaultSchedule = this.profileStateManager.createSchedule(
-        'My Schedule',
-        'system',
-      );
+      const defaultSchedule =
+        this.profileStateManager.createSchedule('My Schedule');
       this.profileStateManager.setActiveSchedule(defaultSchedule.id, 'system');
     } else if (!this.profileStateManager.getActiveSchedule()) {
-      // No active schedule recorded: fall back to the most recent one. (Asks
-      // ProfileStateManager directly: this.getActiveScheduleId() reads null
-      // until initialization finishes, which is exactly when this runs.)
+      // No active schedule recorded: fall back to the most recent one.
       this.profileStateManager.setActiveSchedule(
         existingSchedules[existingSchedules.length - 1].id,
         'system',
@@ -645,8 +698,6 @@ export class ScheduleManagementService {
   }
 
   private generateUniqueScheduleName(name: string): string {
-    // Straight from ProfileStateManager: getAllSchedules() reads empty until
-    // initialization finishes.
     const existingNames = new Set(
       this.profileStateManager.getAllSchedules().map(s => s.name.trim()),
     );
@@ -669,6 +720,9 @@ export class ScheduleManagementService {
   }
 
   async clearAllSchedules(): Promise<void> {
-    await this.profileStateManager.clearAllData();
+    const result = await this.profileStateManager.clearAllData();
+    if (!result.success) {
+      throw new Error(result.error ?? 'Failed to clear data');
+    }
   }
 }

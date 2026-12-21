@@ -6,7 +6,8 @@ ON_MASTER=false
 
 cleanup() {
   if [ "$ON_MASTER" = true ]; then
-    git merge --abort 2>/dev/null || true
+    # Not merge --abort, which refuses once the converter below has written.
+    git reset --hard origin/master
     git checkout Development
   fi
 }
@@ -24,6 +25,16 @@ if [ -n "$(git status --porcelain)" ]; then
   echo "[ERROR] Uncommitted changes detected. Please commit or stash your changes first."
   exit 1
 fi
+
+# Master gets exactly this tree, so the e2e suite runs on it first. It builds
+# the tree and serves that build on a port of its own, so no other checkout's
+# server can be the one under test.
+echo "Running the e2e suite on Development..."
+if ! E2E_PORT="${E2E_PORT:-3197}" bun run test:e2e; then
+  echo "[ERROR] e2e tests failed. Nothing was merged."
+  exit 1
+fi
+echo ""
 
 git fetch origin
 
@@ -55,13 +66,17 @@ fi
 # file Development still has, since CI keeps master's current. Only files
 # Development has: one it moved or deleted must not come back. data/ is left
 # as merged otherwise, so a file Development moved there keeps master's data.
+# tutorial-courses.json is written by hand, not by CI, so Development's stands.
 git checkout MERGE_HEAD -- public/
 # (ls-tree takes no globs, so the JSON is picked out with grep.)
-for f in $(git ls-tree -r --name-only MERGE_HEAD -- public/ data/ | grep -E '^data/|\.json$'); do
+for f in $(git ls-tree -r --name-only MERGE_HEAD -- public/ data/ | grep -E '^data/|\.json$' |
+  grep -vx 'public/tutorial-courses.json'); do
   if git cat-file -e "HEAD:$f" 2>/dev/null; then
     git checkout HEAD -- "$f"
   fi
 done
+# Master's catalog was built by master's converter; this code needs its own.
+bun run convert
 git add public/ data/
 
 git commit -m "Merge Development into master"

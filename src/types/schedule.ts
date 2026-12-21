@@ -1,3 +1,4 @@
+import type { RankingPreferences } from '../services/scheduling/rankingPreferences';
 import {
   Course,
   Section,
@@ -26,6 +27,8 @@ export interface Schedule {
   localEvents?: LocalCalendarEvent[];
   /** Academic year this schedule targets (e.g. 2026 for "2026-2027") */
   year?: number;
+  /** The import target for this year, independent of its editable name. */
+  importSource?: 'workday';
 }
 
 export interface ScheduleCombination {
@@ -37,6 +40,10 @@ export interface ScheduleCombination {
 export interface SchedulePreferences {
   theme?: string;
   bookmarkedCourseIds?: string[];
+  /** Auto-schedule ranking preferences; read via normalizeRankingPreferences. */
+  autoSchedule?: RankingPreferences;
+  /** Auto-schedule keeps classes clear of calendar events; unset means on. */
+  avoidCalendarEvents?: boolean;
 }
 
 /**
@@ -97,4 +104,7 @@ export interface WeeklyTimeSlot {
   startTime: SimpleTime;
   endTime: SimpleTime;
   term: AcademicTerm;
+  /** The owning section's own dates (YYYY-MM-DD), when it has them. */
+  startDate?: string;
+  endDate?: string;
 }

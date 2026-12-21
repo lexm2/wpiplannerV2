@@ -1,15 +1,16 @@
-import { test, expect, type Download } from './fixtures';
+import { test, expect, type Download, type Page } from './fixtures';
 import { readFile } from 'node:fs/promises';
 
 /**
  * Guards the error banner's pre-clear backup. The banner's "Clear Data &
  * Reload" is destructive and irreversible, so "Export Data" has to work in
- * exactly the situation that shows it: a failed boot, where the Schedule
- * Picker (the app's only other export route) is unreachable.
+ * exactly the situation that shows it: a boot failure caused by saved data,
+ * where the Schedule Picker (the app's only other export route) may be
+ * unreachable. Such a failure has no natural trigger any more (saved data is
+ * validated as it loads), so the tests make startup itself throw.
  *
- * Boot failure is forced by aborting the course catalog fetch, which makes
- * courseDataService.loadCourseData() throw into AppBootstrap.startApp's catch.
- * Storage loads earlier in that sequence, so the export still has real state.
+ * A failed catalog download is a different banner: it blames the network, and
+ * offers Retry rather than a wipe.
  */
 
 const DEGREE_RECORD = JSON.stringify({
@@ -18,31 +19,56 @@ const DEGREE_RECORD = JSON.stringify({
   requirements: [],
 });
 
-// The forced boot failure is logged; nothing else may be.
+// The forced failures are logged; nothing else may be.
 test.use({
   expectedConsole:
-    /Failed to load course data|Failed to initialize application/,
+    /state_proxy_equality_mismatch|Failed to load course data|Failed to initialize application|Invalid JSON data structure/,
 });
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(degreeRecord => {
-    localStorage.clear();
-    // Skip the first-visit welcome tutorial so it doesn't overlay the banner.
-    localStorage.setItem('wpi_visited', '1');
-    // Present so the second (degree) download path is exercised too.
-    localStorage.setItem('wpi-planner-degree-record', degreeRecord);
-  }, DEGREE_RECORD);
-
-  await page.route('**/course-data-constructed.json', route => route.abort());
-});
+/**
+ * Makes startup fail the way a bad saved record would: the first theme change,
+ * which runs after the saved data has loaded, throws. `window.services` is
+ * assigned before startApp runs, so a setter on it is the one place to reach
+ * the theme manager first. The degree record is stored by the same failure,
+ * so the second download path is exercised.
+ */
+async function failStartup(page: Page, degreeRecord?: string): Promise<void> {
+  await page.addInitScript(record => {
+    let services: Window['services'] | undefined;
+    Object.defineProperty(window, 'services', {
+      configurable: true,
+      get: () => services,
+      set(value: Window['services']) {
+        services = value;
+        const { themeManager } = value;
+        const setTheme = themeManager.setTheme.bind(themeManager);
+        let failed = false;
+        themeManager.setTheme = (...args) => {
+          if (!failed) {
+            failed = true;
+            // Stored only now: startup validates a degree record as it loads
+            // and drops this fake one.
+            if (record) {
+              localStorage.setItem('wpi-planner-degree-record', record);
+            }
+            throw new Error('Forced failure after the saved data loaded');
+          }
+          return setTheme(...args);
+        };
+      },
+    });
+  }, degreeRecord);
+}
 
 test('exports a backup from the boot-failure banner without losing its other actions', async ({
+  app,
   page,
 }) => {
   const downloads: Download[] = [];
   page.on('download', d => downloads.push(d));
 
-  await page.goto('/');
+  await failStartup(page, DEGREE_RECORD);
+  await app.open();
 
   const banner = page.locator('.error-banner');
   await expect(banner).toBeVisible();
@@ -83,19 +109,77 @@ test('exports a backup from the boot-failure banner without losing its other act
   await expect(page.locator('#error-clear-data-btn')).toBeVisible();
 });
 
-test('skips the degree file when no degree record is stored', async ({
+test('with no degree record, exports schedules alone, and Clear Data & Reload asks first', async ({
+  app,
   page,
 }) => {
-  await page.addInitScript(() =>
-    localStorage.removeItem('wpi-planner-degree-record'),
-  );
-
   const downloads: Download[] = [];
   page.on('download', d => downloads.push(d));
 
-  await page.goto('/');
+  await failStartup(page);
+  await app.open();
   await page.click('#error-export-data-btn');
 
   await expect.poll(() => downloads.length).toBe(1);
   expect(downloads[0].suggestedFilename()).toMatch(/^wpi-schedules-/);
+
+  // Clearing asks first, in the app dialog.
+
+  await page.click('#error-clear-data-btn');
+  const dialog = page.getByRole('dialog', { name: 'Clear all data' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+
+  // Declining destroyed nothing.
+  const rows = await page.evaluate(
+    () => window.services.profileStateManager.getAllSchedules().length,
+  );
+  expect(rows).toBeGreaterThan(0);
+});
+
+test.describe('catalog download failure', () => {
+  test('says so, offers Retry instead of a wipe, and leaves the tabs usable', async ({
+    app,
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('wpi-planner-degree-buckets'))
+        localStorage.setItem(
+          'wpi-planner-degree-buckets',
+          JSON.stringify({
+            schemaVersion: 3,
+            sheetId: null,
+            placed: { 'computer-science-2030': {} },
+            written: { 'computer-science-2030': { 'name/1': 'Saved Name' } },
+          }),
+        );
+    });
+    let blocked = true;
+    await page.route('**/course-data-constructed.json', route =>
+      blocked ? route.abort() : route.continue(),
+    );
+    await app.open();
+
+    const banner = page.locator('.error-banner');
+    await expect(banner).toContainText("Couldn't load the course catalog");
+    await expect(banner).not.toContainText('saved data');
+    await expect(page.locator('#error-retry-btn')).toBeVisible();
+    await expect(page.locator('#error-clear-data-btn')).toHaveCount(0);
+
+    // The banner sits below the page tabs.
+    await page.getByRole('button', { name: 'Degree' }).click();
+    // What was saved on the sheet shows, and typing more must not replace it.
+    const name = page.getByLabel('Name', { exact: true });
+    const advisor = page.getByLabel('Advisor', { exact: true });
+    await expect(name).toHaveValue('Saved Name');
+    await advisor.fill('New Advisor');
+    await advisor.blur();
+
+    blocked = false;
+    await page.click('#error-retry-btn');
+    await expect(banner).toBeHidden();
+    await expect(name).toHaveValue('Saved Name');
+    await expect(advisor).toHaveValue('New Advisor');
+  });
 });

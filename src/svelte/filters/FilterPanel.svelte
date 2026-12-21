@@ -1,39 +1,56 @@
 <script lang="ts">
+  import ModalFooter from '../modals/ModalFooter.svelte';
+  import Button from '../ui/Button.svelte';
   import { appState } from '../../core/state/appState.svelte';
+  import {
+    FILTER_WINDOW_TITLES,
+    type FilterMode,
+  } from '../modals/modalState.svelte';
+  import ModalHeader from '../modals/ModalHeader.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { CourseSelectionService } from '../../services/selection/CourseSelectionService';
   import type { AutoScheduleOrchestrator } from '../../services/scheduling/AutoScheduleOrchestrator';
-  import type { ProfileStateManager } from '../../core/state/ProfileStateManager';
   import type { Department } from '../../types/types';
   import type { SelectedCourse } from '../../types/schedule';
 
+  import RankingPreferences from './RankingPreferences.svelte';
+  import TermsFilter from './TermsFilter.svelte';
   import CourseLevelFilter from './CourseLevelFilter.svelte';
   import AcademicYearFilter from './AcademicYearFilter.svelte';
-  import BookmarksFilter from './BookmarksFilter.svelte';
   import AvailabilityFilter from './AvailabilityFilter.svelte';
+  import AvailabilityDetailsFilter from './AvailabilityDetailsFilter.svelte';
   import DepartmentFilter from './DepartmentFilter.svelte';
   import TimesFilter from './TimesFilter.svelte';
   import CreditHoursFilter from './CreditHoursFilter.svelte';
   import RmpRatingFilter from './RmpRatingFilter.svelte';
+  import MoreSection from '../ui/MoreSection.svelte';
+  import { countAdvancedFilters } from '../../services/filtering/advancedFilterCount';
+  import { countAutoScheduleFilters } from '../../services/scheduling/autoScheduleFilterCount';
+  import { NON_SECTION_FILTER_IDS } from '../../services/scheduling/AutoScheduler';
+  import {
+    clearSectionFilters,
+    sectionFilters,
+  } from '../../services/filtering/sectionFilters';
+  import { autoScheduleService } from '../../services/scheduling/autoScheduleService';
 
   let {
     mode,
     onGenerate,
     coursesToSchedule,
+    sectionsShown,
     filterService,
     courseSelectionService,
     autoScheduleOrchestrator,
-    profileStateManager,
     getDepartments,
     requestClose,
   }: {
-    mode: 'filter' | 'auto-schedule';
+    mode: FilterMode;
     onGenerate?: () => void;
     coursesToSchedule?: SelectedCourse[];
+    sectionsShown?: () => { shown: number; total: number };
     filterService: FilterService;
     courseSelectionService: CourseSelectionService;
     autoScheduleOrchestrator: AutoScheduleOrchestrator;
-    profileStateManager: ProfileStateManager;
     getDepartments: () => Department[];
     requestClose: () => void;
   } = $props();
@@ -43,25 +60,49 @@
   const allCourses = $derived(getDepartments().flatMap(d => d.courses));
 
   const isAuto = $derived(mode === 'auto-schedule');
-  const title = $derived(isAuto ? 'Auto-Schedule Settings' : 'Filter Courses');
-  const primaryLabel = $derived(isAuto ? 'Generate Schedule' : 'Apply');
+  const isSections = $derived(mode === 'sections');
+  const title = $derived(FILTER_WINDOW_TITLES[mode]);
+  const primaryLabel = $derived(isAuto ? 'Generate Schedule' : 'Done');
 
-  // Filter-count badge: only shown when filters differ from the
-  // schedule-year default.
   const activeYear = $derived(appState.activeSchedule?.year);
-  const filterCount = $derived(
-    filterService.hasNonDefaultFilters(activeYear)
-      ? filterService.getFilterCount()
-      : 0,
+  const filterCount = $derived.by(() => {
+    if (isAuto) {
+      return countAutoScheduleFilters(
+        filterService.getActiveFilters(),
+        appState.preferences.avoidCalendarEvents,
+      );
+    }
+    return isSections
+      ? sectionFilters(filterService.getActiveFilters()).length
+      : filterService.getFilterCount(activeYear);
+  });
+
+  // In the picker the year isn't a filter at all, so there's no default to compare it to.
+  const advancedCount = $derived(
+    isSections
+      ? countAdvancedFilters(
+          sectionFilters(filterService.getActiveFilters()),
+          undefined,
+        )
+      : countAdvancedFilters(filterService.getActiveFilters(), activeYear),
   );
 
   const previewText = $derived.by(() => {
+    if (sectionsShown) {
+      const { shown, total } = sectionsShown();
+      return `${shown} of ${total} ${total === 1 ? 'section' : 'sections'} shown`;
+    }
     if (isAuto) {
       const selected =
         coursesToSchedule ?? courseSelectionService.getSelectedCourses();
       if (selected.length === 0) return 'No courses selected';
       const courses = selected.map(sc => sc.course);
-      const sections = filterService.apply(courses);
+      // Same filters Generate applies, so the preview can't read "0 sections"
+      // for a run that succeeds.
+      const sections = filterService.applyExcluding(
+        courses,
+        NON_SECTION_FILTER_IDS,
+      );
       const uniqueCourses = new Set(sections.map(fs => fs.course.id)).size;
       return `${sections.length} sections across ${uniqueCourses} courses available`;
     }
@@ -91,53 +132,77 @@
   function onClearAll(): void {
     // Otherwise the remount's flush would write the old values over the reset.
     rmpFilter?.flush();
-    filterService.resetFilters(activeYear);
+    if (isSections) clearSectionFilters(filterService);
+    else filterService.resetFilters(activeYear);
+    if (isAuto) autoScheduleService.setAvoidCalendarEvents(true);
     resetNonce++;
   }
 </script>
 
-<div class="modal-header">
-  <h3 class="modal-title">
-    {title}
-    <span class="filter-count">{filterCount > 0 ? `(${filterCount})` : ''}</span
-    >
-  </h3>
-  <button class="modal-close" aria-label="Close" onclick={requestClose}
-    >×</button
-  >
-</div>
+{#snippet essentialFilters()}
+  <TermsFilter {filterService} {allCourses} />
+  <!-- Auto-Schedule and the section picker work on courses already chosen, so
+       they skip the filters that decide which courses are listed. -->
+  {#if mode === 'filter'}
+    <CourseLevelFilter {filterService} />
+  {/if}
+  <AvailabilityFilter {filterService} />
+{/snippet}
+
+{#snippet advancedFilters()}
+  {#if mode === 'filter'}
+    <AcademicYearFilter {filterService} {allCourses} />
+    <DepartmentFilter {filterService} {allCourses} />
+  {/if}
+  <TimesFilter {filterService} />
+  {#if mode === 'filter'}
+    <CreditHoursFilter {filterService} />
+  {/if}
+  <AvailabilityDetailsFilter
+    {filterService}
+    {autoScheduleOrchestrator}
+    {mode}
+  />
+  {#key resetNonce}
+    <RmpRatingFilter {filterService} bind:this={rmpFilter} />
+  {/key}
+{/snippet}
+
+<ModalHeader {title} count={filterCount} onClose={requestClose} />
 
 <div class="modal-body filter-modal-body">
   <div class="filter-sections">
-    <CourseLevelFilter {filterService} {allCourses} />
-    <AcademicYearFilter {filterService} {profileStateManager} {allCourses} />
-    <BookmarksFilter {filterService} />
-    <AvailabilityFilter
-      {filterService}
-      {courseSelectionService}
-      {autoScheduleOrchestrator}
-    />
-    <DepartmentFilter {filterService} {allCourses} />
-    <TimesFilter {filterService} />
-    <CreditHoursFilter {filterService} />
-    {#key resetNonce}
-      <RmpRatingFilter {filterService} bind:this={rmpFilter} />
-    {/key}
+    {#if isAuto}
+      <RankingPreferences />
+      <MoreSection
+        id="auto-schedule-filters"
+        label="Filters"
+        activeCount={filterCount}
+      >
+        {@render essentialFilters()}
+        {@render advancedFilters()}
+      </MoreSection>
+    {:else}
+      {@render essentialFilters()}
+      <MoreSection
+        id="more-filters"
+        label="More filters"
+        activeCount={advancedCount}
+      >
+        {@render advancedFilters()}
+      </MoreSection>
+    {/if}
   </div>
 </div>
 
-<div class="modal-footer">
-  <div class="filter-preview">
+<ModalFooter>
+  <div class="filter-preview" role="status">
     <span>{previewText}</span>
   </div>
   <div class="filter-actions">
-    <button class="modal-btn btn-secondary" onclick={onClearAll}
-      >Clear All</button
-    >
-    <button
-      id="modal-primary-btn"
-      class="modal-btn btn-primary"
-      onclick={onPrimary}>{primaryLabel}</button
+    <Button variant="secondary" onclick={onClearAll}>Clear All</Button>
+    <Button id="modal-primary-btn" variant="primary" onclick={onPrimary}
+      >{primaryLabel}</Button
     >
   </div>
-</div>
+</ModalFooter>

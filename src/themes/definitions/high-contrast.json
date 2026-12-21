@@ -16,19 +16,19 @@
     "surfaceHover": "#f0f0f0",
     "surfaceElevated": "#eeeeee",
     "text": "#000000",
-    "textSecondary": "#444444",
+    "textSecondary": "#323232",
     "textInverse": "#ffffff",
     "border": "#000000",
     "borderHover": "#333333",
-    "success": "#006600",
-    "successBackground": "rgba(0, 102, 0, 0.1)",
-    "warning": "#cc6600",
-    "warningBackground": "rgba(204, 102, 0, 0.15)",
-    "error": "#cc0000",
-    "danger": "#cc0000",
-    "dangerHover": "#990000",
-    "dangerBackground": "rgba(204, 0, 0, 0.1)",
-    "info": "#0066cc",
+    "success": "#005135",
+    "successBackground": "#d7f9e6",
+    "warning": "#713700",
+    "warningBackground": "#ffedbb",
+    "error": "#900d24",
+    "danger": "#900d24",
+    "dangerHover": "#690319",
+    "dangerBackground": "#ffe3e6",
+    "info": "#003e89",
     "gradientStart": "rgba(0, 0, 0, 0.08)",
     "gradientEnd": "rgba(0, 0, 0, 0.18)",
     "toggleKnob": "#ffffff"
@@ -38,11 +38,8 @@
     "headerHeight": "64px"
   },
   "effects": {
-    "borderRadius": "2px",
-    "borderRadiusLarge": "4px",
-    "shadow": "0 0 0 2px #000000",
-    "shadowHover": "0 0 0 3px #000000",
-    "shadowLarge": "0 0 0 3px #000000",
-    "transition": "all 0.1s ease"
+    "shadow": "none",
+    "shadowHover": "0 0 0 1px #000000",
+    "shadowLarge": "0 0 0 1px #000000"
   }
 }

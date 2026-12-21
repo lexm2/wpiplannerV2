@@ -1,17 +1,15 @@
 <script lang="ts">
-  import FilterSection from './FilterSection.svelte';
+  import SegmentButton from '../ui/SegmentButton.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
-  import type { ProfileStateManager } from '../../core/state/ProfileStateManager';
   import type { Course } from '../../types/types';
   import type { AcademicYearFilterCriteria } from '../../types/filters';
 
   let {
     filterService,
-    profileStateManager,
     allCourses,
   }: {
     filterService: FilterService;
-    profileStateManager: ProfileStateManager;
     allCourses: Course[];
   } = $props();
 
@@ -28,36 +26,26 @@
       ?.year ?? 'all',
   );
 
+  // The year filter only filters: a schedule's own year is the academic year it
+  // targets, so choosing a year to browse must not rewrite it.
   function setYear(year: number | 'all'): void {
     if (year === 'all') filterService.removeFilter('academicYear');
     else filterService.addFilter('academicYear', { year });
-    // Keep the active schedule's year in sync with the chosen filter year.
-    const active = profileStateManager.getActiveSchedule();
-    if (active) {
-      profileStateManager.updateSchedule(
-        active.id,
-        { year: year === 'all' ? undefined : year },
-        'filter-sync',
-      );
-    }
   }
 </script>
 
 {#if years.length > 1}
-  <FilterSection title="Academic Year">
-    <div class="filter-segmented-control">
-      <button
-        class="segmented-btn"
-        class:active={currentYear === 'all'}
-        onclick={() => setYear('all')}>All</button
+  <ModalSection title="Academic Year">
+    <div class="segmented-control">
+      <SegmentButton
+        selected={currentYear === 'all'}
+        onclick={() => setYear('all')}>All</SegmentButton
       >
       {#each years as y (y)}
-        <button
-          class="segmented-btn"
-          class:active={currentYear === y}
-          onclick={() => setYear(y)}>{y}-{y + 1}</button
+        <SegmentButton selected={currentYear === y} onclick={() => setYear(y)}
+          >{y}-{y + 1}</SegmentButton
         >
       {/each}
     </div>
-  </FilterSection>
+  </ModalSection>
 {/if}

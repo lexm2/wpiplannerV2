@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { acceptsCriteria } from '../../src/core/filtering/SectionFilterPipeline';
 import { TimesFilter } from '../../src/core/filtering/filters/TimesFilter';
 import type { TimesFilterCriteria, TimeWindow } from '../../src/types/filters';
 import type { FilterableSection } from '../../src/types/filterableUnit';
@@ -45,6 +46,9 @@ function course(name: string): Course {
     description: '',
     departmentAbbr: 'HUA',
     departmentName: 'Humanities',
+    crossListedWith: [],
+    degreeAttributes: [],
+    courseTypes: [],
     lectures: [],
     minCredits: 3,
     maxCredits: 3,
@@ -195,12 +199,22 @@ describe('TimesFilter', () => {
       ['zero length', fs('zero-length', [period([T], 10, 0, 10, 0)])],
     ];
 
-    // Painting times is a statement about when classes meet, so classes
-    // that never meet are left out unless the user asks for them.
+    // Painting times to meet in is a statement about when classes meet, so
+    // classes that never meet are left out unless the user asks for them.
+    // Avoiding times is not: a class with no meetings overlaps none of them.
     for (const [label, section] of untimed) {
-      it(`hides a ${label} section in both modes by default`, () => {
+      it(`hides a ${label} section from only by default`, () => {
         expect(filter.apply([section], only(tueThu10to12))).toEqual([]);
-        expect(filter.apply([section], avoid(tueThu10to12))).toEqual([]);
+      });
+
+      it(`keeps a ${label} section in avoid mode, async included or not`, () => {
+        expect(filter.apply([section], avoid(tueThu10to12))).toHaveLength(1);
+        expect(
+          filter.apply([section], {
+            ...avoid(tueThu10to12),
+            includeAsync: false,
+          }),
+        ).toHaveLength(1);
       });
 
       it(`keeps a ${label} section in both modes when async is included`, () => {
@@ -217,36 +231,44 @@ describe('TimesFilter', () => {
       });
     }
 
+    it('keeps every untimed section when avoiding a day nothing meets on', () => {
+      const sunday = avoid([
+        { day: DayOfWeek.SUNDAY, startMin: 0, endMin: 1440 },
+      ]);
+      const sections = untimed.map(([, s]) => s);
+      expect(filter.apply(sections, sunday)).toHaveLength(sections.length);
+    });
+
     it('leaves every section alone when nothing is painted', () => {
       const [, section] = untimed[0];
       expect(filter.apply([section], only([]))).toHaveLength(1);
     });
   });
 
-  describe('isValidCriteria', () => {
+  describe('acceptsCriteria', () => {
     it('accepts an empty window list', () => {
-      expect(filter.isValidCriteria({ mode: 'only', windows: [] })).toBe(true);
+      expect(acceptsCriteria(filter, { mode: 'only', windows: [] })).toBe(true);
     });
 
     it('accepts a well-formed window', () => {
-      expect(filter.isValidCriteria(only(tueThu10to12))).toBe(true);
+      expect(acceptsCriteria(filter, only(tueThu10to12))).toBe(true);
     });
 
     it('rejects an unknown mode', () => {
-      expect(filter.isValidCriteria({ mode: 'maybe', windows: [] })).toBe(
+      expect(acceptsCriteria(filter, { mode: 'maybe', windows: [] })).toBe(
         false,
       );
     });
 
     it('rejects non-array windows', () => {
-      expect(filter.isValidCriteria({ mode: 'only', windows: null })).toBe(
+      expect(acceptsCriteria(filter, { mode: 'only', windows: null })).toBe(
         false,
       );
     });
 
     it('rejects an inverted window', () => {
       expect(
-        filter.isValidCriteria({
+        acceptsCriteria(filter, {
           mode: 'only',
           windows: [{ day: T, startMin: 720, endMin: 600 }],
         }),
@@ -255,7 +277,7 @@ describe('TimesFilter', () => {
 
     it('rejects an unknown day', () => {
       expect(
-        filter.isValidCriteria({
+        acceptsCriteria(filter, {
           mode: 'only',
           windows: [{ day: 'X', startMin: 600, endMin: 720 }],
         }),
@@ -264,24 +286,13 @@ describe('TimesFilter', () => {
   });
 
   describe('getDisplayValue', () => {
-    it('describes an empty selection', () => {
-      expect(filter.getDisplayValue(only([]))).toBe('Any time');
-    });
-
-    it('groups days sharing one band', () => {
-      expect(filter.getDisplayValue(only(tueThu10to12))).toBe(
-        'Only Tue, Thu 10:00 AM-12:00 PM',
-      );
-    });
-
-    it('summarises many bands by count', () => {
-      const many: TimeWindow[] = [
-        { day: M, startMin: 480, endMin: 510 },
-        { day: T, startMin: 540, endMin: 570 },
-        { day: W, startMin: 600, endMin: 630 },
-        { day: R, startMin: 660, endMin: 690 },
-      ];
-      expect(filter.getDisplayValue(avoid(many))).toBe('Avoid 4 time blocks');
+    it('notes included async sections only where they change the result', () => {
+      expect(
+        filter.getDisplayValue({ ...only(tueThu10to12), includeAsync: true }),
+      ).toBe('Only Tue, Thu 10:00 AM-12:00 PM • async included');
+      expect(
+        filter.getDisplayValue({ ...avoid(tueThu10to12), includeAsync: true }),
+      ).toBe('Avoid Tue, Thu 10:00 AM-12:00 PM');
     });
   });
 });

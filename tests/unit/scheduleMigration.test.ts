@@ -12,11 +12,13 @@
  * profile and decompressing `serializedData`; the edge-case row was derived
  * from those same real courses.
  *
- * Each row is NAMED for the stored schema version whose shape it holds. The
- * fixture only covers the version this migration reads from - `v2-*`, the three
- * parallel selected* fields - because that is the shape live data is actually
- * in. Adding a rung means adding a `v3-*` row alongside it; older versions are
- * settled history and are not re-litigated here.
+ * Each row is NAMED for the stored schema version whose shape it holds:
+ * `v2-*`, the three parallel selected* fields, the shape the captured data is
+ * in, and `v3-*`, the keyed `selected` map with each period's instructors in
+ * one `professor` string. The v3 row is v2-edge-cases run through the v3
+ * migration, with one period made co-taught and one unassigned. Adding a rung
+ * means adding a row alongside; older versions are settled history and are
+ * not re-litigated here.
  *
  * The names are the only version marker: every row's `schemaVersion` is
  * deliberately undefined, because they predate stamping, which is the case
@@ -28,6 +30,8 @@ import {
   SCHEDULE_SCHEMA_VERSION,
 } from '../../src/core/storage/scheduleMigration';
 import { setReplacer, setReviver } from '../../src/utils/jsonSerializer';
+import { parseCourse } from '../../src/services/data/parseCatalog';
+import type { RawCourse } from '../../src/types/rawData';
 import fixture from '../fixtures/legacy-schedules.json';
 
 type Row = {
@@ -121,7 +125,7 @@ describe('migrateStoredSchedule', () => {
     expect(pinned.allowedTerms).toEqual(['C']);
 
     // A section whose CRN no longer exists in the catalog is not the
-    // migration's problem - resolveCourseReferences drops it later.
+    // migration's problem - resolveSchedule drops it later.
     const stale = courseById(out, 'BB-2920-2025');
     expect(stale.selected.lecture.crn).toBe(999999);
     expect(stale.customColor).toBe('#00b3a4');
@@ -138,10 +142,86 @@ describe('migrateStoredSchedule', () => {
     expect('selected' in corrupt).toBe(false);
   });
 
+  describe('instructor lists (v4)', () => {
+    /** Every period anywhere under the schedule. */
+    const periods = (value: unknown): Record<string, unknown>[] => {
+      if (Array.isArray(value)) return value.flatMap(periods);
+      if (!value || typeof value !== 'object' || value instanceof Set)
+        return [];
+      return Object.entries(value).flatMap(([key, child]) =>
+        key === 'periods' && Array.isArray(child) ? child : periods(child),
+      );
+    };
+
+    it('splits co-instructors and drops the no-instructor placeholder', () => {
+      const out = migrate(row('v3-edge-cases'));
+      const ae = courseById(out, 'AE-2320-2025');
+      const bb = courseById(out, 'BB-2920-2025');
+
+      expect(ae.selected.lecture.periods[0].instructors).toEqual([
+        'Ye Lu',
+        'Inna Nechipurenko',
+      ]);
+      expect(bb.selected.lecture.periods[0].instructors).toEqual([]);
+    });
+
+    it('leaves no period with the old field, in any row', () => {
+      for (const fixtureRow of rows) {
+        for (const period of periods(migrate(fixtureRow))) {
+          expect('professor' in period).toBe(false);
+          expect(Array.isArray(period.instructors)).toBe(true);
+        }
+      }
+    });
+
+    it('keeps a single name as one instructor', () => {
+      const out = migrate(row('v2-schedule'));
+      const names = new Set(
+        periods(out).flatMap(p => p.instructors as string[]),
+      );
+      expect(names.has('Sanath Wijerathna')).toBe(true);
+      expect(names.has('Not Assigned')).toBe(false);
+    });
+  });
+
+  // A course the catalog no longer lists is used as stored, so the stored copy
+  // needs every field the app reads unguarded: all those the parser fills in
+  // for a catalog row without them. A new one needs its default here too.
+  it('gives a stored course and its sections every field the catalog has', () => {
+    const bare = parseCourse(
+      {
+        id: 'X-1',
+        number: '1',
+        name: 'X',
+        lectures: [{ section: { number: 'A01', periods: [{}] } }],
+      } as unknown as RawCourse,
+      { abbreviation: 'X', name: 'X' },
+    );
+    const filled = (value: object) =>
+      Object.entries(value)
+        .filter(([, v]) => v !== undefined && v !== null)
+        .map(([key]) => key);
+
+    const schedule = migrate(row('v3-edge-cases'));
+    const { course, selected } = courseById(schedule, 'AE-2320-2025');
+    const section = bare.lectures![0].section;
+    expect(Object.keys(course)).toEqual(expect.arrayContaining(filled(bare)));
+    for (const copy of [selected.lecture, course.lectures[0].section]) {
+      expect(Object.keys(copy)).toEqual(
+        expect.arrayContaining(filled(section)),
+      );
+      expect(Object.keys(copy.periods[0])).toEqual(
+        expect.arrayContaining(filled(section.periods[0])),
+      );
+    }
+  });
+
   it('is idempotent', () => {
-    const once = migrate(row('v2-schedule'));
-    const twice = migrateStoredSchedule(once);
-    expect(twice).toEqual(once);
+    for (const name of ['v2-schedule', 'v3-edge-cases']) {
+      const once = migrate(row(name));
+      const twice = migrateStoredSchedule(once);
+      expect(twice).toEqual(once);
+    }
   });
 
   describe('version stamp', () => {

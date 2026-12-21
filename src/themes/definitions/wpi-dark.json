@@ -17,7 +17,7 @@
     "surfaceElevated": "#3a3a3c",
     "text": "#ffffff",
     "textSecondary": "#98989d",
-    "textInverse": "#1d1d1f",
+    "textInverse": "#ffffff",
     "border": "#3a3a3c",
     "borderHover": "#48484a",
     "success": "#30d158",
@@ -38,11 +38,8 @@
     "headerHeight": "64px"
   },
   "effects": {
-    "borderRadius": "6px",
-    "borderRadiusLarge": "8px",
     "shadow": "0 2px 8px rgba(0,0,0,0.3)",
     "shadowHover": "0 4px 16px rgba(212, 66, 79, 0.2)",
-    "shadowLarge": "0 8px 32px rgba(0,0,0,0.5)",
-    "transition": "all 0.2s ease"
+    "shadowLarge": "0 8px 32px rgba(0,0,0,0.5)"
   }
 }

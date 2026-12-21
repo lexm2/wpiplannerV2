@@ -1,62 +1,66 @@
-/* Now extends BaseSidebarPanel, inherits base .sidebar-panel styles */
-
 .sidebar-panel--component-wizard {
   box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
 }
 
 .wizard-header {
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--color-border);
+  display: flow-root;
+  padding: var(--space-3) var(--space-12) var(--space-3) 1.25rem;
+  border-bottom: 1px solid var(--color-rule);
   position: relative;
   background-color: var(--color-surface);
   flex-shrink: 0;
-  display: none;
 }
 
-.wizard-close-btn {
+.wizard-close {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: none;
-  border: none;
-  font-size: 2rem;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  line-height: 1;
-  padding: 0.25rem;
-  width: 2rem;
-  height: 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  transition: background-color 0.2s ease;
+  top: 0.5rem;
+  right: 0.75rem;
 }
 
-.wizard-close-btn:hover {
-  background-color: var(--color-surface-hover);
-  color: var(--color-text);
+/* Floated beside the course code, so a long course name wraps around it instead
+   of the button taking a row of its own above the list. */
+.wizard-filter-btn {
+  float: right;
+  margin: -0.25rem 0 0 0.75rem;
+  padding: var(--space-1) var(--space-2);
+  min-height: 32px;
+  gap: var(--space-1);
+  font-size: var(--font-size-caption);
+  white-space: nowrap;
+}
+
+/* Room for the larger close button a phone gets. */
+@media (max-width: 560px) {
+  .wizard-header {
+    padding-right: 3.75rem;
+  }
 }
 
 .wizard-header h2 {
-  margin: 0 0 0.5rem 0;
-  font-size: 1.25rem;
+  margin: 0;
+  font-size: var(--font-size-title);
   color: var(--color-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-bold);
+}
+
+.wizard-header h2:focus {
+  outline: none;
 }
 
 .wizard-course-name {
-  font-size: 0.9rem;
+  display: block;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
   color: var(--color-text-secondary);
-  margin-top: 0.25rem;
+  margin-top: 0.15rem;
 }
 
 .wizard-breadcrumbs {
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-4) 1.25rem;
+  border-bottom: 1px solid var(--color-rule);
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
   background-color: var(--color-surface);
   flex-shrink: 0;
@@ -65,14 +69,14 @@
 .wizard-breadcrumb {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.75rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background: none;
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 0.85rem;
+  transition: var(--effect-transition);
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
 }
 
@@ -101,7 +105,8 @@
 
 .breadcrumb-check {
   color: var(--color-success);
-  font-weight: bold;
+  width: var(--icon-small);
+  height: var(--icon-small);
 }
 
 .wizard-breadcrumb.active .breadcrumb-check {
@@ -110,7 +115,7 @@
 
 .breadcrumb-arrow {
   color: var(--color-text-secondary);
-  font-size: 1rem;
+  font-size: var(--font-size-card);
   display: inline-flex;
   align-items: center;
 }
@@ -128,8 +133,10 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 1.5rem;
+  padding: var(--space-6);
   padding-bottom: 80px;
+  /* The footer floats over the end of the list. */
+  scroll-padding-bottom: 80px;
   background-color: var(--color-background);
 }
 
@@ -139,19 +146,19 @@
 }
 
 .wizard-step-title {
-  margin: 0 0 1.5rem 0;
-  font-size: 1.1rem;
+  margin: 0 0 var(--space-6) 0;
+  font-size: var(--font-size-section);
   color: var(--color-text);
-  font-weight: 600;
+  font-weight: var(--font-weight-bold);
 }
 
 .wizard-term-separator {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--font-size-card);
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
-  padding: 0.75rem 0 0.5rem 0;
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
+  padding: var(--space-3) 0 var(--space-2) 0;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-2);
   border-bottom: 2px solid var(--color-border);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -164,28 +171,23 @@
 .wizard-sections-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .wizard-section-card {
-  background-color: var(--color-surface);
-  border: 2px solid var(--color-border);
-  border-radius: var(--effect-border-radius-large);
-  padding: 0.65rem;
   cursor: pointer;
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    border-color var(--motion-standard) ease,
+    box-shadow var(--motion-standard) ease,
+    transform var(--motion-standard) ease;
   position: relative;
 }
 
-/* data-settled (set on intro end) gates the hover lift so it can't fight the slide-in. */
+/* Wait until the slide-in settles before highlighting a card under the pointer. */
 .wizard-section-card[data-settled]:hover {
   border-color: var(--color-primary);
-  box-shadow: var(--effect-shadow-hover);
-  transform: translateY(-2px);
+  background-color: var(--color-surface-hover);
 }
 
 .wizard-section-card.selected {
@@ -193,189 +195,28 @@
   background-color: var(--color-surface-hover);
 }
 
-.section-card-header {
-  margin-bottom: 0.5rem;
-}
-
-.section-card-number {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.section-card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 0.375rem;
-}
-
-.section-card-crn {
-  font-size: 0.8rem;
-  color: var(--color-text-secondary);
-}
-
-.section-card-time {
-  margin-bottom: 0.375rem;
-  font-size: 0.85rem;
-  color: var(--color-text);
-}
-
-.section-card-time strong {
-  color: var(--color-primary);
-}
-
-.section-card-location,
-.section-card-professor {
-  font-size: 0.8rem;
-  color: var(--color-text-secondary);
-  margin-bottom: 0.15rem;
-}
-
-.section-card-async-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.65rem;
-  background-color: transparent;
-  border: 1.5px solid var(--color-primary);
-  border-radius: var(--effect-border-radius);
-  color: var(--color-primary);
-  font-size: 0.8rem;
-  font-weight: 500;
-  margin-bottom: 0.375rem;
-}
-
-.section-card-async-badge svg {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-}
-
-.section-card-seats {
-  font-size: 0.8rem;
-  color: var(--color-success);
-  font-weight: 500;
-}
-
-.section-card-seats.full {
-  color: var(--color-error);
-}
-
-.section-card-selected-badge {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  background-color: var(--color-primary);
-  color: white;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 .wizard-footer {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 1rem 1.5rem;
+  padding: var(--space-4) var(--space-6);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   background-color: var(--color-surface);
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-rule);
   z-index: 5;
   pointer-events: none;
 }
 
 .wizard-btn {
-  padding: 0.6rem 1.2rem;
-  border: none;
-  border-radius: var(--effect-border-radius);
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
   pointer-events: auto;
-}
-
-.wizard-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.wizard-btn-primary {
-  background-color: var(--color-primary);
-  color: white;
-}
-
-.wizard-btn-primary:hover:not(:disabled) {
-  background-color: var(--color-primary-hover);
-}
-
-.wizard-btn-secondary {
-  background-color: var(--color-surface-elevated);
-  color: var(--color-text);
-}
-
-.wizard-btn-secondary:hover:not(:disabled) {
-  background-color: var(--color-surface-hover);
-}
-
-.wizard-btn-text {
-  background-color: var(--color-surface-elevated);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-hover);
-}
-
-.wizard-btn-text:hover {
-  color: var(--color-text);
-  background-color: var(--color-surface-hover);
-  border-color: var(--color-primary);
 }
 
 /* (The sidebar container's `position: relative` lives in schedule-page.css -
    it's a global element outside this module's scope.) */
-
-/* Rate My Professor Badge */
-.rmp-badge {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  margin-top: 0.375rem;
-  padding: 0.375rem;
-  background-color: var(--color-surface-hover);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 0.75rem;
-}
-
-.rmp-rating {
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.rmp-rating.excellent {
-  color: var(--color-success);
-}
-
-.rmp-rating.good {
-  color: var(--color-warning);
-}
-
-.rmp-rating.poor {
-  color: var(--color-error);
-}
-
-.rmp-details {
-  color: var(--color-text-secondary);
-  font-size: 0.7rem;
-  line-height: 1.3;
-}
 
 @media (max-width: 1024px) {
   .wizard-breadcrumbs {
@@ -389,37 +230,31 @@
 }
 
 /* `html.is-mobile` is a global class set on <html>, so it can't be module-scoped. */
-:global(html.is-mobile) .wizard-header h2 {
-  font-size: 1.1rem;
-}
-
-:global(html.is-mobile) .wizard-step-title {
-  font-size: 1rem;
-}
-
 :global(html.is-mobile) .wizard-content {
   /* Keeps the 80px bottom room for the footer, which sits over the content. */
-  padding: 1rem 1rem 80px;
+  padding: var(--space-4) var(--space-4) 80px;
 }
 
 :global(html.is-mobile) .wizard-sections-grid {
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .wizard-filter-status {
-  padding: 0.75rem 1.5rem;
+  padding: var(--space-3) var(--space-6);
   background-color: var(--color-primary-background);
   border-left: 3px solid var(--color-primary);
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
+  gap: var(--space-2);
+  font-size: var(--font-size-detail);
   color: var(--color-text);
   margin: 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-rule);
 }
 
 .wizard-filter-status .filter-icon {
+  width: var(--icon-small);
+  height: var(--icon-small);
   flex-shrink: 0;
   color: var(--color-primary);
 }
@@ -431,7 +266,7 @@
 
 .wizard-filter-status .filter-separator {
   display: inline-block;
-  margin: 0 0.5rem;
+  margin: 0 var(--space-2);
   color: var(--color-primary);
   font-size: 0.6em;
   font-weight: 900;
@@ -442,13 +277,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1rem;
-  margin: 0.75rem 0;
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-3) 0;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   color: var(--color-text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--font-size-detail);
 }
 
 .wizard-filtered-notice-text {
@@ -458,12 +293,12 @@
 .wizard-filtered-notice-btn {
   background: transparent;
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   color: var(--color-primary);
   cursor: pointer;
-  font-size: 0.8rem;
-  padding: 0.3rem 0.6rem;
-  margin-left: 0.75rem;
+  font-size: var(--font-size-caption);
+  padding: var(--space-1) var(--space-2);
+  margin-left: var(--space-3);
   transition: var(--effect-transition);
   white-space: nowrap;
 }
@@ -474,16 +309,92 @@
   border-color: var(--color-primary);
 }
 
-/* Phone widths: the drawer's 1rem gutter, as html.is-mobile already gives the
-   content above; the filter banner and footer follow it too. */
+/* Phone widths: the filter banner and footer take the drawer's 1rem gutter,
+   like the content above. */
 @media (max-width: 560px) {
-  .wizard-content {
-    padding: 1rem 1rem 80px;
-  }
-
   .wizard-filter-status,
   .wizard-footer {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  /* Back / Cancel / Finish at their fixed padding were 9px wider than the
+     320px drawer's content. They share the row equally and may shrink. */
+  .wizard-btn {
+    flex: 1;
+    min-width: 0;
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}
+
+/* Short screens (a phone held sideways): the wizard shares ~340px with the
+   drawer bar and its own footer, which left less than one section card. The
+   "Filters: ..." banner goes, and the breadcrumbs, footer, step title and
+   cards tighten so about two cards show. */
+@media (max-height: 500px) {
+  .wizard-filter-status {
+    display: none;
+  }
+
+  .wizard-breadcrumbs {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .wizard-breadcrumb {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+
+  .wizard-content,
+  :global(html.is-mobile) .wizard-content {
+    padding-top: var(--space-2);
+    padding-bottom: 3.5rem;
+    scroll-padding-bottom: 3.5rem;
+  }
+
+  .wizard-step-title {
+    margin-bottom: var(--space-2);
+  }
+
+  .wizard-term-separator {
+    margin-top: var(--space-2);
+    padding-top: var(--space-1);
+    margin-bottom: var(--space-2);
+  }
+
+  .wizard-sections-grid,
+  :global(html.is-mobile) .wizard-sections-grid {
+    gap: var(--space-2);
+  }
+
+  .wizard-section-card {
+    --section-summary-gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .wizard-footer {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .wizard-btn {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+}
+
+/* A landscape phone is wide enough to give the drawer more width while the
+   wizard is open (the .wizard-active content is inside it), so the cards sit
+   two across and two are in view at once. */
+@media (max-height: 500px) and (min-width: 700px) {
+  :global(.side-panel.side-panel-drawer):has(:global(.wizard-active)) {
+    width: min(600px, calc(100vw - 3rem));
+  }
+
+  .wizard-sections-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
 }

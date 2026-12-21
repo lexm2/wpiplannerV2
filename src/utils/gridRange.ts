@@ -56,6 +56,5 @@ export function hourLabel(range: GridRange, i: number): string {
   return TimeUtils.formatTime({
     hours: range.startMin / 60 + i,
     minutes: 0,
-    displayTime: '',
   });
 }

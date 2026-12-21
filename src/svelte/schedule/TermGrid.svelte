@@ -14,7 +14,7 @@
     hidden,
     onToggleFocus,
     onOpenSectionInfo,
-    onOpenDeleteEvent,
+    onOpenEvent,
   }: {
     term: string;
     blocks: GridBlock[];
@@ -24,7 +24,7 @@
     hidden: boolean;
     onToggleFocus: () => void;
     onOpenSectionInfo: (courseId: string, sectionNumber: string) => void;
-    onOpenDeleteEvent: (eventId: string) => void;
+    onOpenEvent: (eventId: string) => void;
   } = $props();
 
   // Scaffold: term label + 5 day headers + one row of background cells
@@ -33,6 +33,12 @@
   const timeSlots = $derived(
     Array.from({ length: gridHours(range) }, (_, i) => i),
   );
+
+  // "MA1021 A01" may break between the letters and the digits when the block
+  // is too narrow for it on one line, never inside a word.
+  function labelParts(label: string): string[] {
+    return label.split(/(?<=[A-Za-z])(?=\d)/);
+  }
 
   function sectionClick(e: MouseEvent, b: GridBlock): void {
     e.stopPropagation(); // don't bubble to the term-graph focus toggle
@@ -46,17 +52,31 @@
         onOpenSectionInfo(b.courseId, b.sectionNumber);
     }
   }
+  function eventTooltip(b: GridBlock): string {
+    return [b.title, b.timeRange, b.description].filter(Boolean).join('\n');
+  }
+  function eventAriaLabel(b: GridBlock): string {
+    const range = b.timeRange?.replace('-', '\u2013');
+    return `${b.title}${range ? `, ${range}` : ''}. Edit event`;
+  }
   function eventClick(e: MouseEvent, b: GridBlock): void {
     e.stopPropagation();
-    if (b.eventId) onOpenDeleteEvent(b.eventId);
+    if (b.eventId) onOpenEvent(b.eventId);
   }
   function eventKey(e: KeyboardEvent, b: GridBlock): void {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (b.eventId) onOpenDeleteEvent(b.eventId);
+      if (b.eventId) onOpenEvent(b.eventId);
     }
   }
 </script>
+
+{#snippet blockLabel(label: string)}
+  <span class="block-label"
+    >{#each labelParts(label) as part, i (i)}{#if i > 0}<wbr
+        />{/if}{part}{/each}</span
+  >
+{/snippet}
 
 <!-- A hidden card is only transparent, not display:none, so the zoom has
      something to fade; `inert` is what keeps it out of the tab order. -->
@@ -68,14 +88,7 @@
   inert={hidden}
   onclick={onToggleFocus}
 >
-  {#if hasConflict}
-    <div
-      class="term-conflict-warning"
-      title="This term has overlapping courses"
-    >
-      {@html getInlineSVG('ALERT_CIRCLE', 'conflict-warning-icon')}
-    </div>
-  {/if}
+  <h2 class="visually-hidden">{term} term</h2>
   <div class="schedule-grid" style:--grid-hours={timeSlots.length}>
     <!-- The keyboard way into the term zoom the card's click gives a mouse. -->
     <button
@@ -86,8 +99,18 @@
       onclick={e => {
         e.stopPropagation(); // the card's own click would toggle it back
         onToggleFocus();
-      }}>{term}</button
+      }}
     >
+      {#if hasConflict}
+        <span
+          class="term-conflict-warning"
+          title="This term has overlapping courses"
+        >
+          {@html getInlineSVG('ALERT_CIRCLE', 'conflict-warning-icon')}
+        </span>
+      {/if}
+      {term}
+    </button>
     {#each WEEKDAYS as day (day)}
       <div class="day-header">{TimeUtils.getDayAbbr(day)}</div>
     {/each}
@@ -112,13 +135,15 @@
             style:left={b.left}
             style:width={b.width}
             style:background-color={b.color}
+            title={b.title}
+            aria-label={b.title}
             onmouseenter={() =>
               (scheduleSidebarState.hoveredCourseId = b.courseId ?? null)}
             onmouseleave={() => (scheduleSidebarState.hoveredCourseId = null)}
             onclick={e => sectionClick(e, b)}
             onkeydown={e => sectionKey(e, b)}
           >
-            {b.label}
+            {@render blockLabel(b.label)}
           </div>
         {:else if b.kind === 'preview'}
           <div
@@ -130,7 +155,7 @@
             style:border-color={b.color}
             style:--preview-color={b.color}
           >
-            {b.label}
+            {@render blockLabel(b.label)}
           </div>
         {:else if b.kind === 'conflict'}
           <div
@@ -146,7 +171,8 @@
           <div
             class="external-event-block"
             data-event-id={b.eventId}
-            title={b.title}
+            title={eventTooltip(b)}
+            aria-label={eventAriaLabel(b)}
             role="button"
             tabindex="0"
             style:top={v.top}
@@ -156,7 +182,7 @@
             onclick={e => eventClick(e, b)}
             onkeydown={e => eventKey(e, b)}
           >
-            {b.label}
+            <span class="event-label">{b.label}</span>
           </div>
         {/if}
       {/each}
@@ -165,12 +191,11 @@
 </div>
 
 <style>
-  /* Look like the plain label it replaced: drop the UA button chrome, keeping
-     the global .time-label/.term-letter-label rules (border-right included). */
+  /* Leave the right and bottom grid dividers to the shared header styles. */
   button.term-letter-label {
     margin: 0;
-    border: 0;
-    border-right: 2px solid var(--color-border);
+    border-top: 0;
+    border-left: 0;
     line-height: inherit;
     cursor: pointer;
     /* The card clips overflow, so ring inside the cell. */

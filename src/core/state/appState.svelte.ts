@@ -1,10 +1,10 @@
-import type {
-  Schedule,
-  SelectedCourse,
-  SchedulePreferences,
-} from '../../types/schedule';
+import type { Schedule, SchedulePreferences } from '../../types/schedule';
 import type { Department } from '../../types/types';
 import { catalogGridRange } from '../../utils/timeWindows';
+import {
+  normalizeRankingPreferences,
+  type RankingPreferences,
+} from '../../services/scheduling/rankingPreferences';
 
 /**
  * Reactive application state (Svelte 5 runes) - the single source of truth that
@@ -22,21 +22,17 @@ import { catalogGridRange } from '../../utils/timeWindows';
 class AppState {
   activeScheduleId = $state<string | null>(null);
   schedules = $state.raw<Schedule[]>([]);
-  selectedCourses = $state.raw<SelectedCourse[]>([]);
   preferences = $state.raw<SchedulePreferences>({
     theme: 'wpi-dark',
     bookmarkedCourseIds: [],
   });
-  isLoading = $state(false);
-  lastSaved = $state(0);
-  hasUnsavedChanges = $state(false);
 
   /**
    * The most recent active-schedule (re)activation event.
    * {@link ProfileStateManager} reassigns this (a fresh object) whenever the
    * active schedule is switched, deleted, or has its metadata updated;
    * consumers `watch` it to refresh and read `.source` to branch on origin
-   * (e.g. 'calendar-event-exclusion'). A reassigned object - rather than a
+   * (e.g. 'calendar-event'). A reassigned object - rather than a
    * counter - fires on exactly these events without the spurious fires that
    * watching `activeSchedule` identity would bring (it changes on every course
    * add).
@@ -74,10 +70,25 @@ class AppState {
    */
   scheduleGenerating = $state(false);
 
+  /**
+   * What a running tutorial ranks by. Held here rather than in `preferences`
+   * so the student's own are never touched and a reload simply forgets it.
+   */
+  tutorialRanking = $state.raw<RankingPreferences | null>(null);
+
+  /** What Auto-Schedule ranks by right now. */
+  rankingPreferences = $derived(
+    this.tutorialRanking ??
+      normalizeRankingPreferences(this.preferences.autoSchedule),
+  );
+
   /** The active schedule object (new identity whenever it or its id changes). */
   activeSchedule = $derived(
     this.schedules.find(s => s.id === this.activeScheduleId) ?? null,
   );
+
+  /** The active schedule's courses. */
+  selectedCourses = $derived(this.activeSchedule?.selectedCourses ?? []);
 
   /** Fast `courseId -> SelectedCourse` lookup over the active selection. */
   selectedById = $derived(

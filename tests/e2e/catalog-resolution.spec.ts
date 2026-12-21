@@ -1,68 +1,44 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect } from './fixtures';
 
 /** A saved selection is re-pointed at the live catalog once it loads. */
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function load(page: Page): Promise<void> {
-  await page.goto('/');
-  await dataLoaded(page);
-}
-
-async function dataLoaded(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
-
-test('a reloaded selection uses the live catalog objects', async ({ page }) => {
-  const warnings: string[] = [];
-  page.on('console', m => {
-    if (m.type() === 'warning') warnings.push(m.text());
-  });
-
-  await load(page);
+test('a reloaded selection uses the live catalog objects', async ({
+  app,
+  page,
+}) => {
+  await app.open();
   const courseId = await page.evaluate(async () => {
-    const svc: any = (window as any).services;
-    const course = svc.courseDataService.getAllDepartments()[0].courses[0];
+    const svc = window.services;
+    const course = svc.courseDataService.getAllDepartments()[0]?.courses[0];
+    const lecture = course?.lectures?.[0];
+    if (!course || !lecture) throw new Error('The first course has no lecture');
     await svc.courseSelectionService.selectCourse(course);
-    svc.profileStateManager.setSelectedSection(
-      course,
-      course.lectures[0].section.number,
-    );
-    return course.id as string;
+    svc.profileStateManager.setSelectedSection(course, lecture.section.number);
+    return course.id;
   });
-  // Let the save land before reloading.
-  await page.waitForTimeout(500);
-  warnings.length = 0;
+  await app.saved();
 
-  await page.reload();
-  await dataLoaded(page);
+  await app.reload();
   await expect
     .poll(() =>
       page.evaluate(id => {
-        const svc: any = (window as any).services;
+        const svc = window.services;
         const live = svc.courseDataService
           .getAllDepartments()
-          .flatMap((d: any) => d.courses)
-          .find((c: any) => c.id === id);
+          .flatMap(d => d.courses)
+          .find(c => c.id === id);
+        const liveLecture = live?.lectures?.[0]?.section;
+        if (!live || !liveLecture) throw new Error(`${id} left the catalog`);
         const sc = svc.courseSelectionService
           .getSelectedCourses()
-          .find((s: any) => s.course.id === id);
+          .find(s => s.course.id === id);
         return {
           course: sc?.course === live,
-          section: sc?.selected.lecture === live.lectures[0].section,
+          section: sc?.selected.lecture === liveLecture,
         };
       }, courseId),
     )
     .toEqual({ course: true, section: true });
-
-  expect(warnings.filter(w => w.includes('catalog'))).toEqual([]);
+  // Re-resolving a saved selection that finds nothing warns; the page fixture
+  // fails the test on any warning.
 });

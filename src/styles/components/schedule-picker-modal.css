@@ -1,8 +1,5 @@
 .schedule-picker-modal-dialog {
-  max-width: 1000px;
-  width: 50vw;
   height: 90vh;
-  max-height: none;
 }
 
 .schedule-picker-modal-dialog .modal-content {
@@ -10,49 +7,12 @@
   height: 100%;
 }
 
-.schedule-picker-modal-dialog .modal-header {
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.schedule-picker-modal-dialog .modal-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--color-text);
-  margin: 0;
-}
-
-.schedule-picker-modal-dialog .modal-close {
-  background: none;
-  border: none;
-  font-size: 2rem;
-  line-height: 1;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  padding: 0;
-  width: 2rem;
-  height: 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  transition: all 0.15s ease;
-}
-
-.schedule-picker-modal-dialog .modal-close:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-
 .schedule-picker-modal-dialog .modal-body {
   padding: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 0 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
   overflow: hidden;
   width: 100%;
   flex: 1;
@@ -68,26 +28,32 @@
   padding: 0;
 }
 
-.schedule-picker-modal-dialog .schedule-list-add-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0.75rem auto 1rem;
+.schedule-picker-modal-dialog .schedule-list-actions {
+  justify-content: center;
+}
+
+html.is-mobile .schedule-picker-modal-dialog .schedule-list-actions {
+  flex-direction: row;
+}
+
+html.is-mobile .schedule-picker-modal-dialog .schedule-list-actions .btn {
+  width: auto;
+  flex: 1 1 auto;
 }
 
 .schedule-picker-modal-dialog .schedule-list-empty {
-  padding: 3rem 1.5rem;
+  padding: var(--space-12) var(--space-6);
   text-align: center;
   color: var(--color-text-secondary);
-  font-size: 1rem;
+  font-size: var(--font-size-card);
 }
 
 .schedule-picker-modal-dialog .schedule-item {
   display: flex;
   align-items: center;
-  padding: 1rem 1.5rem;
+  padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--color-border);
-  transition: all 0.2s ease;
+  transition: var(--effect-transition);
   position: relative;
   cursor: pointer;
   min-height: 72px;
@@ -106,7 +72,7 @@
   width: 4px;
   height: 60%;
   background: var(--color-primary);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 .schedule-picker-modal-dialog .schedule-item:last-child {
@@ -126,30 +92,80 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
-.schedule-picker-modal-dialog .schedule-item-name {
-  font-size: 1rem;
+.schedule-picker-modal-dialog .schedule-item-name,
+.schedule-picker-modal-dialog .schedule-name-edit {
+  font-size: var(--font-size-card);
   font-weight: 500;
   color: var(--color-text);
   line-height: 1.4;
   word-break: break-word;
+}
+
+.schedule-picker-modal-dialog .schedule-item-name {
   user-select: none;
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
   display: inline-block;
   width: fit-content;
+  /* A button, so reset its chrome. */
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.schedule-picker-modal-dialog .schedule-item.active .schedule-item-name {
+/* The click target is the whole row; the actions sit above it. */
+.schedule-picker-modal-dialog .schedule-item-name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.schedule-picker-modal-dialog .schedule-item-name:focus-visible {
+  outline: none;
+}
+
+.schedule-picker-modal-dialog .schedule-item-name:focus-visible::after {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.schedule-picker-modal-dialog .schedule-item.active .schedule-item-name,
+.schedule-picker-modal-dialog .schedule-item.active .schedule-name-edit {
   color: var(--color-text);
   font-weight: 600;
 }
 
+/* The name being edited: no box, only an underline that follows its letters.
+   The minimums hold the row's height, and a place for the caret, once every
+   letter is deleted. */
+.schedule-picker-modal-dialog .schedule-name-edit {
+  display: inline-block;
+  width: fit-content;
+  min-width: 1ch;
+  min-height: 1.4em;
+  outline: none;
+  caret-color: var(--color-primary);
+  text-decoration: underline 2px var(--color-primary);
+  text-underline-offset: 3px;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+}
+
+.schedule-picker-modal-dialog .schedule-name-edit::selection {
+  background: color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
 .schedule-picker-modal-dialog .schedule-item-details {
-  font-size: 0.875rem;
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
   line-height: 1.3;
 }
@@ -157,26 +173,10 @@
 .schedule-picker-modal-dialog .schedule-item-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   flex-shrink: 0;
-  margin-left: 1rem;
-}
-
-.schedule-picker-modal-dialog .inline-action-btn {
-  background: none;
-  border: none;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--effect-border-radius);
-  font-size: 0.9rem;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-}
-
-.schedule-picker-modal-dialog .inline-action-btn:hover {
-  background: var(--color-background);
-  color: var(--color-primary);
+  margin-left: var(--space-4);
+  position: relative;
 }
 
 /* Hide inline action buttons by default (shown only on wide screens) */
@@ -184,180 +184,80 @@
   display: none;
 }
 
-.schedule-picker-modal-dialog .inline-action-btn.danger {
-  color: var(--color-error);
-}
-
-.schedule-picker-modal-dialog .inline-action-btn.danger:hover {
-  background: var(--color-danger-background);
-}
-
-/* Schedule Name Input - Inline Editing. The chrome comes from the shared
-   TextField; only the row's sizing and type scale belong here. */
-.schedule-picker-modal-dialog .schedule-name-field {
-  min-width: 12.5rem;
-  width: 100%;
-}
-
-/* Matches .schedule-item-name, the static text this field replaces on
-   double-click, so the row doesn't change size when editing starts. */
-.schedule-picker-modal-dialog .schedule-name-field .field-control {
-  font-size: 1rem;
-  font-weight: 500;
-}
-
-.schedule-picker-modal-dialog .modal-footer {
-  padding: 0.75rem 1.5rem;
-  display: flex;
-  justify-content: center;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-background);
-}
-
-.schedule-picker-modal-dialog .modal-pages-container {
-  display: flex;
-  flex-direction: row;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  scroll-behavior: smooth;
-}
-
-.schedule-picker-modal-dialog .modal-page {
-  flex: 0 0 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.schedule-picker-modal-dialog .settings-page {
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.schedule-picker-modal-dialog .settings-page .btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.schedule-picker-modal-dialog .settings-btn-row {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.schedule-picker-modal-dialog .settings-btn-row .btn {
-  flex: 1;
-}
-
-.schedule-picker-modal-dialog .modal-close:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
 @media (min-width: 1200px) {
-  .schedule-picker-modal-dialog {
-    max-width: 1400px !important;
-    width: 75vw !important;
-    height: 90vh;
+  /* modal.css loads after this file, so .modal-dialog's 500px cap would
+     otherwise win. */
+  .modal-dialog.schedule-picker-modal-dialog {
+    max-width: 1400px;
+    width: 75vw;
   }
 
   .schedule-picker-modal-dialog .inline-action-btn {
     display: inline-block;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-detail);
   }
 
   .schedule-picker-modal-dialog .schedule-item-actions {
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
   .schedule-picker-modal-dialog .schedule-item {
-    padding: 1.25rem 1.75rem;
+    padding: var(--space-4) var(--dialog-inset);
   }
 }
 
 @media (max-width: 1199px) and (min-width: 992px) {
   .schedule-picker-modal-dialog {
-    max-width: 800px;
-    width: 65vw;
     height: 80vh;
   }
 }
 
 @media (max-width: 991px) and (min-width: 768px) {
   .schedule-picker-modal-dialog {
-    max-width: none;
-    width: 90vw;
     height: 75vh;
   }
 
-  .schedule-picker-modal-dialog .modal-header,
-  .schedule-picker-modal-dialog .modal-footer {
-    padding: 1rem 1.25rem;
-  }
-
   .schedule-picker-modal-dialog .schedule-item {
-    padding: 1rem 1.25rem;
+    padding: var(--space-4) var(--dialog-inset);
   }
 }
 
 html.is-mobile .schedule-picker-modal-dialog {
   width: 95vw;
-  max-width: none;
   height: 70vh;
 }
 
-html.is-mobile .schedule-picker-modal-dialog .modal-header {
-  padding: 1rem 1.25rem;
-}
-
 html.is-mobile .schedule-picker-modal-dialog .schedule-item {
-  padding: 1rem 1.25rem;
+  padding: var(--space-4) var(--dialog-inset);
 }
 
-html.is-mobile .schedule-picker-modal-dialog .modal-title {
-  font-size: 1.25rem;
-}
-
+/* A phone held sideways also has html.is-mobile, whose rules above out-specify
+   these; each selector names it too. */
 @media (max-height: 599px) {
-  .schedule-picker-modal-dialog {
+  .schedule-picker-modal-dialog,
+  html.is-mobile .schedule-picker-modal-dialog {
     height: 85vh;
   }
 
-  .schedule-picker-modal-dialog .modal-header {
-    padding: 0.75rem 1.25rem;
-  }
-
-  .schedule-picker-modal-dialog .schedule-item {
-    padding: 0.75rem 1.25rem;
+  .schedule-picker-modal-dialog .schedule-item,
+  html.is-mobile .schedule-picker-modal-dialog .schedule-item {
+    padding: var(--space-3) 1.25rem;
     min-height: 60px;
   }
 }
 
 @media (max-height: 499px) {
-  .schedule-picker-modal-dialog {
+  .schedule-picker-modal-dialog,
+  html.is-mobile .schedule-picker-modal-dialog {
     height: 90vh;
   }
 
-  .schedule-picker-modal-dialog .modal-header {
-    padding: 0.5rem 1rem;
-  }
-
-  .schedule-picker-modal-dialog .schedule-item {
-    padding: 0.5rem 1rem;
+  .schedule-picker-modal-dialog .schedule-item,
+  html.is-mobile .schedule-picker-modal-dialog .schedule-item {
+    padding: var(--space-2) var(--space-4);
     min-height: 50px;
   }
-
-  .schedule-picker-modal-dialog .modal-title {
-    font-size: 1.125rem;
-  }
-}
-
-html.is-mobile .schedule-picker-modal-dialog .modal-footer {
-  display: none;
 }
 
 /* Copy-into mode: a banner names the source, and every other row becomes a
@@ -369,8 +269,8 @@ html.is-mobile .schedule-picker-modal-dialog .modal-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 1.5rem;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-6);
   /* The tint is translucent; layer it over the surface so rows scrolling
      under the sticky banner don't show through. */
   background:
@@ -381,12 +281,16 @@ html.is-mobile .schedule-picker-modal-dialog .modal-footer {
     var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text);
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
 }
 
 .schedule-picker-modal-dialog .schedule-item.copy-source {
   cursor: default;
   opacity: 0.6;
+}
+
+.schedule-picker-modal-dialog .schedule-item.copy-source .schedule-item-name {
+  cursor: default;
 }
 
 .schedule-picker-modal-dialog .schedule-item.copy-source:hover {
@@ -399,14 +303,14 @@ html.is-mobile .schedule-picker-modal-dialog .modal-footer {
 
 .schedule-picker-modal-dialog .copy-hint {
   color: var(--color-text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
 }
 
 .schedule-picker-modal-dialog .copy-target-btn {
   background: none;
   border: none;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--effect-border-radius);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 

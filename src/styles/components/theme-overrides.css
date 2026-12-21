@@ -12,19 +12,141 @@
   color-scheme: light;
 }
 
-.theme-high-contrast {
-  --effect-transition: all 0.1s ease;
+/* Lines that only decorate, like schedule grid lines and the Degree hatch. They
+   cover much of the screen, so a theme that keeps --color-border dark for input
+   outlines can lighten them on their own. */
+:root {
+  --color-rule: var(--color-border);
 }
 
-/* `.course-item` and `.section-badge` were in this list; both are hashed by
-   course-list.module.css now, so their copy of it lives there. */
-.theme-high-contrast .btn,
-.theme-high-contrast .field-shell,
-.theme-high-contrast .requirement-card,
-.theme-high-contrast .requirement-course,
-.theme-high-contrast .degree-filter-chip,
-.theme-high-contrast .bucket-config-row {
-  border-width: 2px;
+.theme-wpi-classic {
+  --color-rule: #c9d0da;
+}
+
+/* A control's on-state mark: a check mark, or a bookmark on its orange. It
+   follows the labels unless a theme sets it apart, as WPI Dark does: white
+   labels read well on its red, but a lone white check mark looks wrong there. */
+:root {
+  --color-mark: var(--color-text-inverse);
+}
+
+.theme-wpi-dark {
+  --color-mark: var(--color-background);
+}
+
+/* Classic keeps the WPI crimson masthead. Give the utility controls and
+   navigation the same ground without recoloring the menus they open. */
+.theme-wpi-classic .app-header {
+  --header-control-ink: var(--color-text-inverse);
+  --header-control-fill: transparent;
+  --header-control-line: rgb(255 255 255 / 48%);
+  --header-control-fill-active: var(--color-primary-hover);
+  --header-control-line-active: var(--color-text-inverse);
+  background: var(--color-primary);
+  border-color: var(--color-primary-hover);
+}
+
+.theme-wpi-classic .department-item.active {
+  background: var(--color-primary-background);
+  color: var(--color-primary-hover);
+  font-weight: var(--font-weight-bold);
+  box-shadow: inset 3px 0 var(--color-primary);
+}
+
+.theme-wpi-classic .department-item.all-departments:not(.active) {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+}
+
+@media (min-width: 561px) {
+  .theme-wpi-classic .nav-tabs-pill {
+    background: var(--color-primary-hover);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .theme-wpi-classic .nav-tab {
+    color: var(--color-text-inverse);
+  }
+  .theme-wpi-classic .nav-tab.active {
+    background: var(--color-surface);
+    color: var(--color-primary-hover);
+  }
+  .theme-wpi-classic .nav-tab:hover:not(.active) {
+    background: var(--color-primary-hover);
+    color: var(--color-text-inverse);
+  }
+}
+
+.theme-wpi-classic .header-content h1,
+.theme-wpi-classic .header-content h1 span,
+.theme-wpi-classic #client-timestamp {
+  color: var(--color-text-inverse);
+}
+
+.theme-wpi-classic #server-timestamp {
+  color: color-mix(
+    in srgb,
+    var(--color-text-inverse) 80%,
+    var(--color-primary)
+  );
+}
+
+.theme-wpi-classic .app-header :focus-visible:not([role='menu'] *) {
+  outline-color: var(--color-text-inverse);
+}
+
+.theme-wpi-classic,
+.theme-high-contrast {
+  --color-on-warning: var(--color-text-inverse);
+}
+
+/* The segmented control's track is --color-border, which Classic keeps dark
+   enough for input outlines; the inactive labels cannot read on it. */
+.theme-wpi-classic .segmented-control {
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+}
+
+/* At phone width the header is a bottom tab bar with no pill or button
+   surfaces, so its tabs and icons sit directly on the crimson. Inactive tabs
+   stay at 4.5:1; the marker is what singles out the active one. */
+@media (max-width: 560px) {
+  .theme-wpi-classic .app-header {
+    border-bottom: none;
+    border-top: 1px solid var(--color-primary-hover);
+  }
+
+  .theme-wpi-classic .nav-tab {
+    color: color-mix(
+      in srgb,
+      var(--color-text-inverse) 80%,
+      var(--color-primary)
+    );
+  }
+
+  .theme-wpi-classic .nav-tab.active,
+  .theme-wpi-classic .nav-tab:hover:not(.active) {
+    background: transparent;
+    color: var(--color-text-inverse);
+  }
+
+  .theme-wpi-classic .nav-tab:focus-visible {
+    outline-color: var(--color-text-inverse);
+  }
+
+  .theme-wpi-classic .nav-tab-marker {
+    background: var(--color-text-inverse);
+  }
+
+  .theme-wpi-classic .header-drawer-toggle .drawer-toggle-count {
+    background: var(--color-text-inverse);
+    color: var(--color-primary);
+  }
+}
+
+.theme-high-contrast {
+  color-scheme: light;
+  --color-full: var(--color-danger);
 }
 
 /* In this theme --color-primary and --color-border are both #000000, so the
@@ -37,22 +159,15 @@
   box-shadow: none;
 }
 
-.theme-high-contrast .btn:hover,
-.theme-high-contrast .requirement-card:hover,
-.theme-high-contrast .requirement-course-draggable:hover,
-.theme-high-contrast .degree-filter-chip:hover {
-  border-width: 3px;
-}
-
 /* The segmented control's track is --color-border and its active pill is
    --color-primary, both black here, so the inactive label was dim grey on black
    and the active pill vanished into the track. A white track with black labels
    leaves the active pill as the one solid black block. */
-.theme-high-contrast .filter-segmented-control {
+.theme-high-contrast .segmented-control {
   background: var(--color-surface);
-  border: 2px solid var(--color-border);
+  border: 1px solid var(--color-border);
 }
 
-.theme-high-contrast .segmented-btn:not(.active) {
+.theme-high-contrast .segmented-btn:not([aria-pressed='true']) {
   color: var(--color-text);
 }

@@ -1,10 +1,21 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import {
+    dateLabel,
+    daysLabel,
+    timeRangeLabel,
+  } from '../../utils/localEventFormat';
+  import { dur, reduceMotion } from '../transitions';
+  import { fade } from 'svelte/transition';
+  import TermToggle from '../ui/TermToggle.svelte';
+  import ModalFooter from './ModalFooter.svelte';
+  import Button from '../ui/Button.svelte';
   import Modal from './Modal.svelte';
   import { modalState } from './modalState.svelte';
   import type { LocalCalendarEvent } from '../../types/schedule';
   import { AcademicTerm, EventType } from '../../types/schedule';
   import { DayOfWeek } from '../../types/types';
-  import { getInlineSVG } from '../../utils/iconPaths';
+  import SegmentButton from '../ui/SegmentButton.svelte';
   import { formatLocalDate } from '../../utils/localDate';
   import { QUARTER_TERMS } from '../../utils/typeGuards';
   import styles from '../../styles/components/local-event-modal.module.css';
@@ -24,7 +35,7 @@
     { value: DayOfWeek.MONDAY, label: 'Monday', short: 'M' },
     { value: DayOfWeek.TUESDAY, label: 'Tuesday', short: 'T' },
     { value: DayOfWeek.WEDNESDAY, label: 'Wednesday', short: 'W' },
-    { value: DayOfWeek.THURSDAY, label: 'Thursday', short: 'T' },
+    { value: DayOfWeek.THURSDAY, label: 'Thursday', short: 'R' },
     { value: DayOfWeek.FRIDAY, label: 'Friday', short: 'F' },
   ];
   const TERMS = QUARTER_TERMS;
@@ -32,9 +43,11 @@
   function formatTime(hours: number, minutes: number): string {
     return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
-  function parseTime(value: string): { hours: number; minutes: number } {
-    const [hours, minutes] = value.split(':').map(Number);
-    return { hours: hours || 0, minutes: minutes || 0 };
+  // A time input holds "" while a field is blank or half typed; that must not
+  // read as midnight.
+  function parseTime(value: string): { hours: number; minutes: number } | null {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(value);
+    return m ? { hours: Number(m[1]), minutes: Number(m[2]) } : null;
   }
   function todayDate(): string {
     return formatLocalDate();
@@ -54,11 +67,103 @@
   let selectedDays = $state<Set<DayOfWeek>>(new Set([DayOfWeek.MONDAY]));
   let selectedTerms = $state<Set<string>>(new Set(TERMS));
 
-  // Error flags. Each drives the `error` prop on its surrounding Field.
-  let titleError = $state(false);
-  let termError = $state(false);
-  let dateError = $state(false);
-  let endError = $state(false);
+  let attempted = $state(false);
+  let showDescription = $state(false);
+  let endEdited = $state(false);
+  let form = $state<HTMLFormElement>();
+
+  const recurring = $derived(eventType === EventType.RECURRING);
+  const start = $derived(parseTime(startTime));
+  const end = $derived(parseTime(endTime));
+  const duration = $derived(
+    start && end
+      ? (end.hours - start.hours) * 60 + end.minutes - start.minutes
+      : 0,
+  );
+  const endError = $derived(
+    !end
+      ? 'Enter an end time.'
+      : start && duration <= 0
+        ? 'End time must be after the start time.'
+        : undefined,
+  );
+  const missingDays = $derived(recurring && !selectedDays.size);
+  const missingTerms = $derived(recurring && !selectedTerms.size);
+  const missingDate = $derived(!recurring && !date);
+  const allTerms = $derived(TERMS.every(term => selectedTerms.has(term)));
+  const allDays = $derived(WEEKDAYS.every(day => selectedDays.has(day.value)));
+
+  const summary = $derived.by(() => {
+    if (missingDays) return 'Choose the days this event repeats.';
+    if (missingTerms) return 'Choose the terms this event runs in.';
+    if (missingDate) return 'Choose a date for this event.';
+    if (!start || !end || duration <= 0)
+      return 'Choose a start and end time on the same day.';
+    const when = recurring
+      ? allDays
+        ? 'Every weekday'
+        : daysLabel([...selectedDays])
+      : dateLabel(date);
+    const terms = TERMS.filter(term => selectedTerms.has(term));
+    const termLabel = allTerms
+      ? 'All terms'
+      : (terms.length === 1 ? 'Term ' : 'Terms ') + terms.join(', ');
+    const length = [
+      Math.floor(duration / 60) && Math.floor(duration / 60) + 'h',
+      duration % 60 && (duration % 60) + 'm',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return [
+      when,
+      timeRangeLabel(start, end).replace('-', '–') + ' (' + length + ')',
+      recurring && termLabel,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  });
+
+  // Suggest an hour for a new event until the user chooses an end time.
+  function updateEnd(): void {
+    const value = parseTime(startTime);
+    if (isEditMode || endEdited || !value) return;
+    endTime =
+      value.hours === 23 ? '23:59' : formatTime(value.hours + 1, value.minutes);
+  }
+
+  // Measure the actual fields so switching modes also works with wrapped
+  // labels and validation messages. Only animate changes made by the user.
+  let scheduleFields = $state<HTMLDivElement>();
+  let descriptionFields = $state<HTMLDivElement>();
+
+  async function resizeFields(
+    node: HTMLElement | undefined,
+    change: () => void,
+  ): Promise<void> {
+    const before = node?.getBoundingClientRect().height;
+    change();
+    await tick();
+    if (!node || !before || reduceMotion) return;
+    node.getAnimations().forEach(animation => animation.cancel());
+    const after = node.getBoundingClientRect().height;
+    node.animate(
+      [
+        { height: before + 'px', overflow: 'clip' },
+        { height: after + 'px', overflow: 'clip' },
+      ],
+      { duration: dur(200), easing: 'ease-out' },
+    );
+  }
+
+  function chooseType(type: EventType): void {
+    if (type === eventType) return;
+    void resizeFields(scheduleFields, () => (eventType = type));
+  }
+
+  async function revealDescription(): Promise<void> {
+    await resizeFields(descriptionFields, () => (showDescription = true));
+    form?.querySelector('textarea')?.focus();
+  }
 
   // Re-seed whenever a (new) payload arrives.
   let seededFor: object | null = null;
@@ -79,16 +184,15 @@
       : '10:00';
     selectedDays = new Set(ev?.days?.length ? ev.days : [DayOfWeek.MONDAY]);
     selectedTerms = new Set(ev?.terms?.length ? ev.terms : TERMS);
-    titleError = termError = dateError = endError = false;
+    attempted = false;
+    endEdited = false;
+    showDescription = !!ev?.description;
   });
 
   function toggleDay(day: DayOfWeek): void {
     const next = new Set(selectedDays);
-    if (next.has(day)) {
-      if (next.size > 1) next.delete(day); // keep at least one
-    } else {
-      next.add(day);
-    }
+    if (next.has(day)) next.delete(day);
+    else next.add(day);
     selectedDays = next;
   }
 
@@ -97,33 +201,26 @@
     if (next.has(term)) next.delete(term);
     else next.add(term);
     selectedTerms = next;
-    termError = false;
   }
 
-  function validate(): boolean {
-    titleError = !title.trim();
-    if (titleError) return false;
-
-    if (eventType === EventType.RECURRING) {
-      // No dayError check: toggleDay keeps at least one day selected, so the
-      // set can never be empty here.
-      termError = selectedTerms.size === 0;
-      if (termError) return false;
-    } else {
-      dateError = !date;
-      if (dateError) return false;
+  async function save(close: () => void): Promise<void> {
+    if (!payload) return;
+    attempted = true;
+    if (
+      !title.trim() ||
+      !start ||
+      !end ||
+      endError ||
+      missingDate ||
+      missingDays ||
+      missingTerms
+    ) {
+      await tick();
+      form
+        ?.querySelector<HTMLElement>('.field--error :is(input, button)')
+        ?.focus();
+      return;
     }
-
-    const s = parseTime(startTime);
-    const e = parseTime(endTime);
-    endError = e.hours * 60 + e.minutes <= s.hours * 60 + s.minutes;
-    if (endError) return false;
-
-    return true;
-  }
-
-  function save(close: () => void): void {
-    if (!payload || !validate()) return;
 
     const eventData: Omit<
       LocalCalendarEvent,
@@ -132,8 +229,8 @@
       title: title.trim(),
       description: description.trim() || undefined,
       eventType,
-      startTime: parseTime(startTime),
-      endTime: parseTime(endTime),
+      startTime: start,
+      endTime: end,
       visible: true,
     };
 
@@ -147,13 +244,6 @@
     payload.onSave(eventData);
     close();
   }
-
-  function onTitleKeydown(e: KeyboardEvent, close: () => void): void {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      save(close);
-    }
-  }
 </script>
 
 {#if payload}
@@ -165,159 +255,160 @@
     {onRequestClose}
   >
     {#snippet children(close)}
-      <div
-        class="modal-body {styles['local-event-form']}"
-        data-type={eventType}
+      <form
+        id="local-event-form"
+        novalidate
+        bind:this={form}
+        class="modal-body {styles.form}"
+        onsubmit={e => {
+          e.preventDefault();
+          void save(close);
+        }}
       >
         <TextField
           id="event-title"
-          label="Title"
+          label="Event name"
           required
           autofocus
-          placeholder="Event title"
-          error={titleError ? 'Enter a title.' : undefined}
+          error={attempted && !title.trim() ? 'Enter a title.' : undefined}
           bind:value={title}
-          oninput={() => (titleError = false)}
-          onkeydown={e => onTitleKeydown(e, close)}
         />
 
-        <TextField
-          id="event-description"
-          label="Description"
-          multiline
-          placeholder="Optional description"
-          bind:value={description}
-        />
+        <div class={styles.times}>
+          <TextField
+            id="event-start"
+            type="time"
+            label="Start time"
+            required
+            error={attempted && !start ? 'Enter a start time.' : undefined}
+            bind:value={startTime}
+            oninput={updateEnd}
+          />
+          <TextField
+            id="event-end"
+            type="time"
+            label="End time"
+            required
+            error={attempted || (endEdited && end) ? endError : undefined}
+            bind:value={endTime}
+            oninput={() => (endEdited = true)}
+          />
+        </div>
 
-        <Field
-          group
-          label="Event Type"
-          controlId="event-type"
-          fieldClass={styles.hug}
-        >
-          <div class={styles['event-type-selector']}>
-            <button
-              type="button"
-              class={[
-                styles['event-type-option'],
-                { [styles.selected]: eventType === EventType.ONE_TIME },
-              ]}
-              aria-pressed={eventType === EventType.ONE_TIME}
-              onclick={() => (eventType = EventType.ONE_TIME)}
-            >
-              {@html getInlineSVG('CALENDAR_DOWN', 'type-icon')}
-              One-time
-            </button>
-            <button
-              type="button"
-              class={[
-                styles['event-type-option'],
-                { [styles.selected]: eventType === EventType.RECURRING },
-              ]}
-              aria-pressed={eventType === EventType.RECURRING}
-              onclick={() => (eventType = EventType.RECURRING)}
-            >
-              {@html getInlineSVG('CALENDAR_REPEAT', 'type-icon')}
-              Recurring
-            </button>
-          </div>
-        </Field>
+        <div class="segmented-control" role="group" aria-label="Event type">
+          <SegmentButton
+            selected={recurring}
+            onclick={() => chooseType(EventType.RECURRING)}
+            >Recurring</SegmentButton
+          >
+          <SegmentButton
+            selected={!recurring}
+            onclick={() => chooseType(EventType.ONE_TIME)}
+            >One-time</SegmentButton
+          >
+        </div>
 
-        {#if eventType === EventType.ONE_TIME}
-          <div class={styles['one-time-fields']}>
-            <TextField
-              id="event-date"
-              type="date"
-              label="Date"
-              error={dateError ? 'Pick a date.' : undefined}
-              bind:value={date}
-              oninput={() => (dateError = false)}
-            />
-          </div>
-        {:else}
-          <div class={styles['recurring-fields']}>
-            <Field group required label="Days" controlId="event-days">
-              <div class={styles['day-selector']}>
-                {#each WEEKDAYS as day (day.value)}
-                  <button
-                    type="button"
-                    class={[
-                      styles['day-pill'],
-                      { [styles.selected]: selectedDays.has(day.value) },
-                    ]}
-                    aria-pressed={selectedDays.has(day.value)}
-                    aria-label={day.label}
-                    title={day.label}
-                    onclick={() => toggleDay(day.value)}
-                  >
-                    {day.short}
-                  </button>
-                {/each}
-              </div>
-            </Field>
+        <div bind:this={scheduleFields} class={styles.fields}>
+          {#if recurring}
+            <div class={styles.weekly} in:fade={{ duration: dur(180) }}>
+              <Field
+                group
+                required
+                label="Repeat every week on"
+                controlId="event-days"
+                error={attempted && missingDays
+                  ? 'Pick at least one day.'
+                  : undefined}
+              >
+                <div class={styles.days}>
+                  {#each WEEKDAYS as day (day.value)}
+                    <Button
+                      variant={selectedDays.has(day.value)
+                        ? 'primary'
+                        : 'secondary'}
+                      aria-pressed={selectedDays.has(day.value)}
+                      aria-label={day.label}
+                      title={day.label}
+                      onclick={() => toggleDay(day.value)}>{day.short}</Button
+                    >
+                  {/each}
+                </div>
+              </Field>
 
-            <Field
-              group
-              required
-              label="Terms"
-              controlId="event-terms"
-              error={termError ? 'Pick at least one term.' : undefined}
-            >
-              <div class={styles['event-term-checkboxes']}>
-                {#each TERMS as term (term)}
-                  <label class={styles['event-term-label']}>
-                    <span class={styles['event-term-text']}>Term {term}</span>
-                    <input
-                      type="checkbox"
-                      class={styles['event-term-toggle']}
+              <Field
+                group
+                required
+                label="Terms"
+                controlId="event-terms"
+                error={attempted && missingTerms
+                  ? 'Pick at least one term.'
+                  : undefined}
+              >
+                <div class="term-row {styles.terms}">
+                  {#each TERMS as term (term)}
+                    <TermToggle
+                      {term}
+                      label="Term {term}"
                       name="terms"
-                      value={term}
                       checked={selectedTerms.has(term)}
                       onchange={() => toggleTerm(term)}
                     />
-                  </label>
-                {/each}
-              </div>
-            </Field>
-          </div>
-        {/if}
+                  {/each}
+                </div>
+              </Field>
+            </div>
+          {:else}
+            <div in:fade={{ duration: dur(180) }}>
+              <TextField
+                id="event-date"
+                type="date"
+                label="Date"
+                required
+                error={attempted && missingDate ? 'Pick a date.' : undefined}
+                bind:value={date}
+                hint="Included in calendar exports. Hidden on the weekly grid."
+              />
+            </div>
+          {/if}
+        </div>
 
-        <Field
-          group
-          label="Time"
-          controlId="event-time"
-          fieldClass={styles.hug}
-        >
-          <div class={styles['time-row']}>
-            <TextField
-              id="event-start"
-              type="time"
-              ariaLabel="Start time"
-              fieldClass={styles['form-group-time']}
-              bind:value={startTime}
-            />
-            <span class={styles['time-separator']}>to</span>
-            <TextField
-              id="event-end"
-              type="time"
-              ariaLabel="End time"
-              fieldClass={styles['form-group-time']}
-              error={endError
-                ? 'End time must be after the start time.'
-                : undefined}
-              bind:value={endTime}
-              oninput={() => (endError = false)}
-            />
-          </div>
-        </Field>
-      </div>
-      <div class="modal-footer">
-        <button class="modal-btn btn-secondary" onclick={close}>Cancel</button>
-        <button class="modal-btn btn-primary" onclick={() => save(close)}>
-          {@html getInlineSVG('CHECK', 'btn-icon')}
+        <div bind:this={descriptionFields} class={styles.fields}>
+          {#if showDescription}
+            <div in:fade={{ duration: dur(180) }}>
+              <TextField
+                id="event-description"
+                label="Description (optional)"
+                multiline
+                bind:value={description}
+              />
+            </div>
+          {:else}
+            <Button
+              class={styles.description}
+              variant="quiet"
+              compact
+              onclick={revealDescription}>Add description</Button
+            >
+          {/if}
+        </div>
+        <div class={styles.summary} role="status">{summary}</div>
+      </form>
+      <ModalFooter>
+        {#if isEditMode && payload.onDelete}
+          <Button
+            id="delete-event-btn"
+            variant="danger"
+            class={styles['footer-start']}
+            onclick={() => payload.onDelete?.()}
+          >
+            Delete event
+          </Button>
+        {/if}
+        <Button variant="secondary" onclick={close}>Cancel</Button>
+        <Button variant="primary" type="submit" form="local-event-form">
           {isEditMode ? 'Save Changes' : 'Add Event'}
-        </button>
-      </div>
+        </Button>
+      </ModalFooter>
     {/snippet}
   </Modal>
 {/if}

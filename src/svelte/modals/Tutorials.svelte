@@ -1,6 +1,6 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   import Modal from './Modal.svelte';
-  import { getInlineSVG } from '../../utils/iconPaths';
   import { logger } from '../../utils/logger';
   import { showAppError } from '../../services/ui/uiState.svelte';
   import type { TutorialSetup } from '../../services/tutorial/setupTutorial';
@@ -18,21 +18,21 @@
   {#snippet children(close)}
     <div class="modal-body tutorials-modal-body">
       {#each tutorial.tutorials as t (t.id)}
-        <button
-          class="btn btn-secondary tutorial-list-btn"
+        <Button
+          variant="secondary"
+          icon="CALENDAR_REPEAT"
           data-tutorial-id={t.id}
           onclick={() => {
             close();
-            // The modal is already closed by the time start() can reject.
+            // The is already closed by the time start() can reject.
             tutorial.start(t.id).catch((error: unknown) => {
               logger.error('Failed to start tutorial:', error);
               showAppError('Failed to start tutorial. Please try again.');
             });
           }}
         >
-          {@html getInlineSVG('CALENDAR_REPEAT', 'modal-footer-icon')}
-          <span class="btn-text">{t.label}</span>
-        </button>
+          {t.label}
+        </Button>
       {/each}
     </div>
   {/snippet}

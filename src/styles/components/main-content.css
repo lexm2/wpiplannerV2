@@ -1,5 +1,5 @@
 .main-content {
-  background: var(--color-background-alt);
+  background: var(--color-background);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -7,8 +7,8 @@
 }
 
 .content-header {
-  padding: 1rem 2rem 1rem;
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-4) 1.25rem;
+  border-bottom: 1px solid var(--color-rule);
   display: flex;
   align-items: center;
 }
@@ -16,7 +16,7 @@
 .content-controls {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex: 1;
 }
 
@@ -24,68 +24,23 @@
   flex: 1;
 }
 
-/* The FilterButtons Svelte component mounts here: clear-filters-btn and
-   .filter-buttons, held together so the row can place them as one. */
+/* FilterButtons mounts here; the host lets the row place it as one unit. */
 .content-controls-filter-host {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-shrink: 0;
 }
 
 .filter-buttons {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-}
-
-.filter-btn {
-  padding: 0.5rem 0.75rem;
-  font-size: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 40px;
-  min-height: 36px;
-  box-sizing: border-box;
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-  transition: var(--effect-transition);
-}
-
-.filter-btn:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.filter-btn.active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-
-.filter-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.filter-icon,
-.bookmark-icon,
-.view-toggle-icon,
-.eraser-icon {
-  width: 18px;
-  height: 18px;
-  display: block;
-  pointer-events: none;
-  color: inherit;
 }
 
 .course-container {
   flex: 1;
-  padding: 1.5rem 2rem;
+  padding: var(--space-4) 1.25rem;
   overflow-y: auto;
 }
 
@@ -106,7 +61,7 @@
 /* input.css is imported after this file, so `.field--panel .field-shell` would
    win at equal specificity; the extra `.field` raises this above it. */
 .field.search-field .field-shell {
-  padding-left: 1rem;
+  padding-left: var(--space-4);
 }
 
 /* Keyed to the list column, not the window: whether the toggle fits depends on
@@ -127,17 +82,10 @@
   }
 }
 
-/* Wherever the Classes page's panels are drawers, the List/Grid toggle lives
-   in the settings menu instead, and the search field sits centered in the
-   row, under the page tabs: the filter buttons to its left, Details at the
-   far right. The side columns share what is left, either one growing if its
-   buttons need more. */
-@media (max-width: 1200px) {
-  #view-toggle-btn {
-    display: none;
-  }
-}
-
+/* Wherever the Classes page's panels are drawers, the search field sits
+   centered in the row, under the page tabs: the filter buttons to its left,
+   Details at the far right. The side columns share what is left, either one
+   growing if its buttons need more. */
 @media (min-width: 561px) and (max-width: 1200px) {
   .content-controls {
     display: grid;
@@ -164,32 +112,31 @@
 }
 
 html.is-mobile .filter-buttons {
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 /* Phone widths: the same 0.75rem gutter as the header, and a toolbar of just
-   search, Filter and Details. Clear All and "Show only bookmarked courses" are
-   both in the Filter modal, so their shortcut buttons go. */
+   search, Filter and Details. "Show only bookmarked courses" is in the Filter
+   modal, so its shortcut button goes. */
 @media (max-width: 560px) {
   .content-header {
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
   }
 
   .course-container {
-    padding: 0.75rem;
+    padding: var(--space-3);
   }
 
-  #clear-filters-btn,
   #bookmark-filter-btn {
     display: none;
   }
 
-  .content-controls .filter-btn {
+  .content-controls .icon-action {
     min-width: 44px;
     min-height: 44px;
   }
 
-  /* Same height as the buttons beside it (it was 38px against their 44). */
+  /* Same height as the buttons beside it. */
   .content-controls .search-field .field-shell {
     min-height: 44px;
   }

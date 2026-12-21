@@ -81,6 +81,7 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
+dist-e2e
 .output
 
 # Gatsby files
@@ -153,4 +154,4 @@ audits/
 # Dont pollute git with planning files, whitelist only
 *.md
 !README.md
-!CHANGELOG.md
+!/docs/design-system.md

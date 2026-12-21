@@ -1,19 +1,17 @@
 <script lang="ts">
-  import listStyles from '../../styles/components/course-list.module.css';
+  import ModalFooter from './ModalFooter.svelte';
+  import Button from '../ui/Button.svelte';
+  import TermBadge from '../ui/TermBadge.svelte';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import Modal from './Modal.svelte';
   import { modalState } from './modalState.svelte';
   import type { SelectedCourse } from '../../types/schedule';
-  import { sectionsOf } from '../../utils/courseUtils';
+  import { hasPickedSections } from '../../utils/courseUtils';
   import { QUARTER_TERMS, SEMESTER_TERMS } from '../../utils/typeGuards';
 
   let { onRequestClose }: { onRequestClose: () => void } = $props();
 
   const payload = $derived(modalState.autoScheduleIntro);
-
-  function hasPickedSections(sc: SelectedCourse): boolean {
-    return sectionsOf(sc.selected).length > 0;
-  }
 
   function computeAvailableTerms(sc: SelectedCourse): Set<string> {
     const terms = new Set<string>();
@@ -37,6 +35,13 @@
     return availableByCourse.get(sc.course.id) ?? computeAvailableTerms(sc);
   }
 
+  // A Workday import limits a course to the term it is registered in.
+  function startingTerms(sc: SelectedCourse): string[] {
+    const available = [...availableTerms(sc)];
+    const allowed = available.filter(t => sc.allowedTerms?.includes(t));
+    return allowed.length ? allowed : available;
+  }
+
   // Semester terms (F spans A+B, S spans C+D) get a badge only when the
   // course offers them, so quarter-only cards keep their four badges.
   function badgeTerms(available: ReadonlySet<string>): string[] {
@@ -51,7 +56,7 @@
 
   // Per-course selected terms. Sections-already-picked courses start empty
   // (excluded from auto-scheduling) unless all of them are; others default to
-  // all available terms.
+  // the terms they are limited to, or all available ones.
   // SvelteMap/SvelteSet so .size/.has reads in the template stay reactive.
   let termsByCourse = $state(new SvelteMap<string, SvelteSet<string>>());
 
@@ -67,23 +72,11 @@
       next.set(
         sc.course.id,
         new SvelteSet(
-          lockPicked && hasPickedSections(sc) ? [] : availableTerms(sc),
+          lockPicked && hasPickedSections(sc) ? [] : startingTerms(sc),
         ),
       );
     }
     termsByCourse = next;
-  });
-
-  // Tutorial-driven term-preference overrides. Merge whenever the override
-  // channel changes, then clear it so the same prefs can be pushed again on a
-  // later tutorial run.
-  $effect(() => {
-    const prefs = modalState.autoScheduleIntroTermPrefs;
-    if (!prefs) return;
-    for (const [courseId, terms] of Object.entries(prefs)) {
-      termsByCourse.set(courseId, new SvelteSet(terms));
-    }
-    modalState.autoScheduleIntroTermPrefs = null;
   });
 
   function isSelected(sc: SelectedCourse, term: string): boolean {
@@ -126,7 +119,8 @@
       const available = availableTerms(sc);
       const selected = termsByCourse.get(sc.course.id) ?? available;
       // No narrowing if every available term is still selected.
-      if ([...available].every(t => selected.has(t))) return sc;
+      if ([...available].every(t => selected.has(t)))
+        return { ...sc, allowedTerms: undefined };
       return { ...sc, allowedTerms: [...selected] };
     });
     payload.onNext(filtered);
@@ -182,54 +176,26 @@
                   {sc.course.academicYear ?? '-'}
                 </div>
               </div>
-              <div
-                class={['as-card-terms', listStyles['term-badges-container']]}
-              >
+              <div class="as-card-terms">
                 {#each badgeTerms(available) as term (term)}
-                  {#if available.has(term)}
-                    <button
-                      type="button"
-                      class={[
-                        listStyles['term-badge'],
-                        { [listStyles['selected']]: isSelected(sc, term) },
-                      ]}
-                      aria-pressed={isSelected(sc, term)}
-                      data-term={term}
-                      data-term-badge
-                      data-course-id={sc.course.id}
-                      onclick={e => {
-                        e.stopPropagation();
-                        toggleTerm(sc, term);
-                      }}
-                    >
-                      <span class={listStyles['term-letter']}>{term}</span>
-                    </button>
-                  {:else}
-                    <span
-                      class={[
-                        listStyles['term-badge'],
-                        listStyles['unavailable'],
-                      ]}
-                      data-term={term}
-                      data-term-badge
-                      data-course-id={sc.course.id}
-                    >
-                      <span class={listStyles['term-letter']}>{term}</span>
-                    </span>
-                  {/if}
+                  <TermBadge
+                    {term}
+                    courseId={sc.course.id}
+                    status={available.has(term) ? 'neutral' : 'unavailable'}
+                    pressed={isSelected(sc, term)}
+                    onclick={() => toggleTerm(sc, term)}
+                  />
                 {/each}
               </div>
             </div>
           {/each}
         </div>
       </div>
-      <div class="modal-footer">
-        <button
-          class="modal-btn btn-primary"
-          data-action="next"
-          onclick={() => next(close)}>Next</button
+      <ModalFooter>
+        <Button variant="primary" data-action="next" onclick={() => next(close)}
+          >Next</Button
         >
-      </div>
+      </ModalFooter>
     {/snippet}
   </Modal>
 {/if}

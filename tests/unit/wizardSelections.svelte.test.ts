@@ -24,6 +24,12 @@ function section(number: string, crn: number): Section {
     seatsAvailable: 10,
     actualWaitlist: 0,
     maxWaitlist: 0,
+    meetsWith: [],
+    isOnlineGrad: false,
+    deliveryMode: 'In-Person',
+    status: 'Open',
+    startDate: '',
+    endDate: '',
     computedTerm: AcademicTerm.A,
     periods: [],
   };
@@ -56,6 +62,20 @@ describe('wizardState.selections', () => {
       // identity `appState` documents it relies on for catalog objects.
       expect(wizardState.selections.lecture).toBe(LEC);
       expect(wizardState.selections.discussion).toBe(DIS);
+    });
+    cleanup();
+  });
+
+  // The wizard fades out still reading them, so clearing them on close would
+  // blank its badges mid-outro.
+  it('outlives close, for the fade-out', () => {
+    const cleanup = $effect.root(() => {
+      wizardState.selections = { lecture: LEC };
+      wizardState.close();
+      flushSync();
+
+      expect(wizardState.isOpen).toBe(false);
+      expect(wizardState.selections.lecture).toBe(LEC);
     });
     cleanup();
   });

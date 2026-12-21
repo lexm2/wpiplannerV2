@@ -47,15 +47,18 @@ export function slideFade(
     delay,
     easing: cubicOut,
     css: (t: number) =>
-      `overflow: hidden;` +
+      // Let controls shrink below their minimum size during the transition.
+      `overflow: hidden; min-height: 0;` +
       `opacity: ${t * opacity};` +
       `height: ${t * height}px;` +
       `padding-top: ${t * paddingTop}px;` +
       `padding-bottom: ${t * paddingBottom}px;` +
       `margin-top: ${t * marginTop}px;` +
       `margin-bottom: ${t * marginBottom}px;` +
-      `border-top-width: ${t * borderTop}px;` +
-      `border-bottom-width: ${t * borderBottom}px;`,
+      // Firefox keeps even a tiny positive border at one pixel. Round it
+      // before it can hold a collapsing row taller than its animated height.
+      `border-top-width: ${Math.round(t * borderTop)}px;` +
+      `border-bottom-width: ${Math.round(t * borderBottom)}px;`,
   };
 }
 

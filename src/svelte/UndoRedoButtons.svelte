@@ -1,6 +1,7 @@
 <script lang="ts">
   import { appState } from '../core/state/appState.svelte';
-  import { getInlineSVG } from '../utils/iconPaths';
+  import IconButton from './ui/IconButton.svelte';
+  import { historyFrozen } from './historyLock';
 
   let {
     onUndo,
@@ -14,19 +15,22 @@
   // change, so the buttons' disabled state stays in sync automatically.
   const canUndo = $derived(appState.canUndo);
   const canRedo = $derived(appState.canRedo);
+  const frozen = $derived(historyFrozen());
 </script>
 
-<button
+<IconButton
   id="undo-btn"
-  class="btn btn-icon"
-  title="Undo (Ctrl+Z)"
-  disabled={!canUndo}
-  onclick={onUndo}>{@html getInlineSVG('ARROW_BACK_UP')}</button
->
-<button
+  class="header-control"
+  label="Undo (Ctrl+Z)"
+  disabled={!canUndo || frozen}
+  onclick={onUndo}
+  icon="ARROW_BACK_UP"
+/>
+<IconButton
   id="redo-btn"
-  class="btn btn-icon"
-  title="Redo (Ctrl+Y)"
-  disabled={!canRedo}
-  onclick={onRedo}>{@html getInlineSVG('ARROW_FORWARD_UP')}</button
->
+  class="header-control"
+  label="Redo (Ctrl+Y)"
+  disabled={!canRedo || frozen}
+  onclick={onRedo}
+  icon="ARROW_FORWARD_UP"
+/>

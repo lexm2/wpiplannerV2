@@ -8,6 +8,8 @@
 </script>
 
 <script lang="ts">
+  import ModalFooter from './ModalFooter.svelte';
+  import Button from '../ui/Button.svelte';
   import { untrack } from 'svelte';
   import Modal from './Modal.svelte';
   import TimeGridPicker from '../filters/TimeGridPicker.svelte';
@@ -37,7 +39,7 @@
     gridRangeOf(initialWindows, appState.catalogRange),
   );
 
-  let mode = initialMode;
+  let mode = $state(initialMode);
   let windows = initialWindows;
   let includeAsync = $state(seed?.includeAsync ?? lastIncludeAsync);
 
@@ -46,7 +48,8 @@
     lastIncludeAsync = includeAsync;
     // An empty grid drops the filter so it stops counting toward the badge.
     if (windows.length === 0) filterService.removeFilter('times');
-    else if (includeAsync)
+    // Avoid mode keeps sections with no set times anyway.
+    else if (includeAsync && mode === 'only')
       filterService.addFilter('times', { mode, windows, includeAsync });
     else filterService.addFilter('times', { mode, windows });
   }
@@ -79,14 +82,16 @@
         {onchange}
       />
     </div>
-    <div class="modal-footer">
-      <FilterToggle
-        id="include-async-filter"
-        label="Include async classes"
-        checked={includeAsync}
-        onchange={onAsyncChange}
-      />
-      <button class="modal-btn btn-primary" onclick={close}>Done</button>
-    </div>
+    <ModalFooter>
+      {#if mode === 'only'}
+        <FilterToggle
+          id="include-async-filter"
+          label="Include async classes"
+          checked={includeAsync}
+          onchange={onAsyncChange}
+        />
+      {/if}
+      <Button variant="primary" onclick={close}>Done</Button>
+    </ModalFooter>
   {/snippet}
 </Modal>

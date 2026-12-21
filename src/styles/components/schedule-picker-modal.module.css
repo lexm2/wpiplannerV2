@@ -2,11 +2,11 @@
   position: fixed;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius-large);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-card);
+  box-shadow: var(--effect-shadow-large);
   z-index: 95;
   min-width: 160px;
-  padding: 0.5rem 0;
+  padding: var(--space-2) 0;
   opacity: 1;
   pointer-events: auto;
   display: none;
@@ -25,38 +25,22 @@
 }
 
 .menuBtn {
-  font-size: 1.5rem;
-  padding: 0.25rem 0.5rem;
-  line-height: 1;
-  background: none;
-  border: none;
+  background: transparent;
+  border-color: transparent;
   color: var(--color-text-secondary);
-  cursor: pointer;
-  border-radius: var(--effect-border-radius);
-  transition: all 0.15s ease;
-}
-
-.menuBtn:hover {
-  background: var(--color-background);
-  color: var(--color-primary);
-}
-
-.menuBtn:active {
-  background: var(--color-primary-light);
-  transform: scale(0.95);
 }
 
 .menuAction {
   display: block;
   width: 100%;
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   background: transparent;
   border: none;
   text-align: left;
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
   color: var(--color-text);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background var(--motion-feedback) ease;
 }
 
 .menuAction:hover {
@@ -71,12 +55,10 @@
   background: var(--color-danger-background);
 }
 
-/* From 1200px every action shows inline (.inline-action-btn in
-   schedule-picker-modal.css), so the overflow menu has nothing to add. The
-   open menu goes too, in case the window widens while it is showing. */
+/* From 1200px Rename and Duplicate sit inline on the row (.inline-action-btn
+   in schedule-picker-modal.css); the menu keeps the rest. */
 @media (min-width: 1200px) {
-  .menuBtn,
-  .scheduleItemMenu[data-visible='true'] {
+  .inlineAbove {
     display: none;
   }
 }

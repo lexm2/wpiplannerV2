@@ -1,5 +1,7 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
   import { uiState } from '../services/ui/uiState.svelte';
+  import { showConfirm } from './modals/modalState.svelte';
   import { triggerFileDownload } from '../utils/download';
   import { STORAGE_KEYS } from '../utils/storageKeys';
 
@@ -8,6 +10,7 @@
   const error = $derived(uiState.appError);
 
   let clearing = $state(false);
+  let retrying = $state(false);
   let exporting = $state(false);
   // Tagged with the error it was raised under, so a new error doesn't inherit
   // the previous one's export failure.
@@ -67,13 +70,51 @@
     }
   }
 
-  async function clearDataAndReload(): Promise<void> {
+  // Wiping is irreversible, so it asks first, in the app's own dialog.
+  function clearDataAndReload(): void {
     if (clearing) return;
+    showConfirm({
+      title: 'Clear all data',
+      message:
+        'This deletes ALL saved schedules, your degree record and your preferences, then reloads the planner.\n' +
+        'Use Export Data first if you want a copy.\n' +
+        'This action CANNOT be undone.',
+      confirmLabel: 'Clear everything',
+      variant: 'danger',
+      onConfirm: () => void runClear(),
+    });
+  }
+
+  // The clear reloads the page itself once storage is empty.
+  async function runClear(): Promise<void> {
+    const forError = error;
     clearing = true;
     try {
       await uiState.appError?.onClearData?.();
+    } catch (err) {
+      clearing = false;
+      exportFailure = {
+        for: forError,
+        message: `Clearing failed: ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+  }
+
+  async function retry(): Promise<void> {
+    if (retrying) return;
+    const forError = error;
+    retrying = true;
+    exportFailure = null;
+    try {
+      await uiState.appError?.onRetry?.();
+      if (uiState.appError === forError) uiState.appError = null;
+    } catch {
+      exportFailure = {
+        for: forError,
+        message: 'Still unable to load the course catalog.',
+      };
     } finally {
-      location.reload();
+      retrying = false;
     }
   }
 </script>
@@ -84,8 +125,8 @@
       <p class="error-banner-message">{error.message}</p>
       {#if error.onClearData}
         <p>
-          Your saved data may be outdated or deprecated. Clearing it will reset
-          the app to a fresh state.
+          If the problem comes from your saved data, clearing it resets the app
+          to a fresh state.
         </p>
       {/if}
       {#if exportError}
@@ -93,28 +134,38 @@
       {/if}
     </div>
     <div class="error-banner-actions">
+      {#if error.onRetry}
+        <Button
+          variant="primary"
+          id="error-retry-btn"
+          disabled={retrying}
+          onclick={retry}
+        >
+          {retrying ? 'Retrying…' : 'Retry'}
+        </Button>
+      {/if}
       {#if error.onExportData}
-        <button
-          class="btn"
+        <Button
+          variant="secondary"
           id="error-export-data-btn"
           disabled={exporting}
           onclick={exportData}
         >
           {exporting ? 'Exporting…' : 'Export Data'}
-        </button>
+        </Button>
       {/if}
       {#if error.onClearData}
-        <button
-          class="btn"
+        <Button
+          variant="secondary"
           id="error-clear-data-btn"
           disabled={clearing}
           onclick={clearDataAndReload}
         >
           {clearing ? 'Clearing…' : 'Clear Data & Reload'}
-        </button>
+        </Button>
       {/if}
-      <button class="btn" onclick={() => (uiState.appError = null)}
-        >Dismiss</button
+      <Button variant="secondary" onclick={() => (uiState.appError = null)}
+        >Dismiss</Button
       >
     </div>
   </div>
@@ -123,24 +174,33 @@
 <style>
   .error-banner {
     position: fixed;
-    top: 1rem;
-    left: 50%;
-    transform: translateX(-50%);
+    /* Under the header, which carries the page tabs: a banner over them would
+       leave Classes / Schedule / Degree unclickable until it was dismissed. */
+    top: calc(var(--spacing-header-height) + 0.5rem);
+    /* Centred between 1rem gutters. A bare left: 50% + translateX(-50%) left the
+       box no width to grow into and capped it near half the viewport (200px at
+       320px, 384px at 768px). */
+    left: 1rem;
+    right: 1rem;
+    margin-inline: auto;
+    width: fit-content;
     z-index: 2000;
     display: flex;
     align-items: center;
-    gap: 1rem;
-    max-width: min(40rem, calc(100vw - 2rem));
-    padding: 0.75rem 1rem;
+    gap: var(--space-4);
+    max-width: 40rem;
+    padding: var(--space-3) var(--space-4);
     background: var(--color-surface-elevated);
     border: 1px solid var(--color-error);
-    border-radius: var(--effect-border-radius-large, 8px);
+    border-radius: var(--radius-card);
     box-shadow: var(--effect-shadow, 0 4px 16px rgba(0, 0, 0, 0.3));
   }
 
+  /* The red border says "error"; the text stays in the body colour, since the
+     error red does not reach 4.5:1 on the elevated surface. */
   .error-banner-text {
-    color: var(--color-error);
-    font-size: 0.9rem;
+    color: var(--color-text);
+    font-size: var(--font-size-detail);
   }
 
   .error-banner-text p {
@@ -153,7 +213,7 @@
   }
 
   .error-banner-text p + p {
-    margin-top: 0.25rem;
+    margin-top: var(--space-1);
     color: var(--color-text-secondary);
   }
 
@@ -161,13 +221,29 @@
      supporting copy. Reported inline because showAppError would replace the
      whole banner. */
   .error-banner-text p + p.error-banner-export-error {
-    color: var(--color-error);
+    color: var(--color-text);
   }
 
   .error-banner-actions {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-2);
     flex-shrink: 0;
+  }
+
+  /* Phone: the message gets the full width, with the actions in a wrapping row
+     under it rather than a column beside it. */
+  @media (max-width: 560px) {
+    .error-banner {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-3);
+    }
+
+    .error-banner-actions {
+      flex-direction: row;
+      flex-wrap: wrap;
+      flex-shrink: 1;
+    }
   }
 </style>

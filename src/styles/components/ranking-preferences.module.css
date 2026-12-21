@@ -1,0 +1,146 @@
+/* Schedule Preferences section of the auto-schedule panel. */
+.hint {
+  margin: 0 0 var(--space-3);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The label and the importance control share a line and wrap on a phone. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.label {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: var(--font-size-detail);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
+
+.segments {
+  display: flex;
+  background: var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 2px;
+  gap: 2px;
+}
+
+/* These themes keep --color-border dark for input outlines, so the inactive
+   labels cannot read on it. */
+:global(.theme-wpi-classic) .segments,
+:global(.theme-high-contrast) .segments {
+  background: var(--color-background-alt);
+  border: 1px solid var(--color-border);
+}
+
+.segment,
+.day {
+  position: relative;
+  display: flex;
+}
+
+/* Visually hidden but focusable, so the group stays keyboard-operable. */
+.radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmentText {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-small);
+  transition: var(--effect-transition);
+  user-select: none;
+}
+
+.radio:checked + .segmentText {
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+
+/* Off is the resting state: only the criteria that are on take the accent. */
+.radio[value='off']:checked + .segmentText {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* White on a near-white track, so the outline is what marks Off as chosen. */
+:global(.theme-high-contrast) .radio[value='off']:checked + .segmentText {
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.radio:not(:checked):hover + .segmentText {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.radio:focus-visible + .segmentText {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+/* A day toggle is its own pill rather than part of a joined control. */
+.day .segmentText {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.day .radio:checked + .segmentText {
+  border-color: var(--color-primary);
+}
+
+.reveal {
+  flex: 1 1 100%;
+}
+
+.params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-detail);
+  color: var(--color-text);
+}
+
+.days {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.select {
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-detail);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}

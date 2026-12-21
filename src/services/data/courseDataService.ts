@@ -1,62 +1,46 @@
-import type {
-  ScheduleDB,
-  Department,
-  Course,
-  Section,
-  Period,
-  Time,
-  LectureGroup,
-} from '../../types/types';
-import { DayOfWeek, PeriodType } from '../../types/types';
-import { AcademicTerm } from '../../types/schedule';
-import type {
-  RawDepartment,
-  RawCourse,
-  RawSection,
-  RawLectureGroup,
-  RawPeriod,
-} from '../../types/rawData';
+import type { Department } from '../../types/types';
+import type { RawCourse } from '../../types/rawData';
 import { appState } from '../../core/state/appState.svelte';
 import { logger } from '../../utils/logger';
-import * as z from 'zod';
+import { SearchIndex } from '../../utils/search/searchIndex';
+import { parseCatalog, parseCourse } from './parseCatalog';
 
-// Departments stay loosely typed on purpose -- see fetchFreshData.
-const CourseDataEnvelopeSchema = z.object({
-  departments: z.array(z.custom<RawDepartment>()).optional(),
-  generated: z.string().optional(),
-});
+const courseList = (departments: Department[]) =>
+  departments.flatMap(d => d.courses);
 
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&',
-  nbsp: ' ',
-  quot: '"',
-  apos: "'",
-  lt: '<',
-  gt: '>',
-};
-
-/** Decodes one HTML entity; unknown named ones become a space. */
-function decodeEntity(body: string): string {
-  if (body.startsWith('#')) {
-    const hex = body[1] === 'x' || body[1] === 'X';
-    const code = parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ' ';
+/** Runs `task` when the browser is idle; older Safari has no requestIdleCallback. */
+function whenIdle(task: () => void): void {
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(task, { timeout: 2000 });
+  } else {
+    setTimeout(task, 200);
   }
-  return NAMED_ENTITIES[body.toLowerCase()] ?? ' ';
 }
 
 /**
- * Fetches and transforms WPI course catalog data with duplicate resolution and HTML sanitization.
+ * Fetches the WPI course catalog and parses it with parseCatalog.
  * Publishes the catalog by reassigning `appState.loadedDepartments`; consumers react to that.
  */
 export class CourseDataService {
   private static readonly WPI_COURSE_DATA_URL =
     './course-data-constructed.json';
-  private scheduleDB: ScheduleDB | null = null;
+  private departments: Department[] | null = null;
   // Started by prefetchCourseData(), consumed by the next loadCourseData().
-  private prefetched: Promise<ScheduleDB> | null = null;
+  private prefetched: Promise<Department[]> | null = null;
+  /** Search over the loaded catalog; built when first needed. */
+  private searchIndex: SearchIndex | null = null;
 
   constructor() {}
+
+  /**
+   * Reading every course takes a noticeable moment, so it is left until
+   * something searches or the browser has nothing else to do, rather than
+   * holding up the catalog's arrival.
+   */
+  getSearchIndex(): SearchIndex {
+    this.searchIndex ??= new SearchIndex(courseList(this.departments ?? []));
+    return this.searchIndex;
+  }
 
   /**
    * Starts the fetch + parse without publishing anything, so the download
@@ -72,23 +56,27 @@ export class CourseDataService {
     this.prefetched = pending;
   }
 
-  async loadCourseData(): Promise<ScheduleDB> {
+  async loadCourseData(): Promise<Department[]> {
     try {
       const pending = this.prefetched ?? this.fetchFreshData();
       this.prefetched = null;
-      const freshData = await pending;
-      this.scheduleDB = freshData;
+      const fresh = await pending;
+      // A new index per load: nothing the old courses taught carries over.
+      // It is built in idle time, so the first keystroke does not pause to
+      // read every course.
+      this.departments = fresh;
+      this.searchIndex = null;
+      whenIdle(() => this.getSearchIndex());
+      appState.loadedDepartments = fresh;
 
-      appState.loadedDepartments = freshData.departments;
-
-      return freshData;
+      return fresh;
     } catch (error) {
       logger.error('Failed to load course data:', error);
       throw new Error('No course data available', { cause: error });
     }
   }
 
-  private async fetchFreshData(): Promise<ScheduleDB> {
+  private async fetchFreshData(): Promise<Department[]> {
     const response = await fetch(CourseDataService.WPI_COURSE_DATA_URL, {
       method: 'GET',
       headers: {
@@ -103,346 +91,25 @@ export class CourseDataService {
       );
     }
 
-    // Envelope only: the payload is ~1275 departments of nested records, and
-    // parseConstructedDepartments below already parses each one defensively.
-    const jsonData = CourseDataEnvelopeSchema.parse(await response.json());
-    return this.parseJSONData(jsonData);
-  }
-
-  private parseJSONData(jsonData: {
-    departments?: RawDepartment[];
-    generated?: string;
-  }): ScheduleDB {
-    if (!jsonData.departments || !Array.isArray(jsonData.departments)) {
-      logger.error('Invalid JSON data structure:', jsonData);
-      throw new Error(
-        'Invalid JSON data structure - missing departments array',
-      );
-    }
-
-    const realDepartments = this.parseConstructedDepartments(
-      jsonData.departments,
-    );
-    const scheduleDB: ScheduleDB = {
-      departments: [...realDepartments],
-      generated: jsonData.generated || new Date().toISOString(),
-    };
-
-    return scheduleDB;
-  }
-
-  private parseConstructedDepartments(
-    departments: RawDepartment[],
-  ): Department[] {
-    const seenIds = new Set<string>();
-    const duplicateIds = new Set<string>();
-    let totalCoursesProcessed = 0;
-    let duplicatesFixed = 0;
-
-    const result = departments.map(deptData => {
-      const department: Department = {
-        abbreviation: deptData.abbreviation,
-        name: deptData.name,
-        courses: [],
-      };
-
-      department.courses = deptData.courses.map((courseData: RawCourse) => {
-        totalCoursesProcessed++;
-        let courseId = courseData.id;
-
-        if (seenIds.has(courseId)) {
-          duplicateIds.add(courseId);
-
-          const STRICT_VALIDATION =
-            import.meta.env.DEV || import.meta.env.MODE === 'development';
-
-          if (STRICT_VALIDATION) {
-            // Fail hard in dev to force fixing bad data at the source
-            throw new Error(
-              `CRITICAL DATA ERROR: Duplicate course ID "${courseId}" detected.\n` +
-                `This indicates a data quality issue in course-data-constructed.json.\n` +
-                `Please fix the backend data generation process.\n` +
-                `Duplicate IDs found so far: ${Array.from(duplicateIds).join(', ')}`,
-            );
-          } else {
-            // Production fallback: derive a synthetic unique ID
-            const originalId = courseId;
-            const fallbackId = `${department.abbreviation}-${courseData.number}`;
-            logger.error(
-              `DUPLICATE ID: "${courseId}" for ${department.abbreviation}${courseData.number}`,
-            );
-            logger.error(`   Using fallback ID: "${fallbackId}"`);
-            courseId = fallbackId;
-            duplicatesFixed++;
-
-            // If fallback is also a duplicate, append a counter
-            let counter = 2;
-            while (seenIds.has(courseId)) {
-              courseId = `${fallbackId}-${counter}`;
-              counter++;
-            }
-
-            logger.error('[Data Quality Issue]', {
-              type: 'duplicate_course_id',
-              originalId,
-              fallbackId: courseId,
-              timestamp: Date.now(),
-            });
-          }
-        }
-
-        seenIds.add(courseId);
-
-        const lectures = this.parseLectureGroups(courseData.lectures || []);
-        const standaloneLabs = courseData.standaloneLabs
-          ? this.parseConstructedSections(courseData.standaloneLabs)
-          : undefined;
-
-        const course: Course = {
-          id: courseId,
-          number: courseData.number,
-          name: courseData.name,
-          description: this.stripHtml(courseData.description || ''),
-          category: courseData.category ?? null,
-          departmentAbbr: department.abbreviation,
-          departmentName: department.name,
-          lectures: lectures.length > 0 ? lectures : undefined,
-          standaloneLabs: standaloneLabs,
-          minCredits: courseData.minCredits || 0,
-          maxCredits: courseData.maxCredits || 0,
-          isGraduate: courseData.isGraduate || false,
-          academicYear: courseData.academicYear,
-        };
-        return course;
-      });
-
-      return department;
-    });
-
-    if (duplicatesFixed > 0) {
-      logger.warn(
-        `Course ID deduplication: fixed ${duplicatesFixed} of ${totalCoursesProcessed} courses; affected IDs: [${Array.from(duplicateIds).join(', ')}]`,
-      );
-    }
-
-    return result;
-  }
-
-  private parseConstructedSections(sections: RawSection[]): Section[] {
-    return sections.map(sectionData => {
-      const section: Section = {
-        crn: sectionData.crn || 0,
-        number: sectionData.number || '',
-        seats: sectionData.seats || 0,
-        seatsAvailable: sectionData.seatsAvailable || 0,
-        actualWaitlist: sectionData.actualWaitlist || 0,
-        maxWaitlist: sectionData.maxWaitlist || 0,
-        note: sectionData.note,
-        computedTerm: sectionData.computedTerm as AcademicTerm,
-        isInterestList: sectionData.isInterestList,
-        periods: this.parseConstructedPeriods(sectionData.periods || []),
-      };
-
-      return section;
-    });
-  }
-
-  private parseLectureGroups(lectureGroups: RawLectureGroup[]): LectureGroup[] {
-    return lectureGroups.map(groupData => {
-      const lectureSection = this.parseConstructedSections([
-        groupData.section,
-      ])[0];
-      const compatibleDiscussions = this.parseConstructedSections(
-        groupData.compatibleDiscussions || [],
-      );
-      const compatibleLabs = this.parseConstructedSections(
-        groupData.compatibleLabs || [],
-      );
-
-      return {
-        section: lectureSection,
-        compatibleDiscussions: compatibleDiscussions,
-        compatibleLabs: compatibleLabs,
-      };
-    });
-  }
-
-  private parseConstructedPeriods(periods: RawPeriod[]): Period[] {
-    return periods.map(periodData => {
-      const period: Period = {
-        type: this.parsePeriodType(periodData.type || 'Lecture'),
-        professor: periodData.professor || '',
-        professorEmail: undefined,
-        startTime: this.parseConstructedTime(periodData.startTime),
-        endTime: this.parseConstructedTime(periodData.endTime),
-        location: periodData.location || '',
-        building: periodData.building || '',
-        room: periodData.room || '',
-        seats: periodData.seats || 0,
-        seatsAvailable: periodData.seatsAvailable || 0,
-        actualWaitlist: periodData.actualWaitlist || 0,
-        maxWaitlist: periodData.maxWaitlist || 0,
-        days: this.parseConstructedDays(periodData.days || []),
-        specificSection: periodData.specificSection,
-        isAsync: periodData.isAsync || false,
-      };
-      return period;
-    });
-  }
-
-  private parsePeriodType(typeString: string): PeriodType {
-    const normalizedType = typeString.trim();
-
-    switch (normalizedType) {
-      case 'Lecture':
-        return PeriodType.LECTURE;
-      case 'Lab':
-        return PeriodType.LAB;
-      case 'Discussion':
-        return PeriodType.DISCUSSION;
-      case 'Seminar':
-        return PeriodType.SEMINAR;
-      case 'Workshop':
-        return PeriodType.WORKSHOP;
-      case 'Experiential':
-        return PeriodType.EXPERIENTIAL;
-      case 'Independent Study':
-        return PeriodType.INDEPENDENT_STUDY;
-      case 'Internship':
-        return PeriodType.INTERNSHIP;
-      case 'Research':
-        return PeriodType.RESEARCH;
-      case 'Thesis':
-        return PeriodType.THESIS;
-      default:
-        logger.warn(
-          `Unknown period type: "${typeString}", defaulting to Lecture`,
-        );
-        return PeriodType.LECTURE;
-    }
-  }
-
-  private parseConstructedTime(timeStr: string): Time {
-    if (!timeStr || timeStr === 'TBA') {
-      return { hours: 0, minutes: 0, displayTime: 'TBD' };
-    }
-
-    const match = timeStr.match(/(\d{1,2}):(\d{2})/);
-    if (!match) {
-      return { hours: 0, minutes: 0, displayTime: timeStr };
-    }
-
-    const hours = parseInt(match[1]);
-    const minutes = parseInt(match[2]);
-
-    const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    const displayTime = `${displayHours}:${minutes.toString().padStart(2, '0')} ${ampm}`;
-
-    return { hours, minutes, displayTime };
-  }
-
-  private parseConstructedDays(days: string[]): Set<DayOfWeek> {
-    const daySet = new Set<DayOfWeek>();
-
-    for (const day of days) {
-      switch (day.toUpperCase()) {
-        case 'M':
-          daySet.add(DayOfWeek.MONDAY);
-          break;
-        case 'T':
-          daySet.add(DayOfWeek.TUESDAY);
-          break;
-        case 'W':
-          daySet.add(DayOfWeek.WEDNESDAY);
-          break;
-        case 'R':
-          daySet.add(DayOfWeek.THURSDAY);
-          break;
-        case 'F':
-          daySet.add(DayOfWeek.FRIDAY);
-          break;
-        case 'S':
-          daySet.add(DayOfWeek.SATURDAY);
-          break;
-        case 'U':
-          daySet.add(DayOfWeek.SUNDAY);
-          break;
-      }
-    }
-
-    return daySet;
-  }
-
-  private stripHtml(html: string): string {
-    // Only real entities: a bare "&" in prose ("reading & listening") must
-    // not swallow the text up to the next semicolon.
-    return html
-      .replace(/<[^>]*>/g, '')
-      .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (_entity, body: string) =>
-        decodeEntity(body),
-      )
-      .trim();
+    return parseCatalog(await response.json());
   }
 
   getAllDepartments(): Department[] {
-    return this.scheduleDB?.departments || [];
-  }
-
-  /** Empty if the course is lab-only. */
-  getLecturesForCourse(course: Course): LectureGroup[] {
-    return course.lectures || [];
-  }
-
-  getDiscussionsForLecture(course: Course, lectureSection: Section): Section[] {
-    if (!course.lectures) return [];
-
-    const lectureGroup = course.lectures.find(
-      lg => lg.section.crn === lectureSection.crn,
-    );
-    return lectureGroup?.compatibleDiscussions ?? [];
-  }
-
-  getLabsForLecture(course: Course, lectureSection: Section): Section[] {
-    if (!course.lectures) return [];
-
-    const lectureGroup = course.lectures.find(
-      lg => lg.section.crn === lectureSection.crn,
-    );
-    return lectureGroup?.compatibleLabs ?? [];
-  }
-
-  /** Empty if the course has lectures or no standalone labs. */
-  getStandaloneLabs(course: Course): Section[] {
-    return course.standaloneLabs || [];
-  }
-
-  /** True if the course has lecture groups (vs. flat/standalone-lab structure). */
-  isHierarchicalCourse(course: Course): boolean {
-    return (course.lectures && course.lectures.length > 0) || false;
-  }
-
-  /** Lab-only: no lectures, only standalone labs. */
-  isLabOnlyCourse(course: Course): boolean {
-    return (
-      ((!course.lectures || course.lectures.length === 0) &&
-        course.standaloneLabs &&
-        course.standaloneLabs.length > 0) ||
-      false
-    );
+    return this.departments ?? [];
   }
 
   filterDepartments(predicate: (d: Department) => boolean): void {
-    if (!this.scheduleDB) return;
-    this.scheduleDB = {
-      ...this.scheduleDB,
-      departments: this.scheduleDB.departments.filter(predicate),
-    };
+    if (!this.departments) return;
+    this.departments = this.departments.filter(predicate);
     this.notifyDataRefreshed();
   }
 
-  async addTutorialDepartment(): Promise<void> {
-    if (!this.scheduleDB) return;
+  /**
+   * `year` stamps the courses into the year the student is planning, or the
+   * year filter would hide them all once the catalog moves past the file's.
+   */
+  async addTutorialDepartment(year?: number): Promise<void> {
+    if (!this.departments) return;
     const response = await fetch('./tutorial-courses.json', {
       cache: 'no-cache',
     });
@@ -452,50 +119,29 @@ export class CourseDataService {
       );
     }
     const json = (await response.json()) as { courses: RawCourse[] };
-    const parsedCourses = json.courses.map(raw => {
-      const lectures = this.parseLectureGroups(raw.lectures ?? []);
-      const standaloneLabs = raw.standaloneLabs
-        ? this.parseConstructedSections(raw.standaloneLabs)
-        : undefined;
-      const course: Course = {
-        id: raw.id,
-        number: raw.number,
-        name: raw.name,
-        description: raw.description ?? '',
-        category: raw.category ?? null,
-        departmentAbbr: 'TUT',
-        departmentName: 'Tutorial',
-        minCredits: raw.minCredits ?? 0,
-        maxCredits: raw.maxCredits ?? 0,
-        isGraduate: raw.isGraduate ?? false,
-        academicYear: raw.academicYear,
-        transient: true,
-        lectures: lectures.length > 0 ? lectures : undefined,
-        standaloneLabs,
-      };
-      return course;
-    });
-    const tutDept: Department = {
-      abbreviation: 'TUT',
-      name: 'Tutorial',
-      courses: parsedCourses,
-    };
-    this.scheduleDB = {
-      ...this.scheduleDB,
-      departments: [
-        tutDept,
-        ...this.scheduleDB.departments.filter(d => d.abbreviation !== 'TUT'),
-      ],
-    };
+    const tutorial = { abbreviation: 'TUT', name: 'Tutorial' };
+    const parsedCourses = json.courses.map(raw => ({
+      ...parseCourse(raw, tutorial),
+      ...(year !== undefined && { academicYear: year }),
+      transient: true,
+    }));
+    const tutDept: Department = { ...tutorial, courses: parsedCourses };
+    this.departments = [
+      tutDept,
+      ...this.departments.filter(d => d.abbreviation !== 'TUT'),
+    ];
     this.notifyDataRefreshed();
   }
 
-  notifyDataRefreshed(): void {
-    if (!this.scheduleDB) {
+  private notifyDataRefreshed(): void {
+    if (!this.departments) {
       logger.warn('[CourseDataService] Cannot notify refresh - no data loaded');
       return;
     }
 
-    appState.loadedDepartments = this.scheduleDB.departments;
+    // The same course objects plus any added (the tutorial's): nothing to
+    // forget, and only the new courses are read.
+    this.searchIndex?.add(courseList(this.departments));
+    appState.loadedDepartments = this.departments;
   }
 }

@@ -14,23 +14,28 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background: rgb(0 0 0 / 45%);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: var(--space-4);
   pointer-events: auto;
 }
 
 /* Modal Dialog - enter/exit lives in Modal.svelte (backdrop darken + dialog
-   fade/rise; a `no-transform` dialog class keeps the fade, drops the rise). */
+   fade/rise; Modal's `noTransform` keeps the fade, drops the rise). */
 .modal-dialog {
+  --dialog-inset: var(--space-6);
+  color: var(--color-text);
+  outline: 1px solid var(--color-rule);
+  outline-offset: -1px;
   background: var(--color-surface);
-  border-radius: var(--effect-border-radius-large);
+  border-radius: var(--radius-dialog);
   box-shadow: var(--effect-shadow-large);
   max-width: 500px;
   width: 100%;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow: hidden;
 }
 
@@ -39,51 +44,50 @@
   flex-direction: column;
   width: 100%;
   max-height: 90vh;
+  max-height: 90dvh;
+}
+
+.modal-header,
+.modal-footer {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--dialog-inset);
 }
 
 .modal-header {
-  padding: 1.5rem 1.5rem 1rem 1.5rem;
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-rule);
 }
 
 .modal-title {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text);
-}
-
-.modal-close {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  padding: 0;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--effect-border-radius);
-  transition: var(--effect-transition);
-}
-
-.modal-close:hover {
-  background: var(--color-secondary);
-  color: var(--color-text);
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .modal-body {
-  padding: 1rem 1.5rem;
+  padding: var(--space-4) var(--dialog-inset);
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
-  align-items: flex-start;
-  gap: 1rem;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.modal-text p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.modal-text p + p {
+  margin-top: var(--space-2);
 }
 
 .modal-text {
@@ -94,100 +98,44 @@
 
 /* The prompt field in ConfirmDialog, sitting under the message paragraphs. */
 .confirm-input {
-  margin-top: 0.85rem;
+  margin-top: var(--space-3);
 }
 
 .modal-footer {
-  padding: 1rem 1.5rem 1.5rem 1.5rem;
-  display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  border-top: 1px solid var(--color-border);
-  flex-shrink: 0;
+  border-top: 1px solid var(--color-rule);
   background: var(--color-surface-elevated);
 }
 
-.modal-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--effect-border-radius);
-  font-weight: var(--font-weight-medium);
-  font-size: 0.875rem;
-  line-height: 1.25;
-  cursor: pointer;
-  transition: var(--effect-transition);
-  border: 1px solid;
+.modal-footer .btn {
   min-width: 80px;
-}
-
-.modal-btn .btn-icon {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
-}
-
-.btn-primary {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border-color: var(--color-primary);
-}
-
-.btn-primary:hover {
-  background: var(--color-primary-hover, var(--color-primary));
-  border-color: var(--color-primary-hover, var(--color-primary));
-  transform: translateY(-1px);
-}
-
-.btn-secondary {
-  background: var(--color-secondary);
-  color: var(--color-text);
-  border-color: var(--color-border);
-}
-
-.btn-secondary:hover {
-  background: var(--color-secondary-hover, var(--color-secondary));
-  border-color: var(--color-primary);
-  transform: translateY(-1px);
-}
-
-.btn-danger {
-  background: var(--color-error, #dc3545);
-  color: white;
-  border-color: var(--color-error, #dc3545);
-}
-
-.btn-danger:hover {
-  background: var(--color-danger-hover);
-  border-color: var(--color-danger-hover);
-  transform: translateY(-1px);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 html.is-mobile .modal-backdrop {
-  padding: 0.5rem;
+  padding: var(--space-2);
 }
 
 html.is-mobile .modal-dialog {
   max-width: 100%;
   margin: 0;
+  --dialog-inset: var(--space-4);
 }
 
-html.is-mobile .modal-header {
-  padding: 1rem 1rem 0.75rem 1rem;
-}
-
-html.is-mobile .modal-body {
-  padding: 0.75rem 1rem;
+html.is-mobile .modal-header,
+html.is-mobile .modal-footer {
+  padding-block: var(--space-3);
 }
 
 html.is-mobile .modal-footer {
-  padding: 0.75rem 1rem 1rem 1rem;
   flex-direction: column-reverse;
+  align-items: stretch;
+  gap: var(--space-2);
 }
 
-html.is-mobile .modal-btn {
+html.is-mobile .modal-footer .btn {
   width: 100%;
   margin: 0;
 }
@@ -201,221 +149,72 @@ html.is-mobile .modal-btn {
     border: 2px solid var(--color-border);
   }
 
-  .modal-btn {
+  .modal-dialog .btn {
     border-width: 2px;
   }
 }
 
-/* Reduced Motion Support (enter/exit is handled by dur() in transitions.ts) */
-@media (prefers-reduced-motion: reduce) {
-  .modal-btn {
-    transition: none;
-  }
-}
-
-/* ============================================
-   SECTION INFO MODAL - Card-Based Redesign
-   ============================================ */
+/* Section details */
 
 .section-info-modal .modal-dialog {
   max-width: 580px;
 }
 
-.section-info-modal .modal-header {
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.section-info-modal .modal-title {
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: var(--color-text);
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-}
-
-.section-info-modal .modal-close {
-  color: var(--color-text-secondary);
-  transition: all 0.15s ease;
-}
-
-.section-info-modal .modal-close:hover {
-  background: var(--color-secondary);
-  color: var(--color-text);
-  transform: scale(1.05);
-}
-
-.section-info-modal .modal-footer {
-  display: none;
-}
-
-.section-info-modal .modal-body {
-  background: var(--color-background);
-  padding: 1rem;
-}
-
-.section-info-modal .modal-footer {
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
-}
-
 .section-modal-content {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-  width: 100%;
-}
-
-.section-change-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.75rem 1rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #fff;
-  background: var(--color-primary);
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    transform 0.1s ease,
-    box-shadow 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.section-change-btn:hover {
-  background: var(--color-primary-hover, var(--color-primary));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-}
-
-.section-change-btn:active {
-  transform: scale(0.99);
-}
-
-.section-change-btn-icon {
-  width: 1.125rem;
-  height: 1.125rem;
-  flex-shrink: 0;
-}
-
-.section-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.04),
-    0 4px 12px rgba(0, 0, 0, 0.03);
-  transition:
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-  /* Entrance pop is in:scaleFade (Svelte transition) in SectionInfo.svelte. */
-}
-
-/* Card Header - scoped to section-info-modal to avoid wizard conflicts */
-.section-info-modal .section-card-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1rem;
-  background: var(--color-background);
-  border-bottom: 1px solid var(--color-border);
-  border-radius: 10px 10px 0 0;
-  margin-bottom: 0;
-}
-
-.section-info-modal .section-card-header-icon {
-  width: 14px;
-  height: 14px;
-  opacity: 0.6;
-}
-
-.section-info-modal .section-card-header-label {
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-text-secondary);
-}
-
-.section-card-content {
-  padding: 1rem;
-}
-
-.section-card--primary {
-  border-left: 3px solid var(--color-primary);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
 }
 
 .section-info-grid {
+  margin-bottom: var(--space-3);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
 }
 
-/* The colour cell is a Field now; both branches out-specify .field/.field-label
+/* The colour cell is a Field; both branches out-specify .field/.field-label
    so it keeps matching the four cells beside it. */
 .section-info-item,
 .field.section-info-item {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: var(--space-1);
 }
 
 .section-info-label,
 .field.section-info-item .field-label {
-  font-size: 0.65rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text-secondary);
-  opacity: 0.8;
 }
 
 .section-info-value {
-  font-size: 0.9rem;
-  font-weight: 500;
+  font-size: var(--font-size-body);
+  overflow-wrap: anywhere;
   color: var(--color-text);
-  line-height: 1.3;
-}
-
-.section-info-value .professor-link {
-  color: var(--color-primary);
-  text-decoration: none;
-  transition: all 0.15s ease;
-  border-bottom: 1px solid transparent;
-}
-
-.section-info-value .professor-link:hover {
-  text-decoration: none;
-  border-bottom-color: var(--color-primary);
+  line-height: 1.4;
 }
 
 .section-color-inline {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .section-color-input {
-  width: 26px;
-  height: 26px;
+  width: var(--control-height);
+  height: var(--control-height);
   padding: 0;
   border: 2px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
   background: transparent;
-  transition: all 0.15s ease;
+  transition: var(--effect-transition);
 }
 
 .section-color-input:hover {
   border-color: var(--color-primary);
-  transform: scale(1.08);
 }
 
 .section-color-input::-webkit-color-swatch-wrapper {
@@ -423,80 +222,25 @@ html.is-mobile .modal-btn {
 }
 
 .section-color-input::-webkit-color-swatch {
-  border-radius: 3px;
+  border-radius: var(--radius-small);
   border: none;
-}
-
-.section-enrollment-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 1rem;
-  padding: 0.625rem 0.875rem;
-  background: var(--color-background);
-  border-radius: var(--effect-border-radius-large);
-  border: 1px solid var(--color-border);
-}
-
-.section-enrollment-indicator {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.section-enrollment-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.section-enrollment-indicator--available .section-enrollment-dot {
-  background: var(--color-success);
-  box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.15);
-}
-
-.section-enrollment-indicator--available {
-  color: var(--color-success);
-}
-
-.section-enrollment-indicator--full .section-enrollment-dot {
-  background: var(--color-error);
-  box-shadow: 0 0 0 3px var(--color-danger-background, rgba(211, 47, 47, 0.15));
-}
-
-.section-enrollment-indicator--full {
-  color: var(--color-error);
-}
-
-.section-enrollment-waitlist {
-  margin-left: auto;
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-
-.section-card--schedule {
-  border-left: 3px solid var(--color-info);
 }
 
 .section-periods-list {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .section-period {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.75rem;
+  gap: var(--space-3);
+  padding: var(--space-3);
   background: var(--color-background);
-  border-radius: var(--effect-border-radius-large);
+  border-radius: var(--radius-card);
   border: 1px solid transparent;
-  transition: all 0.15s ease;
+  transition: var(--effect-transition);
 }
 
 .section-period:hover {
@@ -509,13 +253,13 @@ html.is-mobile .modal-btn {
   align-items: center;
   justify-content: center;
   min-width: 42px;
-  padding: 0.3rem 0.5rem;
-  border-radius: 5px;
-  font-size: 0.65rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  font-size: var(--font-size-caption);
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: white;
+  color: var(--color-text-inverse);
   background: var(--color-primary);
   flex-shrink: 0;
 }
@@ -527,7 +271,7 @@ html.is-mobile .modal-btn {
 .section-period-type--dis,
 .section-period-type--rec {
   background: var(--color-warning);
-  color: var(--color-text);
+  color: var(--color-on-warning, var(--color-text));
 }
 
 .section-period-type--sem {
@@ -556,23 +300,7 @@ html.is-mobile .modal-btn {
 
 .section-period-details {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
   min-width: 0;
-}
-
-.section-period-schedule {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--color-text);
-  letter-spacing: -0.01em;
-}
-
-.section-period-location {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  font-weight: 400;
 }
 
 .section-period--async {
@@ -580,106 +308,25 @@ html.is-mobile .modal-btn {
   background: transparent;
 }
 
-.section-card-async-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-}
-
-.section-card-async-badge .async-icon {
-  width: 14px;
-  height: 14px;
-  opacity: 0.7;
-}
-
-.section-card--note {
-  border-left: 3px solid var(--color-warning);
-  background: rgba(255, 149, 0, 0.06);
-}
-
-.section-info-modal .section-card--note .section-card-header {
-  background: rgba(255, 149, 0, 0.08);
-}
-
-.section-info-modal .section-card--note .section-card-header-label {
-  color: var(--color-warning);
-}
-
-.section-note-text {
-  font-size: 0.85rem;
-  color: var(--color-text-secondary);
-  line-height: 1.55;
-  margin: 0;
-}
-
-html.is-mobile .section-info-modal .modal-dialog {
-  max-width: 100%;
-  margin: 0;
-  border-radius: 0;
-}
-
 html.is-mobile .section-info-grid {
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.875rem 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-2);
 }
 
 html.is-mobile .section-info-item:last-child {
   grid-column: span 2;
   flex-direction: row;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 html.is-mobile .section-period {
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 html.is-mobile .section-period-type {
   align-self: flex-start;
-}
-
-html.is-mobile .section-enrollment-badge {
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-html.is-mobile .section-enrollment-waitlist {
-  margin-left: 0;
-  width: 100%;
-  padding-top: 0.25rem;
-  border-top: 1px solid var(--color-border);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .section-card {
-    transition: none;
-  }
-
-  .section-period,
-  .section-color-input,
-  .modal-close {
-    transition: none;
-  }
-}
-
-@media (prefers-contrast: high) {
-  .section-card {
-    border-width: 2px;
-  }
-
-  .section-card--primary,
-  .section-card--schedule,
-  .section-card--note {
-    border-left-width: 4px;
-  }
-
-  .section-enrollment-badge {
-    border-width: 2px;
-  }
 }
 
 .filter-modal .modal-dialog {
@@ -692,13 +339,6 @@ html.is-mobile .section-enrollment-waitlist {
   width: 90%;
 }
 
-/* A column, so the picker can be squeezed to the dialog's 90vh cap: the grid
-   gives up height before anything has to scroll (see time-grid.module.css). */
-.time-grid-modal .modal-body {
-  flex-direction: column;
-  align-items: stretch;
-}
-
 /* "Include async classes" sits beside Done, so the two centre on one line. */
 .time-grid-modal .modal-footer {
   align-items: center;
@@ -706,104 +346,184 @@ html.is-mobile .section-enrollment-waitlist {
 
 /* The off track is --color-border, which nearly matches the footer's own
    background; mix in the secondary text colour so it reads as a switch. */
-.time-grid-modal .modal-footer .filter-toggle:not(:checked) {
+.time-grid-modal .modal-footer .toggle-switch:not(:checked) {
   background: color-mix(in srgb, var(--color-text-secondary) 45%, transparent);
 }
 
+/* The 90% would leave the picker 260px wide at 320px; a phone gets the
+   backdrop's full width, like every other dialog. */
+html.is-mobile .time-grid-modal .modal-dialog {
+  width: 100%;
+}
+
 /* Phones stack the footer with Done on top; keep the toggle at the right. */
-html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
+html.is-mobile .time-grid-modal .modal-footer .toggle-switch-label {
   align-self: flex-end;
 }
 
-/* Add/Edit Event: the form's day pills, term toggles and start/end time row all
-   crowd at the 500px default, so this one runs about twice as wide. */
+/* Shown while a file is dragged over a modal that accepts one. */
+.modal-dialog {
+  position: relative;
+}
+
+.modal-drop-overlay {
+  position: absolute;
+  inset: 0.5rem;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border: 3px dashed var(--color-primary);
+  border-radius: var(--radius-control);
+  /* Opaque: rows showing through crowd the label, worst in High Contrast. */
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  padding: var(--space-4);
+}
+
+/* The same over the whole page, where any page takes a file. */
+.file-drop-overlay {
+  position: fixed;
+  inset: 0.5rem;
+  z-index: 1100; /* over the header */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border: 3px dashed var(--color-primary);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-background) 97%, transparent);
+  color: var(--color-text);
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  padding: var(--space-4);
+}
+
+.file-drop-overlay small {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+}
+
 .modal-dialog.local-event-dialog {
-  max-width: 1000px;
+  max-width: 680px;
+  --dialog-inset: clamp(var(--space-6), 6vw, var(--space-12));
+}
+
+/* Give the form breathing room without forcing a scroll on short screens. */
+@media (min-width: 600px) {
+  .local-event-dialog .modal-body {
+    gap: clamp(var(--space-4), 10dvh - 56px, var(--space-6));
+    padding-block: clamp(var(--space-4), 10dvh - 56px, var(--space-8));
+  }
+}
+
+.modal-dialog.calendar-events-dialog,
+.modal-dialog.ics-import-dialog {
+  max-width: 640px;
 }
 
 .filter-modal-body {
-  padding: 1rem 0;
-  flex-direction: column;
-  align-items: stretch;
-  max-height: 60vh;
-  overflow-y: auto;
+  max-height: 60dvh;
 }
 
-.filter-sections {
+.filter-sections,
+.more-section-body {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--space-4);
 }
 
-.filter-section {
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  overflow: visible;
-  margin: 0 1rem;
+.modal-section {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  padding: var(--space-4);
 }
 
-.filter-section-header {
-  background: var(--color-secondary);
-  padding: 0.75rem 1rem;
+.modal-section-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius) var(--effect-border-radius) 0 0;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
-.filter-section-title {
+.modal-section-title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-card);
+  font-weight: var(--font-weight-heavy);
   color: var(--color-text);
 }
 
-.filter-section-actions {
+.modal-section-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
-.filter-select-all,
-.filter-select-none {
-  background: none;
+.more-section-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-secondary);
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
   color: var(--color-text);
-  padding: 0.25rem 0.5rem;
-  border-radius: calc(var(--effect-border-radius) / 2);
-  font-size: 0.8rem;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  text-align: left;
   cursor: pointer;
   transition: var(--effect-transition);
 }
 
-.filter-select-all:hover,
-.filter-select-none:hover {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
+.more-section-toggle:hover {
   border-color: var(--color-primary);
 }
 
-.filter-section-content {
-  padding: 1rem;
-  background: var(--color-surface);
-  border-radius: 0 0 var(--effect-border-radius) var(--effect-border-radius);
+.more-section-label {
+  flex: 1;
+}
+
+.more-section-badge {
+  padding: 0.1rem var(--space-2);
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-caption);
+}
+
+.more-section-toggle.open .more-section-chevron {
+  transform: rotate(180deg);
+}
+
+.more-section-body {
+  padding-top: var(--space-4);
 }
 
 /* Second (and later) visually distinct group inside a filter section. */
 .filter-subsection {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 
 .filter-search-container {
   position: relative;
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
   z-index: 50;
 }
 
 .filter-checkbox-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 0.5rem;
+  gap: var(--space-2);
   max-height: 200px;
   overflow-y: auto;
 }
@@ -815,12 +535,12 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   width: 20px;
   height: 20px;
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   cursor: pointer;
   position: relative;
   margin: 0;
-  transition: all 0.2s ease;
+  transition: var(--effect-transition);
   flex-shrink: 0;
 }
 
@@ -835,48 +555,32 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), 0.2);
 }
 
-.department-checkbox:checked {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-
-.department-checkbox:checked::before {
-  content: '✓';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 14px;
-  font-weight: bold;
-  color: var(--color-text-inverse);
-  line-height: 1;
-}
-
+.department-checkbox:checked,
 .department-checkbox:indeterminate {
   background: var(--color-primary);
   border-color: var(--color-primary);
 }
 
+.department-checkbox:checked::before,
 .department-checkbox:indeterminate::before {
-  content: '-';
+  content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 16px;
-  font-weight: bold;
-  color: var(--color-text-inverse);
-  line-height: 1;
+  inset: 0;
+  background: var(--color-mark);
+  mask: url('../../assets/icons/check.svg') center / contain no-repeat;
+}
+
+.department-checkbox:indeterminate::before {
+  mask-image: url('../../assets/icons/minus.svg');
 }
 
 .department-checkbox-label {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   cursor: pointer;
-  padding: 0.5rem;
-  border-radius: var(--effect-border-radius);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
   transition: var(--effect-transition);
   min-height: 44px;
 }
@@ -897,22 +601,22 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
 }
 
 .department-checkbox-text {
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
   color: var(--color-text);
   user-select: none;
   font-weight: var(--font-weight-regular);
 }
 
 /* Availability Filter Toggle */
-.filter-toggle-label {
+.toggle-switch-label {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   cursor: pointer;
-  padding: 0.5rem;
+  padding: var(--space-2);
 }
 
-.filter-toggle {
+.toggle-switch {
   position: relative;
   /* Never squeezed by a long label beside it, so every switch is one size. */
   flex-shrink: 0;
@@ -920,18 +624,23 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   height: 24px;
   appearance: none;
   background: var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-dialog);
   outline: none;
   cursor: pointer;
   transition: var(--effect-transition);
   margin: 0;
 }
 
-.filter-toggle:checked {
+.toggle-switch:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.toggle-switch:checked {
   background: var(--color-primary);
 }
 
-.filter-toggle::before {
+.toggle-switch::before {
   content: '';
   position: absolute;
   top: 2px;
@@ -945,12 +654,12 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   transition: var(--effect-transition);
 }
 
-.filter-toggle:checked::before {
+.toggle-switch:checked::before {
   transform: translateX(26px);
 }
 
-.filter-toggle-text {
-  font-size: 0.9rem;
+.toggle-switch-text {
+  font-size: var(--font-size-detail);
   color: var(--color-text);
   user-select: none;
 }
@@ -959,12 +668,12 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
 .filter-range-container {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .filter-range-inputs {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .filter-range-inputs > .field {
@@ -973,25 +682,8 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
 
 .filter-quick-select {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
-}
-
-.filter-quick-btn {
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-radius: var(--effect-border-radius);
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: var(--effect-transition);
-}
-
-.filter-quick-btn:hover {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border-color: var(--color-primary);
 }
 
 .professor-dropdown {
@@ -1002,14 +694,14 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-top: none;
-  border-radius: 0 0 var(--effect-border-radius) var(--effect-border-radius);
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
   max-height: 200px;
   overflow-y: auto;
   z-index: 90;
   box-shadow: var(--effect-shadow-large);
 }
 
-/* Real <button>s now, so reset default button chrome. */
+/* Real <button>s, so reset the default button chrome. */
 .professor-option {
   display: block;
   width: 100%;
@@ -1018,11 +710,11 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
   border: none;
   font: inherit;
   color: inherit;
-  padding: 0.5rem;
+  padding: var(--space-2);
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
   color: var(--color-text);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-rule);
   transition: var(--effect-transition);
 }
 
@@ -1035,30 +727,28 @@ html.is-mobile .time-grid-modal .modal-footer .filter-toggle-label {
 }
 
 .filter-modal .modal-footer {
-  display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface-elevated);
-  flex-shrink: 0;
-  margin: 0;
 }
 
 .filter-preview {
-  font-size: 0.9rem;
+  /* A basis of its own: with none it shrank to its longest word (46px wide, 5
+     lines) beside the buttons. Below ~10rem it wraps onto its own row. */
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
 }
 
 .filter-actions {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
-.filter-count {
+.modal-title-count {
   color: var(--color-primary);
   font-weight: var(--font-weight-medium);
-  font-size: 0.9rem;
+  font-size: var(--font-size-detail);
 }
 
 /* A phone's Filter modal is a full screen, edge to edge: the backdrop's inset
@@ -1095,24 +785,20 @@ html.is-mobile .filter-modal-body {
 
 html.is-mobile .filter-checkbox-grid {
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 html.is-mobile .filter-range-inputs {
   flex-direction: column;
 }
 
-html.is-mobile .filter-section-header {
-  padding: 0.5rem 0.75rem;
-}
-
-html.is-mobile .filter-section-content {
-  padding: 0.75rem;
+html.is-mobile .modal-section {
+  padding: var(--space-3);
 }
 
 html.is-mobile .filter-modal .modal-footer {
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
   align-items: stretch;
 }
 
@@ -1120,32 +806,44 @@ html.is-mobile .filter-actions {
   width: 100%;
   justify-content: space-between;
 }
+
+/* The shared full-width phone button would put each on a row of its own; they
+   share one row instead, and wrap only when it is too narrow for both. */
+html.is-mobile .filter-actions .btn {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+/* The preview's row basis (10rem) would be a height in this column. */
+html.is-mobile .filter-preview {
+  flex: none;
+}
 /* ===== RMP Filter Range Sliders ===== */
 .filter-slider-container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  padding: 0.5rem 0;
+  gap: var(--space-6);
+  padding: var(--space-2) 0;
 }
 
 /* Field supplies the label and the flex column; only the rhythm belongs here.
    input.css loads after this file (style.css:25 vs :20), so the extra class is
    needed to win at equal specificity - same hack as main-content.css:119. */
 .field.filter-slider-group {
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .filter-slider-values {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
+  gap: var(--space-2);
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
 }
 
 .filter-slider-values span:first-child,
 .filter-slider-values span:nth-child(3) {
-  font-weight: 600;
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
   min-width: 2.5rem;
   text-align: center;
@@ -1155,268 +853,186 @@ html.is-mobile .filter-actions {
    rendered as raw body text. Not Field hints - .filter-input-hint is a unit
    suffix inside a readout, .filter-hint is a section note. */
 .filter-input-hint {
-  font-size: 0.8rem;
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
 
 .filter-hint {
-  margin-top: 0.5rem;
-  font-size: 0.8rem;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
 
 /* ===== Segmented Control (3-position switch) ===== */
-.filter-segmented-control {
+.segmented-control {
   display: flex;
-  background: var(--color-border);
-  border-radius: var(--effect-border-radius);
-  padding: 3px;
-  gap: 3px;
+  background: var(--color-background);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  padding: var(--space-1);
+  gap: var(--space-1);
+}
+
+.segmented-sub {
+  margin-top: var(--space-2);
+}
+
+/* Five buttons across a phone-width modal: let them shrink below their
+   content width and trim the side padding so "4000" is not clipped. */
+.segmented-sub .segmented-btn {
+  min-width: 0;
+  padding-inline: var(--space-1);
 }
 
 .segmented-btn {
   flex: 1;
-  padding: 0.5rem 0.75rem;
-  border: none;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  border-radius: calc(var(--effect-border-radius) - 2px);
-  transition: all 0.2s ease;
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-small);
 }
 
-.segmented-btn:hover:not(.active) {
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.segmented-btn.active {
-  background: var(--color-primary);
-  color: white;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-}
-
-/* Term filter row (inline with course level) */
-.filter-term-row {
+.term-row {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   justify-content: space-between;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-border);
 }
 
-.filter-term-row .filter-term-label {
+.term-toggle {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-2);
   cursor: pointer;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   background: var(--color-background);
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
+  border-radius: var(--radius-control);
   transition: var(--effect-transition);
 }
 
-.filter-term-row .filter-term-label:hover {
+.term-toggle:hover {
   border-color: var(--color-primary);
 }
 
-.filter-term-row .filter-toggle {
+.toggle-switch--compact {
   width: 44px;
   height: 22px;
 }
 
-.filter-term-row .filter-toggle::before {
+.toggle-switch--compact::before {
   width: 18px;
   height: 18px;
 }
 
-.filter-term-row .filter-toggle:checked::before {
+.toggle-switch--compact:checked::before {
   transform: translateX(22px);
 }
 
-.filter-term-text {
-  font-size: 1rem;
-  font-weight: 600;
+.term-toggle-text {
+  font-size: var(--font-size-card);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text);
   user-select: none;
 }
 
 @media (max-width: 700px) {
-  .filter-term-row .filter-toggle {
-    display: none;
+  .term-toggle .toggle-switch {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
   }
 
-  .filter-term-row .filter-term-label {
+  .term-toggle:has(:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .term-toggle {
+    position: relative;
     gap: 0;
   }
 
-  .filter-term-row .filter-toggle:checked + .filter-term-text {
-    color: var(--color-text-inverse);
-  }
-
-  .filter-term-row .filter-term-label:has(input:checked) {
+  .term-toggle:has(input:checked) {
     background: var(--color-primary);
     border-color: var(--color-primary);
   }
 
-  .filter-term-row .filter-term-label:has(input:checked) .filter-term-text {
+  .term-toggle:has(input:checked) .term-toggle-text {
     color: var(--color-text-inverse);
   }
 }
 
-.changelog-modal-body {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.5rem;
-  padding: 1.5rem;
-}
-
-.changelog-entry {
-  width: 100%;
-}
-
-.changelog-date {
-  margin: 0 0 0.75rem 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--color-primary);
-  border-bottom: 2px solid var(--color-primary);
-  padding-bottom: 0.5rem;
-}
-
-.changelog-list {
-  margin: 0;
-  padding-left: 1.5rem;
-  list-style: disc;
-}
-
-.changelog-item {
-  margin-bottom: 0.5rem;
-  color: var(--color-text);
-  line-height: 1.6;
-  font-size: 0.95rem;
-}
-
-.changelog-section {
-  margin-bottom: 1rem;
-}
-
-.changelog-section-title {
-  margin: 0 0 0.5rem 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.changelog-empty {
-  text-align: center;
-  color: var(--color-text-secondary);
-  font-style: italic;
-}
-
-html.is-mobile .changelog-modal-body {
-  padding: 1rem;
-  gap: 1rem;
-}
-
 .tutorials-modal-body {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.75rem;
-  padding: 1.5rem;
+  gap: var(--space-2);
 }
 
 .tutorials-modal-body .btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.filter-clear-btn {
-  margin-top: 0.5rem;
-  padding: 0.4rem 0.8rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  cursor: pointer;
-  font-size: 0.85rem;
-  color: var(--color-text-secondary);
-  transition: var(--effect-transition);
-}
-
-.filter-clear-btn:hover {
-  background: var(--color-surface-hover);
+  justify-content: flex-start;
+  padding-block: var(--space-3);
 }
 
 .as-course-picker-body {
-  padding: 1rem;
-  max-height: 60vh;
-  overflow-y: auto;
-  flex-direction: column;
-  align-items: stretch;
+  max-height: 60dvh;
 }
 
 .as-picker-hint {
-  margin: 0 0 1rem;
+  margin: 0;
   color: var(--color-text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--font-size-detail);
 }
 
 .as-course-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .as-course-card {
   display: flex;
   align-items: center;
   border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius-large);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    opacity 0.15s ease,
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: var(--effect-transition);
   overflow: hidden;
-  opacity: 0.45;
   user-select: none;
+}
+
+.as-course-card:hover {
+  background: var(--color-surface-hover);
 }
 
 .as-course-card.selected {
   border-color: var(--color-primary);
-  box-shadow: var(--effect-shadow-hover);
-  transform: translateX(6px);
-  opacity: 1;
+  background: var(--color-primary-background);
 }
 
 .as-course-card-accent {
   width: 8px;
+  align-self: stretch;
   flex-shrink: 0;
 }
 
 .as-course-card-content {
-  padding: 0.6rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: var(--space-1);
   min-width: 0;
   flex: 1;
 }
 
 .as-course-code {
-  font-weight: 600;
-  font-size: 0.85rem;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-card);
   color: var(--color-text);
 }
 
 .as-course-name {
-  font-size: 0.78rem;
+  font-size: var(--font-size-detail);
   color: var(--color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -1424,585 +1040,78 @@ html.is-mobile .changelog-modal-body {
 }
 
 .as-course-year {
-  font-size: 0.75rem;
+  font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
 
 .as-card-terms {
-  padding: 0 1rem;
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 0 var(--space-4);
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
-/* The selectable term badges are buttons; undo the UA button styles that
-   .term-badge doesn't already set, so they match the span badges. */
-.as-card-terms button {
-  margin: 0;
-  line-height: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  -webkit-appearance: none;
-  appearance: none;
+/* A phone-width card is too narrow for code, name and term pills in one row:
+   the pills (flex-shrink: 0) squeezed the name to a few letters and pushed
+   the code into them. The pills drop to their own row under the text, the
+   accent stays a full-height stripe. */
+@media (max-width: 560px) {
+  .as-course-card {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .as-course-card-accent {
+    grid-row: 1 / span 2;
+  }
+
+  .as-card-terms {
+    grid-column: 2;
+    justify-content: flex-start;
+    padding: 0 var(--space-3) var(--space-2);
+  }
+}
+
+@media (max-width: 560px), (pointer: coarse) {
+  .as-card-terms {
+    --badge-size: 44px;
+  }
 }
 
 /* `.as-card-terms .term-badge.selected` lived here; `.term-badge` is hashed by
    course-list.module.css now, so that rule moved there. */
 
-/* ---- Course finder modal ----
-   Replaces what used to be a right-hand pane on the Degree page. That pane cost
-   the bucket grid a column permanently to answer a question asked occasionally;
-   as a modal it can be far wider, and the grid keeps its width.
-
-   Wide on purpose: the rows are short, so a grid of them reads much better than
-   one long narrow list. */
-.course-finder-modal .modal-dialog {
-  max-width: 1100px;
-  width: 100%;
-}
-
-.course-finder-modal .modal-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: 82vh;
-}
-
-/* Search and grouping live in the header, so the body is all results. */
-.course-finder-header {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.course-finder-header .modal-title {
-  flex-shrink: 0;
-}
-
-.course-finder-search {
-  flex: 1;
-  min-width: 12rem;
-  padding: 0.4rem 0.7rem;
-  font-family: inherit;
-  font-size: 0.9rem;
-  color: var(--color-text);
-  background: var(--color-background-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-}
-
-.course-finder-search:focus-visible {
-  border-color: var(--color-primary);
-  outline: none;
-}
-
-.course-finder-sort {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-  padding: 0.4rem 0.7rem;
-  font-family: inherit;
-  font-size: 0.85rem;
-  color: var(--color-text-secondary);
-  background: var(--color-background-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    color 0.2s ease;
-}
-
-.course-finder-sort-icon {
-  display: flex;
-  align-items: center;
-}
-
-.course-finder-sort-icon svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.course-finder-sort:hover,
-.course-finder-sort:focus-visible {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  outline: none;
-}
-
-.course-finder-body {
-  flex-direction: column;
-  align-items: stretch;
-  /* No gap and no top padding: a sticky heading pins to the padding box and its
-     background only covers its own box, so any space owned by the container
-     rather than by the heading is a strip a row shows through while it scrolls
-     underneath. All of the group spacing therefore lives in the heading's
-     padding-top and the row grid's padding-top. */
-  gap: 0;
-  overflow-y: auto;
-  min-height: 0;
-  padding-top: 0;
-}
-
-/* Sticky group headings, on the same idiom as .degree-rail-head: the band
-   paints the dialog's own surface, so a pinned heading occludes the rows
-   sliding under it rather than reading as a stripe of some other colour.
-   --color-surface-elevated cannot: it is lighter than the surface in wpi-dark
-   and darker than it in wpi-classic, so a band drawn in it is a bright slab in
-   one theme and a near-black one (under dark secondary text) in another.
-   Spacing is padding, never margin, for the reason given above. */
-.course-finder-group-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 1rem 0 0.5rem;
-  font-size: 0.7rem;
-  font-weight: var(--font-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--color-text-secondary);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* Same count-pill as .degree-rail-count, and for the same reason: a bare
-   dimmed number beside uppercase tracked text reads as part of the label. */
-.course-finder-group-count {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: normal;
-  padding: 0.1rem 0.35rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-}
-
-/* Jump straight to the section's bucket on the page behind. Only in the
-   by-bucket mode, where the heading IS the bucket and the cards under it drop
-   their own rows. */
-.course-finder-group-jump {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-left: auto;
-  padding: 0.15rem 0.45rem;
-  font-family: inherit;
-  font-size: 0.65rem;
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--effect-border-radius);
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    color 0.2s ease;
-}
-
-.course-finder-jump-icon {
-  width: 0.7rem;
-  height: 0.7rem;
-}
-
-.course-finder-group-jump:hover,
-.course-finder-group-jump:focus-visible {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  outline: none;
-}
-
-/* The width the modal exists for: short cards tiled, not stacked. */
-/* padding, not margin, so the gap under a pinned heading belongs to the grid
-   and rows slide through it instead of surfacing above the heading's rule. */
-.course-finder-rows {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 0.5rem;
-  padding-top: 0.6rem;
-}
-
-/* A card, not a line of text: an icon says where the course came from, the head
-   is one link to the catalog entry, and each bucket it counts toward is a row
-   carrying that bucket's own colour and progress. --cf-accent is the source
-   colour, set once per card and reused by the edge, the icon and the footer
-   label so all three agree without repeating four rules three times. */
-.course-finder-row {
-  --cf-accent: var(--color-text-secondary);
-  --cf-accent-bg: var(--color-background-alt);
-  display: flex;
-  flex-direction: column;
-  padding: 0.55rem 0.65rem;
-  font-size: 0.85rem;
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--cf-accent);
-  border-radius: var(--effect-border-radius);
-  background: var(--color-surface);
-  transition: border-color 0.2s ease;
-}
-
-.course-finder-row:hover {
-  border-color: var(--color-border-hover);
-  border-left-color: var(--cf-accent);
-}
-
-/* Same colour language as the bucket cards' left edge. */
-.course-finder-row-completed {
-  --cf-accent: var(--color-success);
-  --cf-accent-bg: var(--color-success-background);
-}
-.course-finder-row-transfer {
-  --cf-accent: var(--color-text-secondary);
-  --cf-accent-bg: var(--color-background-alt);
-}
-.course-finder-row-planned {
-  --cf-accent: var(--color-warning);
-  --cf-accent-bg: var(--color-warning-background);
-}
-.course-finder-row-schedule {
-  --cf-accent: var(--color-primary);
-  --cf-accent-bg: var(--color-primary-background);
-}
-
-/* One control over the whole head. The source badge spans both rows so the
-   title lines up under the code rather than under the icon. */
-.course-finder-open {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.5rem;
-  row-gap: 0.1rem;
-  align-items: start;
-  width: 100%;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  border: none;
-  cursor: pointer;
-  margin-bottom: 0.5rem;
-}
-
-.course-finder-open:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-  border-radius: calc(var(--effect-border-radius) / 2);
-}
-
-.course-finder-source {
-  grid-row: 1 / span 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.65rem;
-  height: 1.65rem;
-  border-radius: calc(var(--effect-border-radius) / 1.5);
-  color: var(--cf-accent);
-  background: var(--cf-accent-bg);
-}
-
-.course-finder-source-icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.course-finder-row-top {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.course-finder-code {
-  font-size: 0.9rem;
-  font-weight: var(--font-weight-bold);
-  white-space: nowrap;
-  transition: color 0.2s ease;
-}
-
-/* The head only advertises that it is a link on approach - a magnifier printed
-   on every card in a grid of thirty reads as decoration. */
-.course-finder-open-icon {
-  width: 0.8rem;
-  height: 0.8rem;
-  flex-shrink: 0;
-  color: var(--color-primary);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.course-finder-open:hover .course-finder-open-icon,
-.course-finder-open:focus-visible .course-finder-open-icon {
-  opacity: 1;
-}
-
-.course-finder-open:hover .course-finder-code,
-.course-finder-open:focus-visible .course-finder-code {
-  color: var(--color-primary);
-}
-
-.course-finder-row-tags {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
-.course-finder-credits {
-  font-size: 0.68rem;
-  font-variant-numeric: tabular-nums;
-  padding: 0.05rem 0.35rem;
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
-  border-radius: calc(var(--effect-border-radius) / 2);
-}
-
-/* Two lines, then clipped: titles vary from three words to fifteen, and a card
-   that grows with its title breaks the tiling the grid is here for. */
-.course-finder-row-title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--color-text-secondary);
-  line-height: 1.3;
-  font-size: 0.78rem;
-}
-
-.course-finder-row-buckets {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-bottom: 0.5rem;
-}
-
-/* Each bucket the course counts toward, as a row that both names it and shows
-   how close it is - the same status colour and the same three-segment bar its
-   card draws on the page behind. Transparent rather than painted: --color-
-   background-alt is identical to --color-surface in WPI Dark, so a filled row
-   would vanish into the card in exactly one theme. */
-.course-finder-bucket {
-  --cf-bucket: var(--color-text-secondary);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 3.25rem 0.7rem;
-  align-items: center;
-  gap: 0.45rem;
-  width: 100%;
-  margin: 0;
-  padding: 0.3rem 0.4rem;
-  font: inherit;
-  font-size: 0.72rem;
-  text-align: left;
-  color: var(--color-text);
-  background: none;
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--cf-bucket);
-  border-radius: calc(var(--effect-border-radius) / 1.5);
-}
-
-.course-finder-bucket.req-not_satisfied {
-  --cf-bucket: var(--color-danger);
-}
-.course-finder-bucket.req-in_progress {
-  --cf-bucket: var(--color-warning);
-}
-.course-finder-bucket.req-satisfied {
-  --cf-bucket: var(--color-success);
-}
-
-button.course-finder-bucket {
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    background 0.2s ease;
-}
-
-button.course-finder-bucket:hover,
-button.course-finder-bucket:focus-visible {
-  border-color: var(--color-primary);
-  border-left-color: var(--cf-bucket);
-  background: var(--color-primary-background);
-  outline: none;
-}
-
-.course-finder-bucket-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A plain --color-border track rather than the bucket cards' hatch: at 52px
-   wide the hatch stops reading as texture and starts reading as a barcode, and
-   a solid track in that same token is just as visible on every card colour. */
-.course-finder-bucket-bar {
-  display: flex;
-  height: 5px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--color-border);
-}
-
-/* An icon rather than a "->" glyph: a text arrow sits on the font's baseline,
-   which parked it visibly below the row's centre line however the cell was
-   aligned. An SVG's box is its own geometry, so grid centring lands exactly. */
-.course-finder-bucket-go {
-  display: flex;
-  align-items: center;
-  justify-self: end;
-  color: var(--color-primary);
-  opacity: 0;
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-
-.course-finder-bucket-go svg {
-  width: 0.7rem;
-  height: 0.7rem;
-}
-
-button.course-finder-bucket:hover .course-finder-bucket-go,
-button.course-finder-bucket:focus-visible .course-finder-bucket-go {
-  opacity: 1;
-  transform: translateX(2px);
-}
-
-/* Nothing to jump to, so it is a note rather than a control - dashed, to say
-   the slot is empty rather than filled. */
-.course-finder-bucket.is-unplaced {
-  --cf-bucket: var(--color-warning);
-  grid-template-columns: minmax(0, 1fr);
-  color: var(--color-warning);
-  background: var(--color-warning-background);
-  border-color: var(--color-warning);
-  border-style: dashed;
-  border-left-style: solid;
-}
-
-/* Source in words and the term it was taken, under a rule - the card's least
-   urgent line, and where the Assign control sits when there is one.
-   margin-top:auto pins it to the foot: grid rows are as tall as their tallest
-   card, so a one-bucket card beside a three-bucket one would otherwise leave
-   its rule floating halfway up the empty space. */
-.course-finder-row-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: auto;
-  padding-top: 0.4rem;
-  border-top: 1px solid var(--color-border);
-  font-size: 0.7rem;
-  color: var(--color-text-secondary);
-}
-
-.course-finder-row-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.course-finder-source-label {
-  font-size: 0.65rem;
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: var(--cf-accent);
-  white-space: nowrap;
-}
-
-.course-finder-term {
-  padding: 0.05rem 0.35rem;
-  border-radius: calc(var(--effect-border-radius) / 2);
-  background: var(--color-background-alt);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-html.is-mobile .course-finder-modal .modal-dialog {
-  max-width: 100%;
-}
-
-/* Phones: the title and close button on the first line, search and grouping
-   on the second; and a course's Assign beside its buckets rather than on a
-   row of its own under a rule. */
-@media (max-width: 560px) {
-  .course-finder-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.5rem;
-    padding: 0.75rem 0.5rem 0.75rem 1rem;
+/* A phone in landscape is under 500px tall, and the stacked footers above (a
+   full-width button per row, ~101px for the Filter modal) left a 199-229px body.
+   Keep each footer to one row there so the body gets the height back. */
+@media (max-height: 500px) {
+  html.is-mobile .modal-footer,
+  html.is-mobile .filter-modal .modal-footer {
+    flex-direction: row;
+    align-items: center;
+    padding: var(--space-2) var(--space-4);
   }
 
-  .course-finder-header .modal-close {
-    grid-column: 2;
-    grid-row: 1;
-    width: 44px;
-    height: 44px;
+  html.is-mobile .modal-footer .btn {
+    width: auto;
   }
 
-  .course-finder-search {
-    grid-column: 1;
-    grid-row: 2;
-    min-width: 0;
-    min-height: 44px;
-    font-size: 1rem;
+  html.is-mobile .filter-modal .modal-footer {
+    gap: var(--space-2) var(--space-3);
   }
 
-  .course-finder-sort {
-    grid-column: 2;
-    grid-row: 2;
-    min-height: 44px;
-    margin-right: 0.5rem;
+  html.is-mobile .filter-actions {
+    width: auto;
   }
 
-  .course-finder-sort-label {
-    display: none;
+  html.is-mobile .filter-preview {
+    flex: 1 1 10rem;
   }
 
-  .course-finder-body {
-    padding: 0 1rem 1rem;
-  }
-
-  .course-finder-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 0.5rem;
-  }
-
-  .course-finder-open {
-    grid-column: 1 / -1;
-  }
-
-  .course-finder-row-buckets {
-    grid-column: 1;
-    margin-bottom: 0;
-  }
-
-  .course-finder-row-foot {
-    grid-column: 2;
-    grid-row: 2;
-    flex-direction: column;
-    align-items: flex-end;
-    align-self: start;
-    gap: 0;
-    margin-top: 0;
-    padding-top: 0;
-    border-top: none;
-  }
-
-  /* Both are finger targets, and the same height keeps them on one line. */
-  .course-finder-bucket,
-  .course-finder-row-foot .assign-menu-trigger {
-    min-height: 40px;
+  html.is-mobile .filter-modal-body {
+    max-height: none;
   }
 }

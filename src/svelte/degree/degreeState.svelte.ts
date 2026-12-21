@@ -1,137 +1,181 @@
-import { SvelteSet } from 'svelte/reactivity';
-import type { DegreeBucketConfig, StudentRecord } from '../../types/degree';
-import { EMPTY_BUCKET_CONFIG } from '../../types/degree';
+import type { DegreeSheetConfig, StudentRecord } from '../../types/degree';
+import { EMPTY_SHEET_CONFIG } from '../../types/degree';
+import type {
+  SheetBox,
+  TrackingSheet,
+  TrackingSheetIndex,
+} from '../../types/trackingSheet';
 import {
-  buildBuckets,
-  computePlacements,
-  computeUnassigned,
-  UMBRELLA_CATEGORIES,
-  type DegreeBucket,
-  type DegreeTile,
-} from '../../services/degree/degreeBuckets';
+  chooseSheet,
+  type SheetChoice,
+} from '../../services/degree/sheet/sheetSelection';
 import {
-  buildCourseIndex,
-  type CourseIndexEntry,
-} from '../../services/degree/courseIndex';
+  buildSheetEntries,
+  type SheetEntry,
+} from '../../services/degree/sheet/sheetEntries';
 import {
-  effectiveProgress,
-  type EffectiveProgress,
-} from '../../services/degree/requirementProgress';
+  fillSheet,
+  type SheetFill,
+} from '../../services/degree/sheet/fillSheet';
 import { appState } from '../../core/state/appState.svelte';
-import { openModal } from '../../services/ui/uiState.svelte';
+
+type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+type PickView = Extract<SheetChoice, { kind: 'pick' }>;
+
+/** What the Degree page is showing. */
+type DegreePageView =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  /** The student has to say which sheet. */
+  | PickView
+  | { kind: 'sheet'; sheet: TrackingSheet };
+
+const NOTHING: Record<string, string> = {};
 
 /**
  * Reactive state for the Degree page.
  *
- * `record` (the Workday import) and `config` (the user's bucket layout and
- * placements) are both $state.raw: each is replaced wholesale and persisted, so
- * they must stay plain and structured-cloneable.
+ * `record` (the Workday import) and `config` (the student's work on the sheet)
+ * are $state.raw: each is replaced wholesale and persisted, so they must stay
+ * plain and structured-cloneable. The loaded sheet and index are raw too,
+ * since nothing edits them in place.
  *
  * Everything else derives from them plus appState.selectedCourses, so the
- * buckets and the rail track the active schedule live.
- *
- * `expanded` is the exception: transient view state, never persisted. It lives
- * here rather than in RequirementCard because RequirementList keys its {#each}
- * on bucket.id, so changing a status filter unmounts cards - a component-local
- * rune would silently forget which ones were open.
+ * sheet tracks the active schedule live.
  */
 class DegreeState {
   record = $state.raw<StudentRecord | null>(null);
   status = $state<'empty' | 'parsing' | 'ready' | 'error'>('empty');
   errorMessage = $state<string | null>(null);
 
-  /** Bucket layout + placements; persisted by DegreeBucketService. */
-  config = $state.raw<DegreeBucketConfig>(EMPTY_BUCKET_CONFIG);
+  /** Saved work has been read. Until then there is no sheet to write on. */
+  loaded = $state(false);
 
-  /** Imported + custom buckets, in display order. */
-  buckets = $derived.by<DegreeBucket[]>(() =>
-    buildBuckets(this.record, this.config),
+  /** Persisted by DegreeSheetService. */
+  config = $state.raw<DegreeSheetConfig>(EMPTY_SHEET_CONFIG);
+
+  index = $state.raw<TrackingSheetIndex | null>(null);
+  indexStatus = $state<LoadStatus>('idle');
+
+  /** The last sheet fetched; it only counts while its id is the chosen one. */
+  sheet = $state.raw<TrackingSheet | null>(null);
+  sheetStatus = $state<LoadStatus>('idle');
+
+  private workedSheets = $derived.by<string[]>(() => {
+    const { placed, written } = this.config;
+    return Object.keys(placed).filter(
+      id =>
+        Object.keys(placed[id]).length > 0 ||
+        Object.keys(written[id] ?? {}).length > 0,
+    );
+  });
+
+  choice = $derived.by<SheetChoice>(() =>
+    this.loaded
+      ? chooseSheet(
+          this.config.sheetId,
+          this.record,
+          this.index,
+          this.workedSheets,
+        )
+      : { kind: 'waiting' },
   );
 
-  /** Bucket id -> the courses placed in it. */
-  placements = $derived.by<Map<string, DegreeTile[]>>(() =>
-    computePlacements(
-      this.buckets,
+  view = $derived.by<DegreePageView>(() => {
+    const choice = this.choice;
+    if (choice.kind === 'pick') return choice;
+    if (choice.kind === 'waiting')
+      return this.indexStatus === 'error'
+        ? {
+            kind: 'error',
+            message: "WPI's tracking sheets could not be loaded.",
+          }
+        : { kind: 'loading' };
+    if (this.sheet?.id === choice.id)
+      return { kind: 'sheet', sheet: this.sheet };
+    return this.sheetStatus === 'error'
+      ? {
+          kind: 'error',
+          message: 'That tracking sheet could not be loaded.',
+        }
+      : { kind: 'loading' };
+  });
+
+  activeSheet = $derived.by<TrackingSheet | null>(() =>
+    this.view.kind === 'sheet' ? this.view.sheet : null,
+  );
+
+  /** Transcript courses, then the active schedule's. */
+  entries = $derived.by<SheetEntry[]>(() =>
+    buildSheetEntries(
+      this.record,
       appState.selectedCourses,
-      this.config.assignments,
+      appState.activeSchedule?.year ?? null,
     ),
   );
 
-  /**
-   * Bucket id -> its live progress from the courses placed in it. Computed once
-   * here so the status filter, the cards and the focus jump share one pass.
-   */
-  progressById = $derived.by<Map<string, EffectiveProgress>>(
+  /** Where the student put courses on the active sheet. */
+  placements = $derived.by<Record<string, string>>(
+    () => this.config.placed[this.activeSheet?.id ?? ''] ?? NOTHING,
+  );
+
+  /** What the student typed on the active sheet. */
+  written = $derived.by<Record<string, string>>(
+    () => this.config.written[this.activeSheet?.id ?? ''] ?? NOTHING,
+  );
+
+  fill = $derived.by<SheetFill | null>(() =>
+    this.activeSheet
+      ? fillSheet(this.activeSheet, this.entries, this.placements, this.written)
+      : null,
+  );
+
+  /** Entry key -> the box it sits in. */
+  boxOf = $derived.by<Map<string, string>>(
     () =>
       new Map(
-        this.buckets.map(b => [
-          b.id,
-          effectiveProgress(b, this.placements.get(b.id) ?? []),
-        ]),
+        Object.entries(this.fill?.placed ?? {}).map(([box, e]) => [e.key, box]),
       ),
   );
 
-  /** Bucket ids whose card is expanded to show every course. Not persisted. */
-  expanded = new SvelteSet<string>();
+  private heldKey = $state.raw<string | null>(null);
 
-  /**
-   * Whether the degree-wide buckets (Total Credits, Residency) are listed.
-   * Here rather than in RequirementList because the phone's Move sheet lists
-   * buckets too, and offers the same ones the page is showing.
-   */
-  showUmbrella = $state(false);
-
-  /** Whether the phone's "To place" list is open. Not persisted. */
-  toPlaceOpen = $state(true);
-
-  /** The course the phone's Move sheet is placing, while it is open. */
-  moving = $state.raw<string | null>(null);
-
-  /** Every course the page knows about, and which buckets hold it. */
-  courseIndex = $derived.by<CourseIndexEntry[]>(() =>
-    buildCourseIndex(this.buckets, this.placements, this.unassigned),
+  /** The course picked up and waiting for a box; the next box chosen gets it. */
+  held = $derived.by<SheetEntry | null>(
+    () => this.entries.find(e => e.key === this.heldKey) ?? null,
   );
 
-  /** Schedule courses still waiting to be placed. */
-  unassigned = $derived.by<DegreeTile[]>(() =>
-    computeUnassigned(
-      this.record,
-      appState.selectedCourses,
-      this.config.assignments,
-    ),
+  hold(entryKey: string | null): void {
+    this.heldKey = entryKey;
+  }
+
+  private autofillReport = $state.raw<{
+    placed: number;
+    fill: SheetFill | null;
+  } | null>(null);
+
+  /** How many courses the last autofill placed, until the sheet or the courses change. */
+  autofilled = $derived.by<number | null>(() =>
+    this.autofillReport?.fill === this.fill ? this.autofillReport.placed : null,
   );
+
+  reportAutofill(placed: number): void {
+    this.autofillReport = { placed, fill: this.fill };
+  }
+
+  private focusKey = $state.raw<string | null>(null);
+
+  /** The empty box the student was last in, which the status line talks about. */
+  focusedBox = $derived.by<SheetBox | null>(() =>
+    this.focusKey === null || this.fill?.placed[this.focusKey]
+      ? null
+      : (this.activeSheet?.boxes.find(b => b.key === this.focusKey) ?? null),
+  );
+
+  focusBox(key: string | null): void {
+    this.focusKey = key;
+  }
 }
 
 export const degreeState = new DegreeState();
-
-export function isExpanded(bucketId: string): boolean {
-  return degreeState.expanded.has(bucketId);
-}
-
-export function toggleExpanded(bucketId: string): void {
-  if (!degreeState.expanded.delete(bucketId))
-    degreeState.expanded.add(bucketId);
-}
-
-/**
- * Open the phone's Move sheet for a schedule course: the touch path for placing
- * it, standing in for both dragging and the Assign menu there.
- */
-export function openMoveSheet(courseId: string): void {
-  degreeState.moving = courseId;
-  openModal('move-course');
-}
-
-/**
- * The buckets a course can be placed in from the Move sheet or the Assign
- * menu: the ones the page is showing, so never a degree-wide bucket it hides -
- * unless the course already sits in it.
- */
-export function placeableBuckets(current: string | null): DegreeBucket[] {
-  return degreeState.buckets.filter(
-    b =>
-      degreeState.showUmbrella ||
-      !UMBRELLA_CATEGORIES.has(b.category) ||
-      b.id === current,
-  );
-}

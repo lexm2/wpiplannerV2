@@ -1,9 +1,6 @@
 <script lang="ts">
   import { appState } from '../../core/state/appState.svelte';
-  import {
-    buildConflictMatrix,
-    type BitMaskEngine,
-  } from '../../core/scheduling/BitMaskEngine';
+  import { buildConflictMatrix } from '../../core/scheduling/BitMaskEngine';
   import type { CourseColorService } from '../../services/scheduling/CourseColorService';
   import { schedulePreviewState } from './schedulePreviewState.svelte';
   import {
@@ -15,9 +12,14 @@
     scheduleRange,
     type TermBlocks,
   } from './scheduleGeometry';
+  import { untrack } from 'svelte';
+  import { TermBoundsService } from '../../utils/termBounds';
   import TermGrid from './TermGrid.svelte';
   import {
     TERMS,
+    goToTerm,
+    openingTerm,
+    placeTerm,
     termFocus,
     termMotion,
     toggleFocus,
@@ -25,14 +27,12 @@
 
   let {
     colorService,
-    conflictEngine,
     onOpenSectionInfo,
-    onOpenDeleteEvent,
+    onOpenEvent,
   }: {
     colorService: CourseColorService;
-    conflictEngine: BitMaskEngine | null;
     onOpenSectionInfo: (courseId: string, sectionNumber: string) => void;
-    onOpenDeleteEvent: (eventId: string) => void;
+    onOpenEvent: (eventId: string) => void;
   } = $props();
 
   // Selected courses with the committed wizard preview overlaid. Shape repair
@@ -48,9 +48,7 @@
   // One memoized conflict matrix over every committed section - rebuilds only
   // when the set of selected section CRNs changes.
   const conflictMap = $derived(
-    conflictEngine
-      ? buildConflictMatrix(collectSelectedSections(selected), conflictEngine)
-      : new Map<number, Set<number>>(),
+    buildConflictMatrix(collectSelectedSections(selected)),
   );
 
   const hoverCourse = $derived(
@@ -95,6 +93,41 @@
   });
 
   const range = $derived(scheduleRange(Object.values(blocksByTerm)));
+
+  const hasClasses = (term: string): boolean =>
+    blocksByTerm[term].blocks.some(b => b.kind === 'section');
+
+  // A focused grid (a phone's only layout) opens on the term the schedule is
+  // about, not always on A, which is over by the time most people use it. Runs
+  // again when the schedule changes, and while it is still empty (the saved
+  // schedule loads after the first render), until the reader pages themselves.
+  let placedFor: string | null | undefined;
+  let placedEmpty = false;
+  $effect(() => {
+    const id = appState.activeScheduleId;
+    const anyClasses = TERMS.some(hasClasses);
+    // The term bounds load after the schedule; course data lands after both.
+    const dataLoaded = appState.loadedDepartments.length > 0;
+    untrack(() => {
+      if (!dataLoaded) return;
+      if (id === placedFor && !(placedEmpty && anyClasses)) return;
+      placedFor = id;
+      placedEmpty = !anyClasses;
+      const bounds = TermBoundsService.getInstance();
+      const year =
+        appState.activeSchedule?.year ?? bounds.getCurrentAcademicYear();
+      placeTerm(
+        openingTerm(
+          hasClasses,
+          term =>
+            bounds.getTermDates(
+              term as 'A' | 'B' | 'C' | 'D',
+              year ?? undefined,
+            )?.end ?? null,
+        ),
+      );
+    });
+  });
 </script>
 
 <!-- Focus state, its zoom/page animation and the wheel/touch/key input that
@@ -116,9 +149,29 @@
       hidden={termFocus.term !== null && termFocus.term !== term}
       onToggleFocus={() => toggleFocus(term)}
       {onOpenSectionInfo}
-      {onOpenDeleteEvent}
+      {onOpenEvent}
     />
   {/each}
+  <!-- With one term filling the pane, the other three are otherwise reachable
+       only by a vertical swipe, the wheel or arrow keys. -->
+  {#if termFocus.term !== null}
+    <nav
+      class="term-pager"
+      aria-label="Terms"
+      style:--active-index={TERMS.indexOf(termFocus.term)}
+    >
+      {#each TERMS as term (term)}
+        <button
+          type="button"
+          class="term-pager-button"
+          class:has-classes={hasClasses(term)}
+          aria-current={termFocus.term === term ? 'true' : undefined}
+          aria-label={`${term} term${hasClasses(term) ? '' : ', no classes'}`}
+          onclick={() => goToTerm(term)}>{term}</button
+        >
+      {/each}
+    </nav>
+  {/if}
   {#if appState.scheduleGenerating}
     <div class="schedule-generating-overlay visible">
       <span class="auto-schedule-spinner"></span>

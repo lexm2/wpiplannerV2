@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, type App } from './fixtures';
 
 /**
  * The schedule sidebar's answer to "which course is this block?".
@@ -9,29 +9,18 @@ import { test, expect, type Page } from './fixtures';
  * makes the highlight worth drawing.
  */
 
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
 /**
  * Fill the sidebar past its own height, every course carrying a section so it
  * draws blocks on the grid to hover.
  */
-async function setupCrowdedSidebar(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
+async function setupCrowdedSidebar(app: App, page: Page): Promise<void> {
+  await app.open();
   await page.evaluate(async () => {
-    const services = (window as any).services;
+    const services = window.services;
     const cs = services.courseDataService
       .getAllDepartments()
-      .find((d: any) => d.abbreviation === 'CS');
+      .find(d => d.abbreviation === 'CS');
+    if (!cs) throw new Error('There is no CS department');
     for (const course of cs.courses.slice(0, 12)) {
       await services.courseSelectionService.selectCourse(course);
       const section = course.lectures?.[0]?.section;
@@ -75,53 +64,46 @@ async function offscreenCourseWithBlock(page: Page): Promise<string> {
   return id!;
 }
 
-test('reveals the hovered course in the schedule sidebar', async ({ page }) => {
-  await setupCrowdedSidebar(page);
+/**
+ * Only when it has to: a hover on a course already on screen must not shunt the
+ * list around under the reader, which is the whole reason the reveal asks for
+ * `block: 'nearest'` rather than centring what it names.
+ */
+test('reveals the hovered course in the schedule sidebar, only when it is out of view', async ({
+  app,
+  page,
+}) => {
+  await setupCrowdedSidebar(app, page);
+
+  const firstId = await page.evaluate(() =>
+    document
+      .querySelector('.schedule-course-item')!
+      .getAttribute('data-course-id')!,
+  );
+  const before = await scrollTop(page);
+  await page
+    .locator(`.section-block[data-course-id="${firstId}"]`)
+    .first()
+    .hover();
+  await expect(
+    page.locator(`.schedule-course-item[data-course-id="${firstId}"]`),
+  ).toHaveClass(/sidebar-course-highlighted/);
+  // Asserting that nothing moved needs a window for it to move in: the reveal
+  // scrolls smoothly, so an immediate read would pass on a list mid-flight.
+  await page.waitForTimeout(600);
+  expect(await scrollTop(page)).toBe(before);
 
   const courseId = await offscreenCourseWithBlock(page);
   const item = page.locator(
     `.schedule-course-item[data-course-id="${courseId}"]`,
   );
   await expect(item).not.toBeInViewport();
-
   await page
     .locator(`.section-block[data-course-id="${courseId}"]`)
     .first()
     .hover();
-
   await expect(item).toHaveClass(/sidebar-course-highlighted/);
   await expect(item).toBeInViewport({ ratio: 1 });
-});
-
-/**
- * Only when it has to: a hover on a course already on screen must not shunt the
- * list around under the reader, which is the whole reason the reveal asks for
- * `block: 'nearest'` rather than centring what it names.
- */
-test('leaves the sidebar alone when the hovered course is already visible', async ({
-  page,
-}) => {
-  await setupCrowdedSidebar(page);
-
-  const courseId = await page.evaluate(() =>
-    document
-      .querySelector('.schedule-course-item')!
-      .getAttribute('data-course-id')!,
-  );
-
-  const before = await scrollTop(page);
-  await page
-    .locator(`.section-block[data-course-id="${courseId}"]`)
-    .first()
-    .hover();
-
-  await expect(
-    page.locator(`.schedule-course-item[data-course-id="${courseId}"]`),
-  ).toHaveClass(/sidebar-course-highlighted/);
-  // Asserting that nothing moved needs a window for it to move in: the reveal
-  // scrolls smoothly, so an immediate read would pass on a list mid-flight.
-  await page.waitForTimeout(600);
-  expect(await scrollTop(page)).toBe(before);
 });
 
 /**
@@ -129,8 +111,11 @@ test('leaves the sidebar alone when the hovered course is already visible', asyn
  * pins it there. A reveal firing behind it would scroll the panel off screen -
  * with the overflow lock on, leaving no way back to the wizard.
  */
-test('holds the sidebar still while the wizard owns it', async ({ page }) => {
-  await setupCrowdedSidebar(page);
+test('holds the sidebar still while the wizard owns it', async ({
+  app,
+  page,
+}) => {
+  await setupCrowdedSidebar(app, page);
   const courseId = await offscreenCourseWithBlock(page);
 
   await page.locator('.schedule-course-header').first().click();

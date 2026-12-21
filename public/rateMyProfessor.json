@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-11-01T12:25:50.992Z",
+  "lastUpdated": "2026-12-20T22:44:41.908Z",
   "school": {
     "id": "1220",
     "name": "Worcester Polytechnic Institute",
@@ -104,18 +104,6 @@
       "profileUrl": "https://www.ratemyprofessors.com/professor/112547"
     },
     {
-      "id": "VGVhY2hlci0yOTM2OTc3",
-      "legacyId": 2936977,
-      "firstName": "Taimoor",
-      "lastName": "Afzal",
-      "department": "Engineering",
-      "avgRating": 5,
-      "avgDifficulty": 2,
-      "numRatings": 4,
-      "wouldTakeAgainPercent": 100,
-      "profileUrl": "https://www.ratemyprofessors.com/professor/2936977"
-    },
-    {
       "id": "VGVhY2hlci0yNzgyNDE1",
       "legacyId": 2782415,
       "firstName": "Taimoor",
@@ -126,6 +114,18 @@
       "numRatings": 1,
       "wouldTakeAgainPercent": 100,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2782415"
+    },
+    {
+      "id": "VGVhY2hlci0yOTM2OTc3",
+      "legacyId": 2936977,
+      "firstName": "Taimoor",
+      "lastName": "Afzal",
+      "department": "Engineering",
+      "avgRating": 5,
+      "avgDifficulty": 2,
+      "numRatings": 4,
+      "wouldTakeAgainPercent": 100,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/2936977"
     },
     {
       "id": "VGVhY2hlci0xOTE0NTMz",
@@ -171,7 +171,7 @@
       "department": "English & Writing",
       "avgRating": 5,
       "avgDifficulty": 1.7,
-      "numRatings": 19,
+      "numRatings": 20,
       "wouldTakeAgainPercent": 100,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2447586"
     },
@@ -232,7 +232,7 @@
       "avgRating": 1.8,
       "avgDifficulty": 2.5,
       "numRatings": 4,
-      "wouldTakeAgainPercent": 25,
+      "wouldTakeAgainPercent": 40,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2886502"
     },
     {
@@ -289,10 +289,10 @@
       "firstName": "Sakthikumar",
       "lastName": "Ambady",
       "department": "Biomedical Engineering",
-      "avgRating": 3.8,
-      "avgDifficulty": 3.3,
-      "numRatings": 11,
-      "wouldTakeAgainPercent": 83.3333,
+      "avgRating": 3.9,
+      "avgDifficulty": 3.2,
+      "numRatings": 12,
+      "wouldTakeAgainPercent": 85.7143,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1681186"
     },
     {
@@ -361,10 +361,10 @@
       "firstName": "Taylor",
       "lastName": "Andrews",
       "department": "Computer Science",
-      "avgRating": 3.1,
+      "avgRating": 3.2,
       "avgDifficulty": 2.8,
-      "numRatings": 30,
-      "wouldTakeAgainPercent": 50,
+      "numRatings": 31,
+      "wouldTakeAgainPercent": 53.125,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2929742"
     },
     {
@@ -457,9 +457,9 @@
       "firstName": "Sakire",
       "lastName": "Arslan Ay",
       "department": "Computer Science",
-      "avgRating": 4.8,
+      "avgRating": 4.7,
       "avgDifficulty": 2.7,
-      "numRatings": 6,
+      "numRatings": 7,
       "wouldTakeAgainPercent": 100,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2996776"
     },
@@ -841,10 +841,10 @@
       "firstName": "Källan",
       "lastName": "Berglund",
       "department": "Physics",
-      "avgRating": 1.3,
-      "avgDifficulty": 3.1,
-      "numRatings": 16,
-      "wouldTakeAgainPercent": 5.8824,
+      "avgRating": 1.4,
+      "avgDifficulty": 3.2,
+      "numRatings": 20,
+      "wouldTakeAgainPercent": 10,
       "profileUrl": "https://www.ratemyprofessors.com/professor/3032215"
     },
     {
@@ -999,8 +999,8 @@
       "department": "Mathematics",
       "avgRating": 4.8,
       "avgDifficulty": 2.8,
-      "numRatings": 71,
-      "wouldTakeAgainPercent": 97.619,
+      "numRatings": 72,
+      "wouldTakeAgainPercent": 97.6744,
       "profileUrl": "https://www.ratemyprofessors.com/professor/783683"
     },
     {
@@ -1105,10 +1105,10 @@
       "firstName": "Kristin",
       "lastName": "Boudreau",
       "department": "Humanities",
-      "avgRating": 3.7,
+      "avgRating": 4,
       "avgDifficulty": 2.3,
-      "numRatings": 3,
-      "wouldTakeAgainPercent": 66.6667,
+      "numRatings": 4,
+      "wouldTakeAgainPercent": 75,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2742544"
     },
     {
@@ -1275,7 +1275,7 @@
       "department": "Chemistry",
       "avgRating": 1.8,
       "avgDifficulty": 4,
-      "numRatings": 83,
+      "numRatings": 84,
       "wouldTakeAgainPercent": 20.6897,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1858515"
     },
@@ -1323,7 +1323,7 @@
       "department": "Chemistry",
       "avgRating": 4.5,
       "avgDifficulty": 3.6,
-      "numRatings": 65,
+      "numRatings": 66,
       "wouldTakeAgainPercent": 90.9091,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2547132"
     },
@@ -1364,15 +1364,27 @@
       "profileUrl": "https://www.ratemyprofessors.com/professor/2830396"
     },
     {
+      "id": "VGVhY2hlci01MTc1MTY3",
+      "legacyId": 5175167,
+      "firstName": "Radu",
+      "lastName": "Caeusu",
+      "department": "Engineering",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5175167"
+    },
+    {
       "id": "VGVhY2hlci0zMTE4MDU0",
       "legacyId": 3118054,
       "firstName": "Jielong",
       "lastName": "Cai",
       "department": "Engineering",
-      "avgRating": 3.4,
-      "avgDifficulty": 3.8,
-      "numRatings": 8,
-      "wouldTakeAgainPercent": 66.6667,
+      "avgRating": 3.6,
+      "avgDifficulty": 3.7,
+      "numRatings": 9,
+      "wouldTakeAgainPercent": 70,
       "profileUrl": "https://www.ratemyprofessors.com/professor/3118054"
     },
     {
@@ -1626,6 +1638,18 @@
       "numRatings": 0,
       "wouldTakeAgainPercent": -1,
       "profileUrl": "https://www.ratemyprofessors.com/professor/3138009"
+    },
+    {
+      "id": "VGVhY2hlci01MTk2MDQ4",
+      "legacyId": 5196048,
+      "firstName": "Olena",
+      "lastName": "Chernikova",
+      "department": "Physics",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5196048"
     },
     {
       "id": "VGVhY2hlci0xNjkzMTQ3",
@@ -1892,6 +1916,18 @@
       "profileUrl": "https://www.ratemyprofessors.com/professor/2577231"
     },
     {
+      "id": "VGVhY2hlci01MTg0MjM2",
+      "legacyId": 5184236,
+      "firstName": "Jane",
+      "lastName": "Coons",
+      "department": "Mathematics",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5184236"
+    },
+    {
       "id": "VGVhY2hlci0yMTc0NjE4",
       "legacyId": 2174618,
       "firstName": "Amalene",
@@ -1993,10 +2029,10 @@
       "firstName": "Joseph",
       "lastName": "Cullon",
       "department": "History",
-      "avgRating": 4.1,
+      "avgRating": 4.2,
       "avgDifficulty": 2.5,
-      "numRatings": 42,
-      "wouldTakeAgainPercent": 83.3333,
+      "numRatings": 44,
+      "wouldTakeAgainPercent": 83.7838,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1884625"
     },
     {
@@ -2606,9 +2642,9 @@
       "lastName": "Doytchinova",
       "department": "Mathematics",
       "avgRating": 4.1,
-      "avgDifficulty": 3,
-      "numRatings": 82,
-      "wouldTakeAgainPercent": 74.5455,
+      "avgDifficulty": 3.1,
+      "numRatings": 84,
+      "wouldTakeAgainPercent": 73.2143,
       "profileUrl": "https://www.ratemyprofessors.com/professor/542745"
     },
     {
@@ -2918,9 +2954,9 @@
       "lastName": "Engling",
       "department": "Computer Science",
       "avgRating": 4.7,
-      "avgDifficulty": 2.5,
-      "numRatings": 42,
-      "wouldTakeAgainPercent": 93.0233,
+      "avgDifficulty": 2.4,
+      "numRatings": 46,
+      "wouldTakeAgainPercent": 95.5556,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2517353"
     },
     {
@@ -2941,9 +2977,9 @@
       "firstName": "Michelle",
       "lastName": "Ephraim",
       "department": "Humanities",
-      "avgRating": 4.5,
+      "avgRating": 4.4,
       "avgDifficulty": 3,
-      "numRatings": 28,
+      "numRatings": 29,
       "wouldTakeAgainPercent": 83.3333,
       "profileUrl": "https://www.ratemyprofessors.com/professor/119819"
     },
@@ -3320,6 +3356,18 @@
       "profileUrl": "https://www.ratemyprofessors.com/professor/495116"
     },
     {
+      "id": "VGVhY2hlci01MTI4MTEx",
+      "legacyId": 5128111,
+      "firstName": "Charlotte",
+      "lastName": "Fowler",
+      "department": "Mathematics",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5128111"
+    },
+    {
       "id": "VGVhY2hlci0zMTY1MTE0",
       "legacyId": 3165114,
       "firstName": "Brittany",
@@ -3361,10 +3409,10 @@
       "firstName": "Kateryna",
       "lastName": "Friedman",
       "department": "Physics",
-      "avgRating": 1.9,
-      "avgDifficulty": 3.4,
-      "numRatings": 14,
-      "wouldTakeAgainPercent": 13.3333,
+      "avgRating": 3.4,
+      "avgDifficulty": 2.5,
+      "numRatings": 8,
+      "wouldTakeAgainPercent": 25,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2903213"
     },
     {
@@ -3556,7 +3604,7 @@
       "avgRating": 4,
       "avgDifficulty": 1.7,
       "numRatings": 3,
-      "wouldTakeAgainPercent": 66.6667,
+      "wouldTakeAgainPercent": 75,
       "profileUrl": "https://www.ratemyprofessors.com/professor/5065638"
     },
     {
@@ -3664,7 +3712,7 @@
       "avgRating": 3.6,
       "avgDifficulty": 1.6,
       "numRatings": 8,
-      "wouldTakeAgainPercent": 75,
+      "wouldTakeAgainPercent": 77.7778,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2460784"
     },
     {
@@ -3685,9 +3733,9 @@
       "firstName": "Rebecca",
       "lastName": "Gilchrest",
       "department": "Chemistry",
-      "avgRating": 0,
-      "avgDifficulty": 0,
-      "numRatings": 0,
+      "avgRating": 1,
+      "avgDifficulty": 4,
+      "numRatings": 1,
       "wouldTakeAgainPercent": 0,
       "profileUrl": "https://www.ratemyprofessors.com/professor/5077087"
     },
@@ -4096,7 +4144,7 @@
       "avgRating": 4.3,
       "avgDifficulty": 1.8,
       "numRatings": 17,
-      "wouldTakeAgainPercent": 76.9231,
+      "wouldTakeAgainPercent": 78.5714,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1914871"
     },
     {
@@ -4201,9 +4249,9 @@
       "firstName": "Alexander",
       "lastName": "Herbert",
       "department": "Humanities",
-      "avgRating": 4.6,
-      "avgDifficulty": 2.4,
-      "numRatings": 14,
+      "avgRating": 4.4,
+      "avgDifficulty": 2.3,
+      "numRatings": 17,
       "wouldTakeAgainPercent": 100,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2901169"
     },
@@ -4371,8 +4419,8 @@
       "department": "Mathematics",
       "avgRating": 3.3,
       "avgDifficulty": 3.3,
-      "numRatings": 125,
-      "wouldTakeAgainPercent": 39.1304,
+      "numRatings": 127,
+      "wouldTakeAgainPercent": 38.2979,
       "profileUrl": "https://www.ratemyprofessors.com/professor/71238"
     },
     {
@@ -4575,7 +4623,7 @@
       "department": "Social Science",
       "avgRating": 5,
       "avgDifficulty": 1.5,
-      "numRatings": 10,
+      "numRatings": 11,
       "wouldTakeAgainPercent": 100,
       "profileUrl": "https://www.ratemyprofessors.com/professor/3125029"
     },
@@ -4801,10 +4849,10 @@
       "firstName": "Snehalata",
       "lastName": "Kadam",
       "department": "Physics",
-      "avgRating": 3.5,
+      "avgRating": 3.4,
       "avgDifficulty": 2.6,
-      "numRatings": 55,
-      "wouldTakeAgainPercent": 75,
+      "numRatings": 58,
+      "wouldTakeAgainPercent": 72.4138,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2238776"
     },
     {
@@ -4815,7 +4863,7 @@
       "department": "Physics",
       "avgRating": 4.6,
       "avgDifficulty": 3.1,
-      "numRatings": 61,
+      "numRatings": 62,
       "wouldTakeAgainPercent": 93.3333,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2134010"
     },
@@ -4850,9 +4898,9 @@
       "lastName": "Kaminski",
       "department": "Chemistry",
       "avgRating": 1.9,
-      "avgDifficulty": 3.8,
-      "numRatings": 32,
-      "wouldTakeAgainPercent": 16.6667,
+      "avgDifficulty": 3.7,
+      "numRatings": 35,
+      "wouldTakeAgainPercent": 19.2308,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1441522"
     },
     {
@@ -4873,10 +4921,10 @@
       "firstName": "Nikhil",
       "lastName": "Karanjgaokar",
       "department": "Engineering",
-      "avgRating": 2.8,
-      "avgDifficulty": 4.6,
-      "numRatings": 9,
-      "wouldTakeAgainPercent": 60,
+      "avgRating": 2.9,
+      "avgDifficulty": 4.5,
+      "numRatings": 11,
+      "wouldTakeAgainPercent": 63.6364,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2136880"
     },
     {
@@ -5067,8 +5115,8 @@
       "department": "Mathematics",
       "avgRating": 4.8,
       "avgDifficulty": 2.6,
-      "numRatings": 30,
-      "wouldTakeAgainPercent": 96.7742,
+      "numRatings": 35,
+      "wouldTakeAgainPercent": 97.1429,
       "profileUrl": "https://www.ratemyprofessors.com/professor/3034983"
     },
     {
@@ -5281,10 +5329,10 @@
       "firstName": "Kenji",
       "lastName": "Kozai",
       "department": "Mathematics",
-      "avgRating": 3.7,
-      "avgDifficulty": 2.9,
-      "numRatings": 7,
-      "wouldTakeAgainPercent": 75,
+      "avgRating": 3.5,
+      "avgDifficulty": 3,
+      "numRatings": 10,
+      "wouldTakeAgainPercent": 70,
       "profileUrl": "https://www.ratemyprofessors.com/professor/5070056"
     },
     {
@@ -5404,7 +5452,7 @@
       "avgRating": 3.4,
       "avgDifficulty": 4.1,
       "numRatings": 38,
-      "wouldTakeAgainPercent": 75,
+      "wouldTakeAgainPercent": 76,
       "profileUrl": "https://www.ratemyprofessors.com/professor/703683"
     },
     {
@@ -5629,9 +5677,9 @@
       "firstName": "Kevin",
       "lastName": "Lewis",
       "department": "Writing",
-      "avgRating": 4.5,
+      "avgRating": 4.4,
       "avgDifficulty": 2.5,
-      "numRatings": 15,
+      "numRatings": 14,
       "wouldTakeAgainPercent": 92.8571,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2284548"
     },
@@ -5857,9 +5905,9 @@
       "firstName": "Richard",
       "lastName": "Lopez",
       "department": "Psychology",
-      "avgRating": 5,
-      "avgDifficulty": 2.8,
-      "numRatings": 4,
+      "avgRating": 4.2,
+      "avgDifficulty": 2.4,
+      "numRatings": 5,
       "wouldTakeAgainPercent": 80,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2868819"
     },
@@ -5965,9 +6013,9 @@
       "firstName": "Mitchell",
       "lastName": "Lutch",
       "department": "Music",
-      "avgRating": 2.3,
-      "avgDifficulty": 2.7,
-      "numRatings": 3,
+      "avgRating": 3,
+      "avgDifficulty": 2.5,
+      "numRatings": 4,
       "wouldTakeAgainPercent": 25,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2836452"
     },
@@ -6068,27 +6116,15 @@
       "profileUrl": "https://www.ratemyprofessors.com/professor/1528530"
     },
     {
-      "id": "VGVhY2hlci0yODQxODYz",
-      "legacyId": 2841863,
-      "firstName": "Sergey",
-      "lastName": "Makaroff",
-      "department": "Engineering",
-      "avgRating": 0,
-      "avgDifficulty": 0,
-      "numRatings": 0,
-      "wouldTakeAgainPercent": -1,
-      "profileUrl": "https://www.ratemyprofessors.com/professor/2841863"
-    },
-    {
       "id": "VGVhY2hlci0xMTk4NTA=",
       "legacyId": 119850,
       "firstName": "Sergey",
-      "lastName": "Makarov",
+      "lastName": "Makaroff",
       "department": "Engineering",
       "avgRating": 4.4,
       "avgDifficulty": 2.8,
-      "numRatings": 115,
-      "wouldTakeAgainPercent": 93.0233,
+      "numRatings": 117,
+      "wouldTakeAgainPercent": 90.9091,
       "profileUrl": "https://www.ratemyprofessors.com/professor/119850"
     },
     {
@@ -6099,8 +6135,8 @@
       "department": "Engineering",
       "avgRating": 3.5,
       "avgDifficulty": 3.9,
-      "numRatings": 69,
-      "wouldTakeAgainPercent": 69.7674,
+      "numRatings": 70,
+      "wouldTakeAgainPercent": 68.1818,
       "profileUrl": "https://www.ratemyprofessors.com/professor/73318"
     },
     {
@@ -6769,10 +6805,10 @@
       "firstName": "Rebecca",
       "lastName": "Moody",
       "department": "Religion",
-      "avgRating": 4.3,
-      "avgDifficulty": 2.9,
-      "numRatings": 16,
-      "wouldTakeAgainPercent": 94.1176,
+      "avgRating": 4.2,
+      "avgDifficulty": 2.8,
+      "numRatings": 18,
+      "wouldTakeAgainPercent": 88.8889,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2398534"
     },
     {
@@ -6853,10 +6889,10 @@
       "firstName": "Jennifer",
       "lastName": "Mortensen",
       "department": "Computer Science",
-      "avgRating": 2.8,
+      "avgRating": 2.6,
       "avgDifficulty": 3.1,
-      "numRatings": 19,
-      "wouldTakeAgainPercent": 45,
+      "numRatings": 21,
+      "wouldTakeAgainPercent": 42.8571,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2577339"
     },
     {
@@ -7057,9 +7093,9 @@
       "firstName": "Andre",
       "lastName": "Nachbin",
       "department": "Mathematics",
-      "avgRating": 2,
-      "avgDifficulty": 3,
-      "numRatings": 7,
+      "avgRating": 2.1,
+      "avgDifficulty": 2.8,
+      "numRatings": 8,
       "wouldTakeAgainPercent": 25,
       "profileUrl": "https://www.ratemyprofessors.com/professor/3007590"
     },
@@ -7132,7 +7168,7 @@
       "avgRating": 5,
       "avgDifficulty": 3,
       "numRatings": 2,
-      "wouldTakeAgainPercent": 100,
+      "wouldTakeAgainPercent": 66.6667,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2779345"
     },
     {
@@ -7179,7 +7215,7 @@
       "department": "Engineering",
       "avgRating": 1,
       "avgDifficulty": 5,
-      "numRatings": 2,
+      "numRatings": 3,
       "wouldTakeAgainPercent": 0,
       "profileUrl": "https://www.ratemyprofessors.com/professor/5075383"
     },
@@ -7228,7 +7264,7 @@
       "avgRating": 3.4,
       "avgDifficulty": 2.9,
       "numRatings": 18,
-      "wouldTakeAgainPercent": 66.6667,
+      "wouldTakeAgainPercent": 70,
       "profileUrl": "https://www.ratemyprofessors.com/professor/728967"
     },
     {
@@ -7322,8 +7358,8 @@
       "lastName": "Noviello",
       "department": "Physics",
       "avgRating": 5,
-      "avgDifficulty": 2.2,
-      "numRatings": 32,
+      "avgDifficulty": 2.1,
+      "numRatings": 35,
       "wouldTakeAgainPercent": 100,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2674846"
     },
@@ -7527,8 +7563,8 @@
       "department": "Chemistry",
       "avgRating": 4.8,
       "avgDifficulty": 2.1,
-      "numRatings": 14,
-      "wouldTakeAgainPercent": 93.3333,
+      "numRatings": 16,
+      "wouldTakeAgainPercent": 93.75,
       "profileUrl": "https://www.ratemyprofessors.com/professor/3036023"
     },
     {
@@ -7970,9 +8006,9 @@
       "lastName": "Posterro",
       "department": "Mathematics",
       "avgRating": 3.1,
-      "avgDifficulty": 2.6,
-      "numRatings": 25,
-      "wouldTakeAgainPercent": 36.8421,
+      "avgDifficulty": 2.5,
+      "numRatings": 30,
+      "wouldTakeAgainPercent": 39.1304,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2048718"
     },
     {
@@ -7981,10 +8017,10 @@
       "firstName": "Adam",
       "lastName": "Powell",
       "department": "Engineering",
-      "avgRating": 3.1,
+      "avgRating": 3.2,
       "avgDifficulty": 3.4,
-      "numRatings": 8,
-      "wouldTakeAgainPercent": 55.5556,
+      "numRatings": 9,
+      "wouldTakeAgainPercent": 50,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2720575"
     },
     {
@@ -8211,7 +8247,7 @@
       "department": "Mathematics",
       "avgRating": 4.2,
       "avgDifficulty": 3,
-      "numRatings": 53,
+      "numRatings": 54,
       "wouldTakeAgainPercent": 81.4815,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2409509"
     },
@@ -8332,7 +8368,7 @@
       "avgRating": 4.7,
       "avgDifficulty": 3.1,
       "numRatings": 61,
-      "wouldTakeAgainPercent": 86.6667,
+      "wouldTakeAgainPercent": 87.5,
       "profileUrl": "https://www.ratemyprofessors.com/professor/119375"
     },
     {
@@ -8509,10 +8545,10 @@
       "firstName": "Andre",
       "lastName": "Rosendo",
       "department": "Engineering",
-      "avgRating": 2,
-      "avgDifficulty": 4.4,
-      "numRatings": 7,
-      "wouldTakeAgainPercent": 25,
+      "avgRating": 1.9,
+      "avgDifficulty": 4.5,
+      "numRatings": 8,
+      "wouldTakeAgainPercent": 22.2222,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2884406"
     },
     {
@@ -8533,10 +8569,10 @@
       "firstName": "Jessica",
       "lastName": "Rosewitz",
       "department": "Engineering",
-      "avgRating": 4.4,
-      "avgDifficulty": 3.4,
-      "numRatings": 5,
-      "wouldTakeAgainPercent": 80,
+      "avgRating": 3.8,
+      "avgDifficulty": 3.5,
+      "numRatings": 6,
+      "wouldTakeAgainPercent": 66.6667,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2677730"
     },
     {
@@ -8823,8 +8859,8 @@
       "department": "Mathematics",
       "avgRating": 3.9,
       "avgDifficulty": 3.2,
-      "numRatings": 63,
-      "wouldTakeAgainPercent": 73.4375,
+      "numRatings": 65,
+      "wouldTakeAgainPercent": 73.8462,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2461718"
     },
     {
@@ -8870,8 +8906,8 @@
       "lastName": "Sarkis-Martins",
       "department": "Mathematics",
       "avgRating": 1.9,
-      "avgDifficulty": 3.4,
-      "numRatings": 58,
+      "avgDifficulty": 3.3,
+      "numRatings": 59,
       "wouldTakeAgainPercent": 10.2564,
       "profileUrl": "https://www.ratemyprofessors.com/professor/48966"
     },
@@ -8996,6 +9032,18 @@
       "profileUrl": "https://www.ratemyprofessors.com/professor/2932522"
     },
     {
+      "id": "VGVhY2hlci01MjA0OTA0",
+      "legacyId": 5204904,
+      "firstName": "Matthew",
+      "lastName": "Scinto",
+      "department": "Music",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5204904"
+    },
+    {
       "id": "VGVhY2hlci0zMDc1NDY5",
       "legacyId": 3075469,
       "firstName": "Andrew ",
@@ -9051,8 +9099,8 @@
       "department": "Mathematics",
       "avgRating": 1.8,
       "avgDifficulty": 3.6,
-      "numRatings": 68,
-      "wouldTakeAgainPercent": 27.7778,
+      "numRatings": 71,
+      "wouldTakeAgainPercent": 30,
       "profileUrl": "https://www.ratemyprofessors.com/professor/48081"
     },
     {
@@ -9063,7 +9111,7 @@
       "department": "Mathematics",
       "avgRating": 2.5,
       "avgDifficulty": 3.8,
-      "numRatings": 126,
+      "numRatings": 127,
       "wouldTakeAgainPercent": 37.2549,
       "profileUrl": "https://www.ratemyprofessors.com/professor/45997"
     },
@@ -9313,9 +9361,9 @@
       "firstName": "Michael",
       "lastName": "Smith",
       "department": "Mathematics",
-      "avgRating": 3.2,
+      "avgRating": 3.3,
       "avgDifficulty": 3.1,
-      "numRatings": 42,
+      "numRatings": 43,
       "wouldTakeAgainPercent": 58.1395,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2719544"
     },
@@ -9388,7 +9436,7 @@
       "avgRating": 3.3,
       "avgDifficulty": 3.6,
       "numRatings": 17,
-      "wouldTakeAgainPercent": 56.25,
+      "wouldTakeAgainPercent": 58.8235,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2121418"
     },
     {
@@ -9398,9 +9446,9 @@
       "lastName": "Song",
       "department": "Mathematics",
       "avgRating": 3.4,
-      "avgDifficulty": 2.9,
-      "numRatings": 16,
-      "wouldTakeAgainPercent": 64.7059,
+      "avgDifficulty": 2.8,
+      "numRatings": 17,
+      "wouldTakeAgainPercent": 66.6667,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2480504"
     },
     {
@@ -9637,9 +9685,9 @@
       "firstName": "Erica",
       "lastName": "Stults",
       "department": "Engineering",
-      "avgRating": 1.6,
+      "avgRating": 1.5,
       "avgDifficulty": 3.9,
-      "numRatings": 9,
+      "numRatings": 10,
       "wouldTakeAgainPercent": 0,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1991080"
     },
@@ -9702,6 +9750,18 @@
       "numRatings": 4,
       "wouldTakeAgainPercent": -1,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1360132"
+    },
+    {
+      "id": "VGVhY2hlci01MTgxMDc2",
+      "legacyId": 5181076,
+      "firstName": "Dachun",
+      "lastName": "Sun",
+      "department": "Computer Science",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5181076"
     },
     {
       "id": "VGVhY2hlci0zMTQ5NTE5",
@@ -9798,6 +9858,18 @@
       "numRatings": 4,
       "wouldTakeAgainPercent": 75,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2572992"
+    },
+    {
+      "id": "VGVhY2hlci01MTkwNjU4",
+      "legacyId": 5190658,
+      "firstName": "Shubbhi",
+      "lastName": "Taneja",
+      "department": "Computer Science",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5190658"
     },
     {
       "id": "VGVhY2hlci0zMDYyNzQ1",
@@ -9915,8 +9987,8 @@
       "department": "Mathematics",
       "avgRating": 2.6,
       "avgDifficulty": 4,
-      "numRatings": 61,
-      "wouldTakeAgainPercent": 27.7778,
+      "numRatings": 62,
+      "wouldTakeAgainPercent": 27.027,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1361677"
     },
     {
@@ -10324,7 +10396,7 @@
       "avgRating": 3.5,
       "avgDifficulty": 3,
       "numRatings": 7,
-      "wouldTakeAgainPercent": 66.6667,
+      "wouldTakeAgainPercent": 57.1429,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1799564"
     },
     {
@@ -10561,9 +10633,9 @@
       "firstName": "Zane",
       "lastName": "Weissman ",
       "department": "Engineering",
-      "avgRating": 3.5,
-      "avgDifficulty": 1.5,
-      "numRatings": 2,
+      "avgRating": 3.7,
+      "avgDifficulty": 1.7,
+      "numRatings": 3,
       "wouldTakeAgainPercent": 100,
       "profileUrl": "https://www.ratemyprofessors.com/professor/3081249"
     },
@@ -10576,7 +10648,7 @@
       "avgRating": 3.9,
       "avgDifficulty": 3.1,
       "numRatings": 30,
-      "wouldTakeAgainPercent": 70.8333,
+      "wouldTakeAgainPercent": 68,
       "profileUrl": "https://www.ratemyprofessors.com/professor/1625959"
     },
     {
@@ -10868,6 +10940,18 @@
       "profileUrl": "https://www.ratemyprofessors.com/professor/2100601"
     },
     {
+      "id": "VGVhY2hlci01MTg0MTI0",
+      "legacyId": 5184124,
+      "firstName": "Yuehui",
+      "lastName": "Xu",
+      "department": "Mathematics",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5184124"
+    },
+    {
       "id": "VGVhY2hlci0xNzA4NzM3",
       "legacyId": 1708737,
       "firstName": "Jamal",
@@ -10890,6 +10974,18 @@
       "numRatings": 96,
       "wouldTakeAgainPercent": 47.8261,
       "profileUrl": "https://www.ratemyprofessors.com/professor/70121"
+    },
+    {
+      "id": "VGVhY2hlci01MTI3NTM5",
+      "legacyId": 5127539,
+      "firstName": "Jiawei",
+      "lastName": "Yang",
+      "department": "Engineering",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5127539"
     },
     {
       "id": "VGVhY2hlci0yMjgzMjMy",
@@ -11020,7 +11116,7 @@
       "avgRating": 0,
       "avgDifficulty": 0,
       "numRatings": 0,
-      "wouldTakeAgainPercent": -1,
+      "wouldTakeAgainPercent": 100,
       "profileUrl": "https://www.ratemyprofessors.com/professor/5079627"
     },
     {
@@ -11065,11 +11161,23 @@
       "firstName": "Zhongqiang",
       "lastName": "Zhang",
       "department": "Mathematics",
-      "avgRating": 3.2,
-      "avgDifficulty": 2.9,
-      "numRatings": 20,
-      "wouldTakeAgainPercent": 42.8571,
+      "avgRating": 3.3,
+      "avgDifficulty": 3,
+      "numRatings": 23,
+      "wouldTakeAgainPercent": 47.8261,
       "profileUrl": "https://www.ratemyprofessors.com/professor/2286144"
+    },
+    {
+      "id": "VGVhY2hlci01MTUxMDMx",
+      "legacyId": 5151031,
+      "firstName": "Ziming",
+      "lastName": "Zhang",
+      "department": "computer science and electrical engineering",
+      "avgRating": 0,
+      "avgDifficulty": 0,
+      "numRatings": 0,
+      "wouldTakeAgainPercent": -1,
+      "profileUrl": "https://www.ratemyprofessors.com/professor/5151031"
     },
     {
       "id": "VGVhY2hlci0yOTk5NDE0",
@@ -11264,5 +11372,5 @@
       "profileUrl": "https://www.ratemyprofessors.com/professor/2109731"
     }
   ],
-  "totalProfessors": 938
+  "totalProfessors": 947
 }

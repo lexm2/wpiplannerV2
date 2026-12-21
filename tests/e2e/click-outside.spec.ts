@@ -1,5 +1,5 @@
 import { test, expect, type Page } from './fixtures';
-import { fileURLToPath } from 'node:url';
+import { PDF_JS_NOISE, openSheet } from './degreePage';
 
 /**
  * Every dropdown closes when you click anywhere outside it - including inside a
@@ -9,25 +9,6 @@ import { fileURLToPath } from 'node:url';
  */
 
 const PICKER = '[data-modal-type="schedule-picker"]';
-const fixture = fileURLToPath(
-  new URL('../fixtures/academic-progress-sample.xlsx', import.meta.url),
-);
-
-test.beforeEach(async ({ page }) => {
-  // Skip the first-visit welcome tutorial so it doesn't overlay the flow.
-  await page.addInitScript(() => localStorage.setItem('wpi_visited', '1'));
-});
-
-async function load(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForFunction(
-    () =>
-      (window as any).services?.courseDataService?.getAllDepartments()?.length >
-      0,
-    undefined,
-    { timeout: 30000 },
-  );
-}
 
 /** Modals rise in; clicking before that settles lands on stale coordinates. */
 const settleModal = (page: Page) =>
@@ -46,10 +27,8 @@ test.describe('schedule picker More options menu', () => {
   test.use({ viewport: { width: 1000, height: 700 } });
 
   async function openPicker(page: Page): Promise<void> {
-    await load(page);
     await page.evaluate(async () => {
-      const sms = (window as any).services.scheduleManagementService;
-      await sms.initialize();
+      const sms = window.services.scheduleManagementService;
       await sms.createNewSchedule('Second', { autoActivate: false });
     });
     await page.click('#settings-menu-btn');
@@ -61,43 +40,45 @@ test.describe('schedule picker More options menu', () => {
   const openMenu = (page: Page) =>
     page.locator(`${PICKER} [data-visible="true"]`);
 
-  test('closes on a click elsewhere inside the dialog', async ({ page }) => {
-    await openPicker(page);
-    await rows(page).first().getByTitle('More options').click();
-    await expect(openMenu(page)).toHaveCount(1);
-
-    await page.locator(`${PICKER} .modal-title`).click();
-    await expect(openMenu(page)).toHaveCount(0);
-    // The click was only spent on the menu: the picker stays open.
-    await expect(page.locator(PICKER)).toBeVisible();
-  });
-
-  test('its toggle button opens and closes it', async ({ page }) => {
+  test('closes on a click elsewhere, toggles, moves rows, and its items run', async ({
+    app,
+    page,
+  }) => {
+    await app.open();
     await openPicker(page);
     const more = rows(page).first().getByTitle('More options');
+
+    // A click elsewhere inside the dialog is spent on the menu only: the
+    // picker stays open.
+    await more.click();
+    await expect(openMenu(page)).toHaveCount(1);
+    await page.locator(`${PICKER} .modal-title`).click();
+    await expect(openMenu(page)).toHaveCount(0);
+    await expect(page.locator(PICKER)).toBeVisible();
+
+    // Its toggle button opens and closes it.
     await more.click();
     await expect(openMenu(page)).toHaveCount(1);
     await more.click();
     await expect(openMenu(page)).toHaveCount(0);
-  });
 
-  test("another row's toggle moves the menu there", async ({ page }) => {
-    await openPicker(page);
-    await rows(page).nth(0).getByTitle('More options').click();
+    // Another row's toggle moves the menu there. The lower row opens first:
+    // an open menu hangs over the rows below it.
     await rows(page).nth(1).getByTitle('More options').click();
+    await more.click();
     await expect(openMenu(page)).toHaveCount(1);
     await expect(
-      rows(page).nth(1).locator('[data-visible="true"]'),
+      rows(page).nth(0).locator('[data-visible="true"]'),
     ).toHaveCount(1);
-  });
+    await more.click();
+    await expect(openMenu(page)).toHaveCount(0);
 
-  test('its items still run', async ({ page }) => {
-    await openPicker(page);
+    // Its items still run.
     const row = rows(page).nth(1);
     await row.getByTitle('More options').click();
     await row
       .locator('[data-visible="true"]')
-      .getByRole('button', { name: 'Rename' })
+      .getByRole('menuitem', { name: 'Rename' })
       .click();
     await expect(openMenu(page)).toHaveCount(0);
     await expect(row.getByLabel('Schedule name')).toBeFocused();
@@ -109,75 +90,74 @@ test.describe('schedule picker More options menu', () => {
 test.describe('settings dropdown', () => {
   test.use({ viewport: { width: 1000, height: 700 } });
 
-  test('its toggle button opens and closes it', async ({ page }) => {
-    await load(page);
+  test('toggles, closes on any click outside, and its items still run', async ({
+    app,
+    page,
+  }) => {
+    await app.open();
     await page.click('#settings-menu-btn');
     await expect(settingsMenu(page)).toBeVisible();
     await page.click('#settings-menu-btn');
     await expect(settingsMenu(page)).toHaveCount(0);
-  });
 
-  test('closes on a click on the page', async ({ page }) => {
-    await load(page);
     await page.click('#settings-menu-btn');
     await expect(settingsMenu(page)).toBeVisible();
     await page.getByRole('textbox', { name: 'Search courses' }).click();
     await expect(settingsMenu(page)).toHaveCount(0);
-  });
 
-  test('closes on a click on a control that stops propagation', async ({
-    page,
-  }) => {
-    await load(page);
+    // On a control that stops propagation, a row further down: the open menu
+    // covers the first rows' buttons.
     await page.click('#settings-menu-btn');
     await expect(settingsMenu(page)).toBeVisible();
-    await bookmark(page).click();
+    await page.getByTitle('Add bookmark').nth(5).click();
     await expect(settingsMenu(page)).toHaveCount(0);
     // The click still reached the control.
     await expect(page.getByTitle('Remove bookmark')).toHaveCount(1);
-  });
 
-  test('its items still run, then it closes', async ({ page }) => {
-    await load(page);
     const name = page.locator('#current-theme-name');
     const before = await name.textContent();
     await page.click('#settings-menu-btn');
-    await page.click('#settings-theme-btn');
+    await settingsMenu(page)
+      .locator('[role="menuitemradio"][aria-checked="false"]')
+      .first()
+      .click();
     await expect(name).not.toHaveText(before ?? '');
     await expect(settingsMenu(page)).toHaveCount(0);
   });
 });
 
 test.describe('theme dropdown', () => {
-  test('its toggle button opens and closes it', async ({ page }) => {
-    await load(page);
+  test('toggles, closes on any click outside or Escape, and its options still apply', async ({
+    app,
+    page,
+  }) => {
+    await app.open();
     await page.click('#theme-dropdown');
     await expect(themeOptions(page)).toBeVisible();
     await page.click('#theme-dropdown');
     await expect(themeOptions(page)).toHaveCount(0);
-  });
 
-  test('closes on a click on the page', async ({ page }) => {
-    await load(page);
     await page.click('#theme-dropdown');
     await expect(themeOptions(page)).toBeVisible();
     await page.locator('.app-header h1').click();
     await expect(themeOptions(page)).toHaveCount(0);
-  });
 
-  test('closes on a click on a control that stops propagation', async ({
-    page,
-  }) => {
-    await load(page);
     await page.click('#theme-dropdown');
     await expect(themeOptions(page)).toBeVisible();
     await bookmark(page).click();
     await expect(themeOptions(page)).toHaveCount(0);
     await expect(page.getByTitle('Remove bookmark')).toHaveCount(1);
-  });
 
-  test('its options still apply, then it closes', async ({ page }) => {
-    await load(page);
+    await page.click('#theme-dropdown');
+    await expect(themeOptions(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(themeOptions(page)).toHaveCount(0);
+    await expect(page.locator('#theme-dropdown')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect(page.locator('#theme-dropdown')).toBeFocused();
+
     await page.click('#theme-dropdown');
     const option = themeOptions(page).locator(
       'button[data-theme-id]:not([class*="active"])',
@@ -191,83 +171,51 @@ test.describe('theme dropdown', () => {
   });
 });
 
-test.describe('assign menu', () => {
-  /** Import a transcript and put CS 1004 in the schedule, unplaced. */
-  async function setup(page: Page): Promise<void> {
-    await page.goto('/');
-    await page.click('#degree-tab');
-    await page.setInputFiles('#degree-import-file', fixture);
-    await page.locator('.degree-summary-title').waitFor();
-    const warning = page.locator('[data-modal-type="degree-import-warning"]');
-    await warning.getByRole('button', { name: 'Got it' }).click();
-    await warning.waitFor({ state: 'detached' });
-    await page.waitForFunction(
-      () =>
-        (window as any).services?.courseDataService?.getAllDepartments()
-          ?.length > 0,
-      undefined,
-      { timeout: 30000 },
-    );
-    await page.evaluate(async () => {
-      const services = (window as any).services;
-      const course = services.courseDataService
-        .getAllDepartments()
-        .find((d: any) => d.abbreviation === 'CS')
-        .courses.find((c: any) => c.number === '1004');
-      await services.courseSelectionService.selectCourse(course);
-    });
-    await expect(page.locator('.degree-rail-count')).toHaveText('1');
-  }
+test.describe('degree page menu', () => {
+  test.use({ expectedConsole: PDF_JS_NOISE });
 
-  const popup = (page: Page) => page.locator('.assign-menu-popup');
+  const menu = (page: Page) => page.locator('.sheet-menu');
+  const toggle = (page: Page) => page.locator('#degree-more-btn');
 
-  test('closes on a click on the page', async ({ page }) => {
-    await setup(page);
-    await page.locator('.degree-rail-list .assign-menu-trigger').click();
-    await expect(popup(page)).toBeVisible();
-    await page.locator('.degree-summary-title').click();
-    await expect(popup(page)).toHaveCount(0);
-  });
-
-  test('its toggle button opens and closes it', async ({ page }) => {
-    await setup(page);
-    const trigger = page.locator('.degree-rail-list .assign-menu-trigger');
-    await trigger.click();
-    await expect(popup(page)).toBeVisible();
-    await trigger.click();
-    await expect(popup(page)).toHaveCount(0);
-  });
-
-  test('closes on a click elsewhere inside the course finder', async ({
+  test('toggles, closes on a click on the sheet, and its items still run', async ({
+    app,
     page,
   }) => {
-    await setup(page);
-    await page.locator('#degree-course-search').click();
-    await settleModal(page);
-    const row = page.locator('.course-finder-row', { hasText: 'CS 1004' });
-    await row.locator('.assign-menu-trigger').click();
-    await expect(popup(page)).toBeVisible();
+    await openSheet(app, page);
+    await toggle(page).click();
+    await expect(menu(page)).toBeVisible();
+    await toggle(page).click();
+    await expect(menu(page)).toHaveCount(0);
 
-    await page.locator('#course-finder-search').click();
-    await expect(popup(page)).toHaveCount(0);
-    await expect(page.locator('.course-finder-modal')).toBeVisible();
+    await toggle(page).click();
+    await expect(menu(page)).toBeVisible();
+    await page.locator('.sheet-picture').click({ position: { x: 20, y: 20 } });
+    await expect(menu(page)).toHaveCount(0);
+
+    await toggle(page).click();
+    await page.getByRole('menuitem', { name: 'Clear Workday record' }).click();
+    await expect(menu(page)).toHaveCount(0);
+    await expect(page.locator('[data-modal-type="confirm"]')).toBeVisible();
   });
 
-  test('its items still run inside the course finder', async ({ page }) => {
-    await setup(page);
-    await page.locator('#degree-course-search').click();
-    await settleModal(page);
-    const row = page.locator('.course-finder-row', { hasText: 'CS 1004' });
-    await row.locator('.assign-menu-trigger').click();
-    // Keyboard: the drop-up's top items can sit under the sticky header.
-    await page
-      .locator(
-        '.assign-menu-item:has(.assign-menu-bucket-name:text-is("Core Requirement"))',
-      )
-      .press('Enter');
-    await expect(popup(page)).toHaveCount(0);
-    await expect(row.locator('.course-finder-bucket-name')).toHaveText(
-      'Core Requirement',
-    );
+  test('opens from the keyboard with focus inside, and Escape gives it back', async ({
+    app,
+    page,
+  }) => {
+    await openSheet(app, page);
+    await toggle(page).focus();
+    for (const [key, at] of [
+      ['Enter', 'first'],
+      ['ArrowDown', 'first'],
+      ['ArrowUp', 'last'],
+    ] as const) {
+      await page.keyboard.press(key);
+      await expect(
+        menu(page).locator('[role="menuitem"]:not(:disabled)')[at](),
+      ).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(menu(page)).toHaveCount(0);
+      await expect(toggle(page)).toBeFocused();
+    }
   });
 });

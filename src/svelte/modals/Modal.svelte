@@ -1,39 +1,38 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import ModalHeader from './ModalHeader.svelte';
+  import { backdropDismiss } from '../backdropDismiss';
   import { trapFocus } from './trapFocus';
   import { uiState } from '../../services/ui/uiState.svelte';
-  import { scrim, riseFade } from '../transitions';
+  import { fade } from 'svelte/transition';
+  import { scrim, riseFade, dur } from '../transitions';
+  import { fileDropTarget } from '../fileDropTarget';
 
   let {
     typeId,
-    closeOnBackdrop = true,
-    closeOnEscape = true,
     title,
-    header,
     showHeader = false,
-    hideClose = false,
     extraClass,
     dialogClass,
+    noTransform = false,
+    onFileDrop,
+    fileDropLabel = 'Drop to import calendar events',
     onRequestClose,
     children,
   }: {
     typeId: string;
-    closeOnBackdrop?: boolean;
-    closeOnEscape?: boolean;
-    title?: string;
-    /**
-     * Custom header content (receives `close`). Overrides the default
-     * title+close header. For modals with tabs/extra controls in the header.
-     */
-    header?: Snippet<[() => void]>;
+    title: string;
     /** Render the built-in `title` + close-button header inside the content. */
     showHeader?: boolean;
-    /** Hide the close button in the built-in header (e.g. forced-acknowledge modals). */
-    hideClose?: boolean;
     /** Extra class(es) on the backdrop, e.g. 'filter-modal' for width/scoping. */
     extraClass?: string;
-    /** Extra class(es) on the dialog, e.g. 'schedule-picker-modal-dialog no-transform'. */
+    /** Extra class(es) on the dialog, e.g. 'schedule-picker-modal-dialog'. */
     dialogClass?: string;
+    /** Keeps the fade but drops the rise, for dialogs with position:fixed descendants (a transform would become their containing block). */
+    noTransform?: boolean;
+    /** Makes the whole modal a drop target for a file. */
+    onFileDrop?: (file: File) => void;
+    fileDropLabel?: string;
     onRequestClose: () => void;
     children: Snippet<[() => void]>;
   } = $props();
@@ -44,20 +43,9 @@
   // there on why this is one `transition:` and not split in:/out:.
   //
   // `|global` because ModalLayer's {#each} unmounts us, so a local outro
-  // would never play. `no-transform` dialogs (position:fixed descendants)
-  // keep the fade but drop the rise, so they never become a containing block
-  // for those children.
-  const noTransform = $derived((dialogClass ?? '').includes('no-transform'));
+  // would never play.
 
-  function close(): void {
-    onRequestClose();
-  }
-
-  function backdropClick(event: MouseEvent): void {
-    if (closeOnBackdrop && event.target === event.currentTarget) {
-      close();
-    }
-  }
+  const backdrop = backdropDismiss(() => onRequestClose());
 
   function stop(event: MouseEvent): void {
     event.stopPropagation();
@@ -66,15 +54,17 @@
   // Escape is bound on the window, so every stacked dialog sees the same
   // event. Only the topmost closes, and not when something inside it already
   // used the key (preventDefault), such as cancelling an edit.
+  let fileOver = $state(false);
+
   const isTop = $derived(uiState.openModals.at(-1) === typeId);
 
   function onKeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;
-    if (closeOnEscape && isTop && event.key === 'Escape') {
+    if (isTop && event.key === 'Escape') {
       // Claimed, so window listeners that run after this one (the section
       // wizard) know the key was spent on the modal.
       event.preventDefault();
-      close();
+      onRequestClose();
     }
   }
 </script>
@@ -86,7 +76,11 @@
   class="modal-backdrop modal-container {extraClass ?? ''}"
   data-modal-type={typeId}
   transition:scrim|global
-  onclick={backdropClick}
+  onpointerdown={backdrop.press}
+  onclick={backdrop.click}
+  use:fileDropTarget={onFileDrop
+    ? { onActiveChange: active => (fileOver = active), onFile: onFileDrop }
+    : undefined}
 >
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus (dialog onclick only stops backdrop propagation) -->
   <div
@@ -98,20 +92,16 @@
     onclick={stop}
     use:trapFocus
   >
+    {#if fileOver}
+      <div class="modal-drop-overlay" transition:fade={{ duration: dur(150) }}>
+        <span>{fileDropLabel}</span>
+      </div>
+    {/if}
     <div class="modal-content">
-      {#if header}
-        {@render header(close)}
-      {:else if showHeader}
-        <div class="modal-header">
-          <h2 class="modal-title">{title}</h2>
-          {#if !hideClose}
-            <button class="modal-close" aria-label="Close" onclick={close}
-              >&times;</button
-            >
-          {/if}
-        </div>
+      {#if showHeader}
+        <ModalHeader {title} onClose={onRequestClose} />
       {/if}
-      {@render children(close)}
+      {@render children(onRequestClose)}
     </div>
   </div>
 </div>

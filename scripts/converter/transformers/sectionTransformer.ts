@@ -1,11 +1,9 @@
-/**
- * Transforms Workday section data into PlannerSection objects
- */
-
 import { WorkdaySection } from '../types/workdayTypes.js';
 import { PlannerSection, PlannerPeriod } from '../types/outputTypes.js';
 import { parseSectionDetails } from '../utils/timeParser.js';
 import { ConverterConfig } from '../ConverterConfig.js';
+import { tagValues } from '../utils/courseTags.js';
+import { courseCodeOf, crnOf } from '../utils/workdayRow.js';
 
 export interface CategorizedSections {
   lectures: PlannerSection[];
@@ -14,24 +12,14 @@ export interface CategorizedSections {
   other: PlannerSection[];
 }
 
-/**
- * Transforms a Workday section into PlannerSection(s)
- * Returns array because graduate courses with F/S terms are duplicated for A+B or C+D
- */
 export function transformSection(
   workdaySection: WorkdaySection,
   config: ConverterConfig,
-): PlannerSection[] {
+): PlannerSection {
   const courseSectionFull = workdaySection.Course_Section;
   const instructionalFormat = workdaySection.Instructional_Format;
 
-  // Skip cancelled sections (e.g. "X Cancel - 03/17/2026 - ...", "X-Cancel-Draft ...", "X-Canceled-...")
-  if (/\bX[\s-]+Cancel(l?ed)?\b/i.test(courseSectionFull)) {
-    return [];
-  }
-
-  const dashIndex = courseSectionFull.indexOf('-');
-  const subjectAndNumber = courseSectionFull.substring(0, dashIndex);
+  const subjectAndNumber = courseCodeOf(workdaySection);
 
   const sectionNumber = extractSectionNumber(
     courseSectionFull,
@@ -39,13 +27,10 @@ export function transformSection(
     config,
   );
 
-  // Check if this is a special section (GPS, Interest List, etc.)
   const isGPS = isSpecialSection(courseSectionFull, subjectAndNumber, config);
   const isInterestList = courseSectionFull.includes('Interest List');
 
-  // Extract CRN from reference ID
-  const referenceID = workdaySection.cour_sec_def_referenceID;
-  const crn = parseInt(referenceID.substring(28, 34));
+  const crn = crnOf(workdaySection);
 
   const enrolledCapacity = workdaySection.Enrolled_Capacity;
   const [enrolled, capacity] = enrolledCapacity
@@ -58,8 +43,9 @@ export function transformSection(
     .split('/')
     .map(s => parseInt(s.trim()));
 
-  const clusterId = workdaySection.CF_LRV_Cluster_Ref_ID || null;
-  const note = isInterestList ? 'IntList' : clusterId || null;
+  const cluster = isInterestList
+    ? 'IntList'
+    : workdaySection.CF_LRV_Cluster_Ref_ID || null;
 
   // Graduate courses keep F/S, undergraduate use A/B/C/D
   const computedTerm = isInterestList
@@ -69,12 +55,11 @@ export function transformSection(
   const sectionDetails = workdaySection.Section_Details || '';
   const meetingPatterns = parseSectionDetails(sectionDetails);
 
-  let professor = workdaySection.Instructors || 'Not Assigned';
-  if (!professor || professor.trim() === '') {
-    professor = isInterestList ? 'N/A' : 'Not Assigned';
-  }
+  const instructors = (workdaySection.Instructors ?? '')
+    .split(';')
+    .map(name => name.trim())
+    .filter(Boolean);
 
-  // Normalize type (Laboratory -> Lab)
   const type =
     instructionalFormat === 'Laboratory' ? 'Lab' : instructionalFormat;
 
@@ -83,7 +68,7 @@ export function transformSection(
       pattern.startTime === '12:00' && pattern.endTime === '12:00';
     return {
       type: type,
-      professor: professor,
+      instructors,
       startTime: pattern.startTime,
       endTime: pattern.endTime,
       location: pattern.location,
@@ -99,33 +84,49 @@ export function transformSection(
     };
   });
 
-  return [
-    {
-      crn,
-      number: sectionNumber,
-      seats: capacity,
-      seatsAvailable: seatsAvailable,
-      actualWaitlist: waitlistActual,
-      maxWaitlist: waitlistMax,
-      note,
-      computedTerm,
-      isGps: isGPS,
-      isInterestList: isInterestList,
-      periods,
-    },
-  ];
+  return {
+    crn,
+    number: sectionNumber,
+    seats: capacity,
+    seatsAvailable: seatsAvailable,
+    actualWaitlist: waitlistActual,
+    maxWaitlist: waitlistMax,
+    cluster,
+    computedTerm,
+    isGps: isGPS,
+    isInterestList: isInterestList,
+    isOnlineGrad: tagValues(
+      workdaySection.Course_Tags,
+      'Graduate Studies Online',
+    ).includes('Online Grad Course'),
+    meetsWith: coLocatedSections(workdaySection['Co-Located_Course_Sections']),
+    deliveryMode: workdaySection.Delivery_Mode,
+    status: workdaySection.Section_Status,
+    startDate: workdaySection.Course_Section_Start_Date,
+    endDate: workdaySection.Course_Section_End_Date,
+    periods,
+  };
 }
 
 /**
- * Extracts section number from full course section string
- * Handles various formats: standard, GPS, Interest List, appendices
+ * The sections a section is co-located with, as "BB 550-C01". Each entry is
+ * "CODE-SECTION - Title", and a cross-listed pair is written
+ * "BB 4190-D01/ CH 4190-D01 - Title".
  */
+function coLocatedSections(coLocated: string | undefined): string[] {
+  if (!coLocated) return [];
+  return coLocated
+    .split(/\s*;\s*/)
+    .flatMap(entry => entry.split(' - ')[0].split('/'))
+    .map(code => code.trim())
+    .filter(Boolean);
+}
+
 function extractSectionNumber(
   courseSectionFull: string,
   subjectAndNumber: string,
   config: ConverterConfig,
 ): string {
-  // Check for appendices (e.g., "A01-Quiz")
   const hasAppendix = config.sectionNumberAppendices.some(appendix =>
     courseSectionFull.includes(appendix),
   );
@@ -139,7 +140,6 @@ function extractSectionNumber(
     if (code) return code[0];
   }
 
-  // Check for Interest List
   if (courseSectionFull.includes('Interest List')) {
     const term = interestListTerm(courseSectionFull);
     const label =
@@ -147,7 +147,6 @@ function extractSectionNumber(
     return `Interest List-${label}`;
   }
 
-  // Check for special sections (GPS, Special Topics)
   if (isSpecialSection(courseSectionFull, subjectAndNumber, config)) {
     // Keep full section name: "GPS: Machine Learning"
     const dashIndex = courseSectionFull.indexOf('-');
@@ -211,9 +210,6 @@ function extractTermLetter(sectionNumber: string): string {
   return match ? match[1].toUpperCase() : 'A';
 }
 
-/**
- * Categorizes sections by type (Lecture, Discussion, Lab)
- */
 export function categorizeSections(
   sections: PlannerSection[],
 ): CategorizedSections {

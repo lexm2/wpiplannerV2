@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
+
 /**
- * The localStorage half of TransactionalStorageManager, including rollback.
+ * The localStorage half of TransactionalStorageManager.
  * Schedules live in IndexedDB and need a real IDB, so they are not covered here.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -47,6 +49,27 @@ describe('preferences round-trip', () => {
   });
 });
 
+describe('preferences boundary', () => {
+  it.each([
+    ['an object', { 'CS-2102-2026': true }],
+    ['a number', 5],
+    ['null', null],
+  ])('drops bookmarkedCourseIds that is %s and keeps the theme', (_, bad) => {
+    localStorage.setItem(
+      STORAGE_KEYS.PREFERENCES,
+      JSON.stringify({ theme: 'wpi-light', bookmarkedCourseIds: bad }),
+    );
+    const loaded = mgr().loadPreferences();
+    expect(loaded.data.bookmarkedCourseIds).toEqual([]);
+    expect(loaded.data.theme).toBe('wpi-light');
+  });
+
+  it('uses defaults when preferences are not an object', () => {
+    localStorage.setItem(STORAGE_KEYS.PREFERENCES, '[1,2]');
+    expect(mgr().loadPreferences().data.bookmarkedCourseIds).toEqual([]);
+  });
+});
+
 describe('active schedule id', () => {
   it('round-trips an id', () => {
     const m = mgr();
@@ -78,58 +101,6 @@ describe('degree record', () => {
 
     m.saveDegreeRecord(null);
     expect(m.loadDegreeRecord().data).toBeNull();
-  });
-});
-
-describe('rollback', () => {
-  it('restores every touched key when an operation throws mid-transaction', () => {
-    const m = mgr();
-    m.savePreferences({ theme: 'wpi-light', bookmarkedCourseIds: [] });
-    m.saveActiveScheduleId('before');
-
-    const before = {
-      prefs: localStorage.getItem(STORAGE_KEYS.PREFERENCES),
-      active: localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID),
-    };
-
-    // Reach the private transaction runner the same way the public methods do,
-    // but with an operation that mutates several keys and then fails.
-    const result = (
-      m as unknown as {
-        executeSyncTransaction: (op: () => void) => {
-          success: boolean;
-          rolledBack?: boolean;
-        };
-      }
-    ).executeSyncTransaction(() => {
-      localStorage.setItem(
-        STORAGE_KEYS.PREFERENCES,
-        JSON.stringify({ theme: 'CORRUPT' }),
-      );
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID, 'after');
-      throw new Error('boom');
-    });
-
-    expect(result.success).toBe(false);
-    expect(localStorage.getItem(STORAGE_KEYS.PREFERENCES)).toBe(before.prefs);
-    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID)).toBe(
-      before.active,
-    );
-  });
-
-  it('leaves a successful transaction committed', () => {
-    const m = mgr();
-    const result = (
-      m as unknown as {
-        executeSyncTransaction: (op: () => void) => { success: boolean };
-      }
-    ).executeSyncTransaction(() => {
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID, 'committed');
-    });
-    expect(result.success).toBe(true);
-    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID)).toBe(
-      'committed',
-    );
   });
 });
 
@@ -167,59 +138,5 @@ describe('write scoping', () => {
     expect(localStorage.getItem(STORAGE_KEYS.PREFERENCES)).toBe(
       '{not valid json',
     );
-  });
-
-  it('rolls back only the keys its write touches', () => {
-    const m = mgr();
-    m.saveActiveScheduleId('before');
-    const result = (
-      m as unknown as {
-        executeSyncTransaction: (
-          op: () => void,
-          keys: string[],
-        ) => { success: boolean };
-      }
-    ).executeSyncTransaction(() => {
-      // Another writer's key changes mid-transaction; it must survive.
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID, 'other-writer');
-      throw new Error('boom');
-    }, [STORAGE_KEYS.PREFERENCES]);
-    expect(result.success).toBe(false);
-    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID)).toBe(
-      'other-writer',
-    );
-  });
-});
-
-describe('importData', () => {
-  function withSchedules(saveResult: { success: boolean; error?: string }) {
-    const m = mgr();
-    (m as unknown as { indexedDBStorage: unknown }).indexedDBStorage = {
-      checkCompatibility: () => Promise.resolve(true),
-      saveSchedule: () => Promise.resolve(saveResult),
-    };
-    return m;
-  }
-  const schedule = {
-    id: 's1',
-    name: 'Fall',
-    selectedCourses: [],
-    generatedSchedules: [],
-  } as never;
-
-  it('reports failure when a schedule cannot be saved', async () => {
-    const m = withSchedules({ success: false, error: 'quota exceeded' });
-    const result = await m.importData([schedule], 's1');
-    expect(result.success).toBe(false);
-    expect(result.error?.message).toContain('quota exceeded');
-    // Nothing points at a schedule that was never written.
-    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID)).toBeNull();
-  });
-
-  it('reports success when every schedule saves', async () => {
-    const m = withSchedules({ success: true });
-    const result = await m.importData([schedule], 's1');
-    expect(result.success).toBe(true);
-    expect(localStorage.getItem(STORAGE_KEYS.ACTIVE_SCHEDULE_ID)).toBe('s1');
   });
 });

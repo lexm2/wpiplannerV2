@@ -1,166 +1,104 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { Course } from '../../types/types';
+import { ActiveFilter, SearchTextFilterCriteria } from '../../types/filters';
 import {
-  ActiveFilter,
-  BookmarkFilterCriteria,
-  SearchTextFilterCriteria,
-} from '../../types/filters';
-import { FilterState } from '../../core/filtering/FilterState';
-import { rankCoursesByRelevance } from '../../utils/searchUtils';
-import {
-  SectionFilterPipeline,
   SectionBasedFilter,
+  acceptsCriteria,
+  applyFilters,
+  flattenCoursesToSections,
+  reconstructCourses,
 } from '../../core/filtering/SectionFilterPipeline';
-import { ConflictFilter } from '../../core/filtering/filters/ConflictFilter';
+import { SearchTextFilter } from '../../core/filtering/filters/SearchTextFilter';
 import { FilterableSection } from '../../types/filterableUnit';
-import { getAllSections } from '../../utils/courseUtils';
-import type { FilterOption } from '../../types/common';
 import { logger } from '../../utils/logger';
+import { countActiveFilters } from './advancedFilterCount';
 
 export class FilterService {
-  private filterState: FilterState;
+  private active = new SvelteMap<string, ActiveFilter>();
   private registeredFilters: Map<string, SectionBasedFilter> = new Map();
-  private sectionPipeline: SectionFilterPipeline;
-  private getBookmarkedCourseIds: (() => string[]) | null;
-
-  constructor(config?: { getBookmarkedCourseIds?: () => string[] }) {
-    this.filterState = new FilterState();
-    this.sectionPipeline = new SectionFilterPipeline();
-    this.getBookmarkedCourseIds = config?.getBookmarkedCourseIds ?? null;
-  }
 
   registerFilter(filter: SectionBasedFilter): void {
     this.registeredFilters.set(filter.id, filter);
-    this.sectionPipeline.registerFilter(filter);
-  }
-
-  setConflictDetector(): void {
-    const conflictFilter = new ConflictFilter();
-    this.registerFilter(conflictFilter);
   }
 
   addFilter(filterId: string, criteria: unknown): boolean {
-    // Bookmark filter is course-level, handled outside the section pipeline
-    if (filterId === 'bookmark') {
-      const bookmarkCriteria = criteria as BookmarkFilterCriteria;
-      const displayValue = bookmarkCriteria.showBookmarkedOnly
-        ? 'Bookmarked Only'
-        : 'All Courses';
-      this.filterState.addFilter(filterId, 'Bookmarks', criteria, displayValue);
-      return true;
-    }
-
     const filter = this.registeredFilters.get(filterId);
     if (!filter) {
       logger.error(`Filter '${filterId}' is not registered`);
       return false;
     }
 
-    if (!filter.isValidCriteria(criteria)) {
+    if (!acceptsCriteria(filter, criteria)) {
       logger.error(`Invalid criteria for filter '${filterId}'`);
       return false;
     }
 
     const displayValue = filter.getDisplayValue(criteria);
-    this.filterState.addFilter(filterId, filter.name, criteria, displayValue);
+    this.active.set(filterId, {
+      id: filterId,
+      name: filter.name,
+      criteria,
+      displayValue,
+    });
     return true;
   }
 
-  updateFilter(filterId: string, criteria: unknown): boolean {
-    if (filterId === 'bookmark') {
-      const bookmarkCriteria = criteria as BookmarkFilterCriteria;
-      const displayValue = bookmarkCriteria.showBookmarkedOnly
-        ? 'Bookmarked Only'
-        : 'All Courses';
-      return this.filterState.updateFilter(filterId, criteria, displayValue);
-    }
-
-    const filter = this.registeredFilters.get(filterId);
-    if (!filter) {
-      return false;
-    }
-
-    if (!filter.isValidCriteria(criteria)) {
-      return false;
-    }
-
-    const displayValue = filter.getDisplayValue(criteria);
-    return this.filterState.updateFilter(filterId, criteria, displayValue);
-  }
-
   removeFilter(filterId: string): boolean {
-    return this.filterState.removeFilter(filterId);
-  }
-
-  clearFilters(): void {
-    this.filterState.clearFilters();
+    return this.active.delete(filterId);
   }
 
   resetFilters(year?: number): void {
-    this.filterState.clearFilters();
+    this.active.clear();
     if (year !== undefined) {
       this.addFilter('academicYear', { year });
     }
   }
 
-  /** Check if filters are in "default" state (only the schedule's year filter, or empty) */
-  hasNonDefaultFilters(scheduleYear?: number): boolean {
-    const filters = this.getActiveFilters();
-    if (filters.length === 0) return false;
-    if (
-      filters.length === 1 &&
-      filters[0].id === 'academicYear' &&
-      scheduleYear !== undefined
-    ) {
-      const criteria = filters[0].criteria as { year: number | 'all' };
-      return criteria.year !== scheduleYear;
-    }
-    return true;
-  }
-
   hasFilter(filterId: string): boolean {
-    return this.filterState.hasFilter(filterId);
+    return this.active.has(filterId);
   }
 
   getActiveFilters(): ActiveFilter[] {
-    return this.filterState.getActiveFilters();
+    return Array.from(this.active.values());
   }
 
   /**
    * Reactive, typed accessor for a single filter's criteria. Reads the
-   * SvelteMap-backed FilterState, so it stays reactive inside
+   * SvelteMap, so it stays reactive inside
    * `$derived`/templates.
    */
   getCriteria<T>(filterId: string): T | undefined {
-    return this.filterState.getFilter(filterId)?.criteria as T | undefined;
+    return this.active.get(filterId)?.criteria as T | undefined;
   }
 
-  getFilterCount(): number {
-    return this.filterState.getFilterCount();
+  /** Filters the student set; the default academic year is not counted. */
+  getFilterCount(scheduleYear: number | undefined): number {
+    return countActiveFilters(this.getActiveFilters(), scheduleYear);
   }
 
   isEmpty(): boolean {
-    return this.filterState.isEmpty();
+    return this.active.size === 0;
+  }
+
+  /** Flattens `courses` and runs every active filter not in `exclude`. */
+  private run(
+    courses: Course[],
+    exclude: readonly string[],
+  ): FilterableSection[] {
+    const pairs: { filter: SectionBasedFilter; criteria: unknown }[] = [];
+    for (const { id, criteria } of this.getActiveFilters()) {
+      const filter = this.registeredFilters.get(id);
+      if (filter && !exclude.includes(id)) pairs.push({ filter, criteria });
+    }
+    return applyFilters(flattenCoursesToSections(courses), pairs);
   }
 
   apply(courses: Course[]): FilterableSection[] {
-    if (this.isEmpty()) {
-      return this.sectionPipeline.flattenCoursesToSections(courses);
-    }
-
-    const criteriaMap = this.getCriteriaMap();
-
-    // Remove bookmark from criteriaMap - it's handled post-pipeline in filterCourses()
-    criteriaMap.delete('bookmark');
-
-    const sections = this.sectionPipeline.flattenCoursesToSections(courses);
-    if (criteriaMap.size === 0) {
-      return sections;
-    }
-    return this.sectionPipeline.applyFilters(sections, criteriaMap);
+    return this.run(courses, []);
   }
 
   resolveToCourses(sections: FilterableSection[]): Course[] {
-    return this.sectionPipeline.reconstructCourses(sections);
+    return reconstructCourses(sections);
   }
 
   filterCourses(courses: Course[]): Course[] {
@@ -168,40 +106,15 @@ export class FilterService {
       return courses;
     }
 
-    const criteriaMap = this.getCriteriaMap();
-    const bookmarkCriteria = criteriaMap.get('bookmark') as
-      BookmarkFilterCriteria | undefined;
-    const searchCriteria = criteriaMap.get('searchText') as
-      SearchTextFilterCriteria | undefined;
-    criteriaMap.delete('bookmark');
+    let filteredCourses = reconstructCourses(this.run(courses, []));
 
-    // With no section filters, flattening and rebuilding would only copy each
-    // course and drop those without sections, so do just the latter.
-    let filteredCourses: Course[];
-    if (criteriaMap.size === 0) {
-      filteredCourses = courses.filter(
-        c => !!c.lectures?.length || !!c.standaloneLabs?.length,
-      );
-    } else {
-      const sections = this.sectionPipeline.flattenCoursesToSections(courses);
-      filteredCourses = this.resolveToCourses(
-        this.sectionPipeline.applyFilters(sections, criteriaMap),
-      );
-    }
-
-    if (
-      bookmarkCriteria &&
-      bookmarkCriteria.showBookmarkedOnly &&
-      this.getBookmarkedCourseIds
-    ) {
-      const bookmarkedIds = new Set(this.getBookmarkedCourseIds());
-      filteredCourses = filteredCourses.filter(course =>
-        bookmarkedIds.has(course.id),
-      );
-    }
-
-    if (searchCriteria && searchCriteria.query) {
-      filteredCourses = rankCoursesByRelevance(
+    // A search criterion was only accepted through the registered
+    // SearchTextFilter, which ranks by the index it matched with.
+    const searchCriteria =
+      this.getCriteria<SearchTextFilterCriteria>('searchText');
+    const searchFilter = this.registeredFilters.get('searchText');
+    if (searchCriteria?.query && searchFilter instanceof SearchTextFilter) {
+      filteredCourses = searchFilter.rank(
         filteredCourses,
         searchCriteria.query,
       );
@@ -210,74 +123,13 @@ export class FilterService {
     return filteredCourses;
   }
 
+  /** Like filterCourses(), but skipping the given filters (and not ranking). */
   filterCoursesExcluding(courses: Course[], excludeIds: string[]): Course[] {
-    const criteriaMap = this.getCriteriaMap();
-    criteriaMap.delete('bookmark');
-    for (const id of excludeIds) {
-      criteriaMap.delete(id);
-    }
-
-    if (criteriaMap.size === 0) {
-      return courses;
-    }
-
-    const sections = this.sectionPipeline.flattenCoursesToSections(courses);
-    const filtered = this.sectionPipeline.applyFilters(sections, criteriaMap);
-    return this.sectionPipeline.reconstructCourses(filtered);
+    return reconstructCourses(this.run(courses, excludeIds));
   }
 
-  /** Like apply(), but skipping the given section filters. */
+  /** Like apply(), but skipping the given filters. */
   applyExcluding(courses: Course[], excludeIds: string[]): FilterableSection[] {
-    const criteriaMap = this.getCriteriaMap();
-    criteriaMap.delete('bookmark');
-    for (const id of excludeIds) {
-      criteriaMap.delete(id);
-    }
-
-    const sections = this.sectionPipeline.flattenCoursesToSections(courses);
-    if (criteriaMap.size === 0) return sections;
-    return this.sectionPipeline.applyFilters(sections, criteriaMap);
-  }
-
-  getFilterOptions(
-    filterId: string,
-    courses: Course[],
-  ): string[] | FilterOption[] | null {
-    switch (filterId) {
-      case 'department':
-        return this.getDepartmentOptions(courses);
-      case 'term':
-        return this.getTermOptions(courses);
-      default:
-        return null;
-    }
-  }
-
-  private getCriteriaMap(): Map<string, unknown> {
-    const criteriaMap = new Map<string, unknown>();
-    const activeFilters = this.getActiveFilters();
-    for (const filter of activeFilters) {
-      criteriaMap.set(filter.id, filter.criteria);
-    }
-    return criteriaMap;
-  }
-
-  private getDepartmentOptions(courses: Course[]): string[] {
-    const departments = new Set<string>();
-    courses.forEach(course => departments.add(course.departmentAbbr));
-    return Array.from(departments).sort();
-  }
-
-  private getTermOptions(courses: Course[]): string[] {
-    const terms = new Set<string>();
-    courses.forEach(course => {
-      const sections = getAllSections(course);
-      sections.forEach(section => {
-        if (section.computedTerm) {
-          terms.add(section.computedTerm);
-        }
-      });
-    });
-    return Array.from(terms).sort();
+    return this.run(courses, excludeIds);
   }
 }

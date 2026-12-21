@@ -1,0 +1,103 @@
+/* Shared geometry for term controls, section labels and capacity status. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  min-height: var(--badge-size, 1.75rem);
+  padding: 0 var(--space-2);
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-secondary);
+  color: var(--color-text);
+  font: var(--font-weight-bold) var(--font-size-caption)/1.2 var(--font-family);
+  white-space: nowrap;
+}
+.badge[data-status='open'] {
+  background: var(--color-success-background);
+  color: color-mix(in srgb, var(--color-success) 60%, var(--color-text));
+  border-color: transparent;
+}
+.badge[data-status='full'] {
+  background: var(--color-primary-background);
+  color: color-mix(in srgb, var(--color-primary) 55%, var(--color-text));
+  border-color: transparent;
+}
+.term {
+  flex: none;
+  padding: 0;
+  width: var(--badge-size, 1.75rem);
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-heavy);
+  appearance: none;
+}
+.term[data-status='unavailable'] {
+  background: transparent;
+  color: var(--color-text-secondary);
+  opacity: 0.55;
+  cursor: default;
+}
+.term[data-status='full'] {
+  position: relative;
+}
+.term[data-status='full']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+button.badge {
+  cursor: pointer;
+}
+button.badge:hover {
+  border-color: currentColor;
+}
+.term[aria-expanded='true'] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.term.selected {
+  color: var(--color-text-inverse);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.badge {
+    transition:
+      border-color var(--motion-feedback) ease,
+      background-color var(--motion-feedback) ease,
+      color var(--motion-feedback) ease,
+      box-shadow var(--motion-feedback) ease;
+  }
+}
+
+/* Preserve the dot for full terms and give unavailable terms a distinct
+   outline, so the status survives grayscale and the absence of color. */
+:global(.theme-wpi-classic) .term[data-status='unavailable'] {
+  border-color: var(--color-rule);
+  color: var(--color-text-secondary);
+  opacity: 0.8;
+}
+:global(.theme-high-contrast) .term[data-status='unavailable'] {
+  border-style: dashed;
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+:global(.theme-high-contrast) .badge[data-status='open']:not(.selected) {
+  color: var(--color-text-inverse);
+  background: var(--color-success);
+}
+:global(.theme-high-contrast) .badge[data-status='full']:not(.selected) {
+  color: var(--color-danger);
+  background: var(--color-danger-background);
+  border-color: currentColor;
+}
+:global(.theme-high-contrast) button.badge:is(:hover, [aria-expanded='true']) {
+  box-shadow: inset 0 0 0 2px currentColor;
+}

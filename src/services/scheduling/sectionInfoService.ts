@@ -72,11 +72,8 @@ class SectionInfoService {
     // onColorChange patches customColor onto appState.selectedCourses, which the
     // declarative grid derives off - re-colors on its own.
     modalState.sectionInfo = {
-      courseCode: `${course.departmentAbbr}${course.number}`,
-      courseName: course.name,
       section,
       course,
-      courseId,
       currentColor: this.colorService.getCourseColor(courseId),
       onColorChange: (color: string) =>
         this.colorService?.setCourseColor(courseId, color),

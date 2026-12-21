@@ -1,8 +1,8 @@
 import { CourseDataService } from '../services/data/courseDataService';
 import { CourseSelectionService } from '../services/selection/CourseSelectionService';
-import { BitMaskEngine } from '../core/scheduling/BitMaskEngine';
 import { FilterService } from '../services/filtering/FilterService';
 import { ScheduleManagementService } from '../services/selection/ScheduleManagementService';
+import { YearScheduleSwitcher } from '../services/selection/YearScheduleSwitcher';
 import { ProfileStateManager } from '../core/state/ProfileStateManager';
 import { ThemeManager } from '../themes/ThemeManager';
 import { OperationManager } from '../utils/RequestCancellation';
@@ -11,25 +11,28 @@ import { loadServerTimestamp } from '../svelte/timestampState.svelte';
 import { rateMyProfessorService } from '../services/external/RateMyProfessorService';
 import { StorageWorkerManager } from '../workers/StorageWorkerManager';
 import { TermBoundsService } from '../utils/termBounds';
-import {
-  createDefaultFilters,
-  SearchTextFilter,
-  DegreeBucketFilter,
-} from '../core/filtering/filters';
+import { createFilters } from '../core/filtering/filters';
+import { BookmarkFilter } from '../core/filtering/filters/BookmarkFilter';
 import { CourseColorService } from '../services/scheduling/CourseColorService';
 import { AutoScheduleOrchestrator } from '../services/scheduling/AutoScheduleOrchestrator';
 import { DegreeImportService } from '../services/degree/degreeImportService';
 import { TransactionalStorageManager } from '../core/storage/TransactionalStorageManager';
-import { calendarEventProvider } from '../services/scheduling/calendarEventProvider';
+import { appState } from '../core/state/appState.svelte';
+import { setActiveScheduleSource } from '../core/filtering/filters/ConflictFilter';
+import { calendarBlockedSlots } from '../services/scheduling/calendarEventProvider';
 import { componentWizardService } from '../services/scheduling/componentWizardService';
 import { localEventService } from '../services/scheduling/localEventService';
 import { sectionInfoService } from '../services/scheduling/sectionInfoService';
 import { autoScheduleService } from '../services/scheduling/autoScheduleService';
-import { degreeBucketService } from '../services/degree/degreeBucketService';
+import { degreeState } from '../svelte/degree/degreeState.svelte';
+import { degreeSheetService } from '../services/degree/degreeSheetService';
 import { degreePlanService } from '../services/degree/degreePlanService';
 import type { ServiceContainer } from './ServiceContainer';
 import { logger } from '../utils/logger';
 import { STORAGE_KEYS } from '../utils/storageKeys';
+
+/** The course catalog could not be fetched or understood: not a storage problem. */
+class CatalogLoadError extends Error {}
 
 export class AppBootstrap {
   static createServices(): ServiceContainer {
@@ -41,10 +44,7 @@ export class AppBootstrap {
     const themeManager = ThemeManager.getInstance();
     themeManager.setStorage({
       saveThemePreference: (themeId: string) =>
-        profileStateManager.updatePreferences(
-          { theme: themeId },
-          'theme-manager',
-        ),
+        profileStateManager.updatePreferences({ theme: themeId }),
     });
 
     // The catalog is by far the largest download, so it starts here, before
@@ -54,17 +54,19 @@ export class AppBootstrap {
     const courseSelectionService = new CourseSelectionService(
       profileStateManager,
     );
-    const conflictDetector = new BitMaskEngine();
 
-    const filterService = new FilterService({
-      getBookmarkedCourseIds: () =>
-        profileStateManager.getBookmarkedCourseIds(),
-    });
+    const filterService = new FilterService();
 
     const scheduleManagementService = new ScheduleManagementService(
       profileStateManager,
       courseSelectionService,
     );
+    const yearScheduleSwitcher = new YearScheduleSwitcher(
+      profileStateManager,
+      scheduleManagementService,
+      courseSelectionService,
+    );
+    courseSelectionService.setYearSwitcher(yearScheduleSwitcher);
 
     const operationManager = new OperationManager();
 
@@ -79,16 +81,19 @@ export class AppBootstrap {
     // Uses its own storage-manager handle (degree data lives in localStorage,
     // independent of the schedule/IndexedDB collection).
     const degreeStorage = new TransactionalStorageManager();
-    const degreeImportService = new DegreeImportService(degreeStorage);
-    degreeBucketService.init(degreeStorage);
+    const degreeImportService = new DegreeImportService(
+      degreeStorage,
+      scheduleManagementService,
+    );
+    degreeSheetService.init(degreeStorage, profileStateManager);
 
     return {
       profileStateManager,
       courseDataService,
       courseSelectionService,
-      conflictDetector,
       filterService,
       scheduleManagementService,
+      yearScheduleSwitcher,
       themeManager,
       operationManager,
       colorService,
@@ -107,18 +112,19 @@ export class AppBootstrap {
       profileStateManager,
       colorService,
       autoScheduleOrchestrator,
+      yearScheduleSwitcher,
     } = services;
 
     componentWizardService.init(
       courseSelectionService,
       courseDataService,
       filterService,
+      yearScheduleSwitcher,
     );
     localEventService.init(profileStateManager);
     sectionInfoService.init(courseSelectionService, colorService);
     autoScheduleService.init(
       courseSelectionService,
-      filterService,
       colorService,
       autoScheduleOrchestrator,
     );
@@ -126,21 +132,20 @@ export class AppBootstrap {
   }
 
   static initializeFilters(services: ServiceContainer): void {
-    const { filterService } = services;
+    const { filterService, courseDataService } = services;
 
-    const filters = createDefaultFilters(rateMyProfessorService);
-    filters.forEach(filter => {
+    const deps = {
+      rmp: rateMyProfessorService,
+      searchIndex: () => courseDataService.getSearchIndex(),
+    };
+    for (const filter of createFilters(deps)) {
       filterService.registerFilter(filter);
-    });
-
-    // Backend-only: registered for the pipeline but intentionally has no
-    // FilterPanel component.
-    const searchTextFilter = new SearchTextFilter();
-    filterService.registerFilter(searchTextFilter);
-
-    filterService.registerFilter(new DegreeBucketFilter());
-
-    filterService.setConflictDetector();
+    }
+    filterService.registerFilter(
+      new BookmarkFilter(() =>
+        services.profileStateManager.getBookmarkedCourseIds(),
+      ),
+    );
   }
 
   static async initializeAsyncServices(
@@ -150,7 +155,6 @@ export class AppBootstrap {
       profileStateManager,
       courseSelectionService,
       scheduleManagementService,
-      courseDataService,
     } = services;
 
     // The small static fetches depend on nothing, so they run while storage
@@ -175,42 +179,51 @@ export class AppBootstrap {
     // The fetch itself has been running since createServices; this only
     // waits for it and publishes the result (or throws its failure).
     await Promise.all([rmpLoad, termBoundsLoad]);
-    await courseDataService.loadCourseData();
+    await AppBootstrap.loadCatalog(services);
     await timestampLoad;
-
-    // Rehydrate a previously-imported degree record (no-op if none/invalid).
-    await services.degreeImportService.load();
-    // ...and the manual bucket layout / course placements layered over it.
-    degreeBucketService.load();
+    AppBootstrap.loadDegree(services);
   }
 
-  static setupWindowUnloadHandler(): void {
-    // Not async: a returned Promise is truthy, which is the legacy signal for
-    // forcing the browser's unload dialog.
-    window.addEventListener('beforeunload', e => {
-      const profileStateManager = ProfileStateManager.getInstance();
-
-      if (profileStateManager.hasPendingSaves()) {
-        // preventDefault() triggers the browser's unload confirmation.
-        e.preventDefault();
-        return;
-      }
-
-      StorageWorkerManager.getInstance().terminate();
-    });
+  /** Only the fetch is blamed on the network; see CatalogLoadError. */
+  private static async loadCatalog(services: ServiceContainer): Promise<void> {
+    try {
+      await services.courseDataService.loadCourseData();
+    } catch (error) {
+      throw new CatalogLoadError('Failed to load the course catalog', {
+        cause: error,
+      });
+    }
   }
 
-  // Async app startup, run after the component shell is mounted. Wires the
-  // auto-scheduler's calendar provider and registers the unload handler first,
-  // so a failed load cannot skip them; then loads data + storage, applies the
-  // saved theme, and auto-starts the welcome tutorial on first visit. Views
-  // show loading states until appState.loadedDepartments populates
-  // (App.svelte's $effect drives the sync).
+  // Runs without the catalog too: the sheet works on its own, and would save
+  // over the student's work if it opened without it.
+  private static loadDegree(services: ServiceContainer): void {
+    try {
+      // Rehydrate a previously-imported degree record (no-op if none/invalid).
+      services.degreeImportService.load();
+      // ...and the sheet choice / course placements layered over it.
+      degreeSheetService.load();
+    } finally {
+      degreeState.loaded = true;
+    }
+    // The undo baseline is taken before the placements load; take it again so
+    // Undo never steps back to a state with none.
+    services.profileStateManager.seedUndoBaseline();
+  }
+
+  // Async app startup, run after the component shell is mounted. Registers
+  // the conflict filter's schedule source first, so a failed load cannot skip
+  // it; then loads data + storage, applies the saved theme, and auto-starts
+  // the welcome tutorial on first visit. Views show loading states until
+  // appState.loadedDepartments populates (App.svelte's $effect drives the
+  // sync).
   static async startApp(services: ServiceContainer): Promise<void> {
-    services.autoScheduleOrchestrator.setCalendarEventProvider(
-      calendarEventProvider,
-    );
-    AppBootstrap.setupWindowUnloadHandler();
+    // Conflict filtering reads the calendar events and the selection live, so
+    // neither is copied into the criteria.
+    setActiveScheduleSource({
+      calendarSlots: calendarBlockedSlots,
+      selectedCourses: () => appState.selectedCourses,
+    });
 
     try {
       await AppBootstrap.initializeAsyncServices(services);
@@ -220,19 +233,49 @@ export class AppBootstrap {
         services.profileStateManager.getPreferences()?.theme ?? 'wpi-dark';
       services.themeManager.setTheme(savedTheme, { persist: false });
 
-      if (!localStorage.getItem(STORAGE_KEYS.VISITED)) {
-        await services.tutorial?.start('welcome');
-      }
+      await AppBootstrap.startFirstVisitTutorial(services);
     } catch (error) {
       logger.error('Failed to initialize application:', error);
+      if (error instanceof CatalogLoadError) {
+        showAppError(
+          "Couldn't load the course catalog. Check your connection and try again. Your saved schedules are untouched.",
+          { onRetry: () => AppBootstrap.retryCatalog(services) },
+        );
+        AppBootstrap.loadDegree(services);
+        return;
+      }
       // Storage is loaded first in initializeAsyncServices, so by the time a
       // later step throws the in-memory state is populated and the export the
       // banner offers is a real backup rather than an empty shell.
       showAppError(
         'Failed to initialize application. Some features may not work properly.',
-        () => services.scheduleManagementService.clearAllSchedules(),
-        () => services.scheduleManagementService.exportAllSchedules(),
+        {
+          onClearData: () =>
+            services.scheduleManagementService.clearAllSchedules(),
+          onExportData: () =>
+            services.scheduleManagementService.exportAllSchedules(),
+        },
       );
+    }
+  }
+
+  // The rest of startup that the failed catalog fetch skipped.
+  private static async retryCatalog(services: ServiceContainer): Promise<void> {
+    await AppBootstrap.loadCatalog(services);
+    await loadServerTimestamp();
+    await AppBootstrap.startFirstVisitTutorial(services);
+  }
+
+  // A tutorial that can't start costs the student nothing and the next visit
+  // tries again, so it must not surface as the app failing to start.
+  private static async startFirstVisitTutorial(
+    services: ServiceContainer,
+  ): Promise<void> {
+    if (localStorage.getItem(STORAGE_KEYS.VISITED)) return;
+    try {
+      await services.tutorial?.start('welcome');
+    } catch (error) {
+      logger.warn('Could not start the welcome tutorial:', error);
     }
   }
 }

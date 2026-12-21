@@ -6,11 +6,7 @@ import { DataValidator } from '../../core/validation/DataValidator';
 import { getAllSections } from '../../utils/courseUtils';
 import { logger } from '../../utils/logger';
 import { errorMessage } from '../../utils/errorMessage';
-
-export interface CourseSelectionOptions {
-  isRequired?: boolean;
-  validateBeforeAdd?: boolean;
-}
+import type { YearScheduleSwitcher } from './YearScheduleSwitcher';
 
 export interface CourseSelectionResult {
   success: boolean;
@@ -28,7 +24,8 @@ export class CourseSelectionService {
   private profileStateManager: ProfileStateManager;
   private dataValidator: DataValidator;
   private isInitialized = false;
-  private initializationPromise: Promise<boolean> | null = null;
+  // Built after this service (it needs the schedule service, which needs this).
+  private yearSwitcher: YearScheduleSwitcher | null = null;
 
   constructor(
     profileStateManager?: ProfileStateManager,
@@ -39,64 +36,37 @@ export class CourseSelectionService {
     this.dataValidator = dataValidator || new DataValidator();
   }
 
-  async initialize(): Promise<boolean> {
-    if (this.isInitialized) return true;
-    if (this.initializationPromise) return this.initializationPromise;
-
-    this.initializationPromise = this.performInitialization();
-    return this.initializationPromise;
+  setYearSwitcher(switcher: YearScheduleSwitcher): void {
+    this.yearSwitcher = switcher;
   }
 
-  private async performInitialization(): Promise<boolean> {
-    try {
-      // NOTE: ProfileStateManager is already loaded by AppBootstrap before this
-      // service; loading from storage again here races and creates duplicate schedules.
-
-      this.isInitialized = true;
-
-      const healthCheck = await this.performHealthCheck();
-      if (!healthCheck.healthy) {
-        logger.warn('Health check found issues:', healthCheck.issues);
-        await this.attemptDataRepair();
-      }
-
-      return true;
-    } catch (error) {
-      logger.error('Failed to initialize CourseSelectionService:', error);
-      this.isInitialized = false;
-      return false;
-    } finally {
-      this.initializationPromise = null;
-    }
+  // NOTE: ProfileStateManager is already loaded by AppBootstrap before this
+  // service; loading from storage again here races and creates duplicate schedules.
+  initialize(): Promise<boolean> {
+    this.isInitialized = true;
+    return Promise.resolve(true);
   }
 
-  async selectCourse(
-    course: Course,
-    options: CourseSelectionOptions = {},
-  ): Promise<CourseSelectionResult> {
+  async selectCourse(course: Course): Promise<CourseSelectionResult> {
     await this.ensureInitialized();
-
-    const { isRequired = false, validateBeforeAdd = true } = options;
 
     try {
       let warnings: string[] | undefined;
 
-      if (validateBeforeAdd) {
-        const validation = this.dataValidator.validateCourse(course);
-        if (!validation.valid) {
-          return {
-            success: false,
-            error: `Invalid course: ${validation.errors.map(e => e.message).join(', ')}`,
-            warnings: validation.warnings.map(w => w.message),
-          };
-        }
-
-        if (validation.warnings.length > 0) {
-          warnings = validation.warnings.map(w => w.message);
-        }
+      const validation = this.dataValidator.validateCourse(course);
+      if (!validation.valid) {
+        return {
+          success: false,
+          error: `Invalid course: ${validation.errors.map(e => e.message).join(', ')}`,
+          warnings: validation.warnings.map(w => w.message),
+        };
       }
 
-      this.profileStateManager.selectCourse(course, isRequired, 'service');
+      if (validation.warnings.length > 0) {
+        warnings = validation.warnings.map(w => w.message);
+      }
+
+      this.profileStateManager.selectCourse(course, false);
 
       const selectedCourse = this.profileStateManager.getSelectedCourse(course);
 
@@ -125,7 +95,7 @@ export class CourseSelectionService {
         };
       }
 
-      this.profileStateManager.unselectCourse(course, 'service');
+      this.profileStateManager.unselectCourse(course);
 
       return {
         success: true,
@@ -139,17 +109,19 @@ export class CourseSelectionService {
     }
   }
 
-  async toggleCourseSelection(
-    course: Course,
-    options: CourseSelectionOptions = {},
-  ): Promise<CourseSelectionResult> {
+  async toggleCourseSelection(course: Course): Promise<CourseSelectionResult> {
     const isSelected = this.isCourseSelected(course);
 
     if (isSelected) {
       return this.unselectCourse(course);
-    } else {
-      return this.selectCourse(course, options);
     }
+    // The "+" lands here. A course from another academic year goes to a
+    // schedule of that year, once the student agrees.
+    if (this.yearSwitcher?.isOtherYear(course)) {
+      this.yearSwitcher.offerSwitch(course);
+      return { success: false, error: 'Waiting for schedule switch' };
+    }
+    return this.selectCourse(course);
   }
 
   async setSelectedSection(
@@ -178,11 +150,7 @@ export class CourseSelectionService {
         };
       }
 
-      this.profileStateManager.setSelectedSection(
-        course,
-        sectionNumber,
-        'service',
-      );
+      this.profileStateManager.setSelectedSection(course, sectionNumber);
 
       const selectedCourse = this.profileStateManager.getSelectedCourse(course);
 
@@ -210,7 +178,7 @@ export class CourseSelectionService {
         };
       }
 
-      this.profileStateManager.setSelectedComponents(course, {}, 'service');
+      this.profileStateManager.setSelectedComponents(course, {});
 
       const selectedCourse = this.profileStateManager.getSelectedCourse(course);
 
@@ -239,7 +207,6 @@ export class CourseSelectionService {
           this.profileStateManager.setSelectedComponents(
             selectedCourse.course,
             {},
-            'service',
           );
         }
       });
@@ -268,11 +235,7 @@ export class CourseSelectionService {
         };
       }
 
-      this.profileStateManager.setSelectedComponents(
-        course,
-        selected,
-        'service',
-      );
+      this.profileStateManager.setSelectedComponents(course, selected);
 
       const selectedCourse = this.profileStateManager.getSelectedCourse(course);
 
@@ -314,7 +277,6 @@ export class CourseSelectionService {
           this.profileStateManager.setSelectedComponents(
             selection.course,
             selection.selected,
-            'service',
           );
         }
       }, skipSnapshot);
@@ -332,86 +294,21 @@ export class CourseSelectionService {
   }
 
   setCourseColor(courseId: string, color: string): boolean {
-    if (!this.isInitialized) return false;
-    this.profileStateManager.setCourseColor(courseId, color, 'service');
+    this.profileStateManager.setCourseColor(courseId, color);
     return true;
   }
 
   isCourseSelected(course: Course): boolean {
-    if (!this.isInitialized) return false;
-
     return this.profileStateManager.getSelectedCourse(course) !== undefined;
   }
 
   getSelectedCourses(): SelectedCourse[] {
-    if (!this.isInitialized) return [];
-
     return this.profileStateManager.getSelectedCourses();
-  }
-
-  // eslint-disable-next-line @typescript-eslint/require-await -- awaited by performInitialization
-  async performHealthCheck(): Promise<{ healthy: boolean; issues: string[] }> {
-    const issues: string[] = [];
-
-    try {
-      if (!this.isInitialized) {
-        issues.push('Service not initialized');
-      }
-
-      const stateHealth = this.profileStateManager.isHealthy();
-      if (!stateHealth.healthy) {
-        issues.push(...stateHealth.issues.map(issue => `State: ${issue}`));
-      }
-
-      const selectedCourses = this.getSelectedCourses();
-      const validation = this.dataValidator.validateBatch(
-        selectedCourses,
-        course => this.dataValidator.validateSelectedCourse(course),
-      );
-
-      if (!validation.valid) {
-        issues.push(
-          `Data validation: ${validation.errors.length} errors found`,
-        );
-      }
-    } catch (error) {
-      issues.push(`Health check error: ${errorMessage(error)}`);
-    }
-
-    return {
-      healthy: issues.length === 0,
-      issues,
-    };
   }
 
   private async ensureInitialized(): Promise<void> {
     if (!this.isInitialized) {
       await this.initialize();
-    }
-  }
-
-  // eslint-disable-next-line @typescript-eslint/require-await -- awaited by performHealthCheck
-  private async attemptDataRepair(): Promise<boolean> {
-    try {
-      const selectedCourses = this.getSelectedCourses();
-      // Count a course only if the repair actually changed it, so a health
-      // issue elsewhere (storage, say) does not trigger a pointless save.
-      const repairedCount = selectedCourses.filter(selectedCourse =>
-        this.dataValidator.repairSelectedCourse(selectedCourse),
-      ).length;
-
-      if (repairedCount > 0) {
-        logger.warn(`Repaired ${repairedCount} selected courses`);
-        // The repair edited the courses in place, so the schedules holding
-        // them look unchanged to save().
-        this.profileStateManager.forgetSavedSchedules();
-        this.profileStateManager.save();
-      }
-
-      return true;
-    } catch (error) {
-      logger.error('Data repair failed:', error);
-      return false;
     }
   }
 }

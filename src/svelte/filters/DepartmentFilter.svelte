@@ -1,9 +1,12 @@
 <script lang="ts">
+  import Button from '../ui/Button.svelte';
   import {
     getDepartmentCategory,
     CATEGORY_ORDER,
   } from '../../utils/departmentUtils';
-  import FilterSection from './FilterSection.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
+  import { appState } from '../../core/state/appState.svelte';
+  import { foldText } from '../../utils/search/text';
   import TextField from '../ui/TextField.svelte';
   import type { FilterService } from '../../services/filtering/FilterService';
   import type { Course } from '../../types/types';
@@ -18,7 +21,7 @@
   let search = $state('');
 
   const allDepartments = $derived(
-    filterService.getFilterOptions('department', allCourses) as string[],
+    [...new Set(allCourses.map(c => c.departmentAbbr))].sort(),
   );
 
   const activeDepartments = $derived<string[]>(
@@ -53,21 +56,30 @@
     }));
   });
 
+  // Abbreviation -> full name, so the list can be searched and read by the names
+  // the sidebar shows.
+  const departmentNames = $derived(
+    new Map(appState.loadedDepartments.map(d => [d.abbreviation, d.name])),
+  );
+
   const visibleItems = $derived.by<Item[]>(() => {
-    const q = search.toLowerCase();
+    const q = foldText(search.trim());
     if (!q) return items;
     return items.filter(it =>
       isCategoryMode
-        ? it.value.toLowerCase().includes(q)
+        ? foldText(it.value).includes(q)
         : departmentMatchesSearch(it.value, q),
     );
   });
 
-  // Caller (visibleItems) only invokes this with a non-empty, already-lowercased
+  // Caller (visibleItems) only invokes this with a non-empty, already-folded
   // query, so no empty-query guard is needed here.
   function departmentMatchesSearch(dept: string, lq: string): boolean {
-    if (dept.toLowerCase().includes(lq)) return true;
-    return getDepartmentCategory(dept).toLowerCase().includes(lq);
+    return [
+      dept,
+      departmentNames.get(dept) ?? '',
+      getDepartmentCategory(dept),
+    ].some(text => foldText(text).includes(lq));
   }
 
   function writeDepartments(departments: string[]): void {
@@ -112,18 +124,18 @@
   }
 </script>
 
-<FilterSection title="Departments">
+<ModalSection title="Departments">
   {#snippet actions()}
-    <button class="filter-select-all" onclick={selectAll}>All</button>
-    <button class="filter-select-none" onclick={selectNone}>None</button>
+    <Button compact onclick={selectAll}>All</Button>
+    <Button compact onclick={selectNone}>None</Button>
   {/snippet}
-  <label class="filter-toggle-label">
+  <label class="toggle-switch-label">
     <input
       type="checkbox"
-      class="filter-toggle"
+      class="toggle-switch"
       bind:checked={isCategoryMode}
     />
-    <span class="filter-toggle-text">Search by Credit Requirements</span>
+    <span class="toggle-switch-text">Search by Credit Requirements</span>
   </label>
   <div class="filter-search-container">
     <TextField
@@ -138,7 +150,10 @@
   </div>
   <div class="filter-checkbox-grid">
     {#each visibleItems as item (item.value)}
-      <label class="department-checkbox-label">
+      <label
+        class="department-checkbox-label"
+        title={isCategoryMode ? undefined : departmentNames.get(item.value)}
+      >
         <input
           type="checkbox"
           class="department-checkbox"
@@ -150,4 +165,4 @@
       </label>
     {/each}
   </div>
-</FilterSection>
+</ModalSection>

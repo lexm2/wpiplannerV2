@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { getInlineSVG } from '../utils/iconPaths';
   import styles from '../styles/components/right-panel.module.css';
   import { untrack } from 'svelte';
   import { wizardState } from './wizardState.svelte';
+  import { historyFrozen } from './historyLock';
   import { wizardScrollLock } from './wizardScrollLock';
   import type { PageId } from '../types/uiState';
   import type { Course } from '../types/types';
@@ -17,6 +19,11 @@
   import { modalState } from './modals/modalState.svelte';
   import { componentWizardService } from '../services/scheduling/componentWizardService';
   import { localEventService } from '../services/scheduling/localEventService';
+  import { fileDropTarget } from './fileDropTarget';
+  import { tutorialOverlayState } from './tutorial/tutorialOverlayState.svelte';
+  import { isWorkbook } from '../services/degree/degreeImportService';
+  import { fade } from 'svelte/transition';
+  import { dur } from './transitions';
   import { sectionInfoService } from '../services/scheduling/sectionInfoService';
   import { autoScheduleService } from '../services/scheduling/autoScheduleService';
   import { timestampState } from './timestampState.svelte';
@@ -27,17 +34,19 @@
   import DepartmentSidebar from './DepartmentSidebar.svelte';
   import SearchBar from './SearchBar.svelte';
   import FilterButtons from './FilterButtons.svelte';
-  import ViewToggle from './ViewToggle.svelte';
   import CourseList from './CourseList.svelte';
+  import DegreeFilterBanner from './degree/DegreeFilterBanner.svelte';
+  import DegreeProjectNote from './DegreeProjectNote.svelte';
   import SelectedCoursesPanel from './SelectedCoursesPanel.svelte';
+  import { courseListState } from './courseListState.svelte';
+  import { createCatalogResults } from './catalogResults.svelte';
+  import CatalogOverview from './CatalogOverview.svelte';
   import CourseDescription from './CourseDescription.svelte';
   import PageTabs from './PageTabs.svelte';
   import UndoRedoButtons from './UndoRedoButtons.svelte';
   import ThemeSelector from './ThemeSelector.svelte';
   import SettingsMenu from './SettingsMenu.svelte';
   import CalendarEventsButton from './CalendarEventsButton.svelte';
-  import ScheduleFilterButton from './ScheduleFilterButton.svelte';
-  import ClearAllSectionsButton from './ClearAllSectionsButton.svelte';
   import ScheduleSidebar from './ScheduleSidebar.svelte';
   import WizardHost from './WizardHost.svelte';
   import AutoScheduleControls from './AutoScheduleControls.svelte';
@@ -45,8 +54,6 @@
   import DegreePage from './degree/DegreePage.svelte';
   import SidePanel from './SidePanel.svelte';
   import DrawerToggle from './DrawerToggle.svelte';
-  import ToPlaceButton from './degree/ToPlaceButton.svelte';
-  import { degreeState } from './degree/degreeState.svelte';
   import ErrorBanner from './ErrorBanner.svelte';
   import { PANEL_WIDTHS, applyStoredPanelWidths } from './panelWidths';
   import { logger } from '../utils/logger';
@@ -66,10 +73,26 @@
   // uiState.currentPage. {#if} is avoided so a page's reactive child components
   // are never torn down on a page switch.
   const currentPage = $derived(uiState.currentPage);
+  // A file drag is over the window.
+  let fileDropActive = $state(false);
+  // Not under a modal (some take files of their own) or a tutorial, whose steps
+  // are built on the schedule an import would switch away from.
+  const takesFiles = $derived(
+    uiState.openModals.length === 0 &&
+      !tutorialOverlayState.step &&
+      appState.loadedDepartments.length > 0,
+  );
+
+  function importFile(file: File): void {
+    if (isWorkbook(file))
+      void services.degreeImportService.importFromFile(file);
+    else void localEventService.importFile(file);
+  }
 
   const scheduleName = $derived(appState.activeSchedule?.name ?? 'Schedule');
 
   function handleUndo(): void {
+    if (historyFrozen()) return;
     services.profileStateManager.undo().catch(error => {
       logger.error('Undo failed:', error);
       showAppError('Failed to undo. Please try again.');
@@ -77,10 +100,22 @@
   }
 
   function handleRedo(): void {
+    if (historyFrozen()) return;
     services.profileStateManager.redo().catch(error => {
       logger.error('Redo failed:', error);
       showAppError('Failed to redo. Please try again.');
     });
+  }
+
+  // Each page has its own <main>, and only the current page's is displayed, so
+  // the link's target depends on the page. Focus there puts the next Tab on the
+  // page's first control (the search box, on Classes).
+  function skipToMain(e: MouseEvent): void {
+    e.preventDefault();
+    const page = uiState.currentPage;
+    document
+      .querySelector<HTMLElement>(`:is(#${page}-page main, main#${page}-page)`)
+      ?.focus();
   }
 
   function openFilterModal(): void {
@@ -101,15 +136,11 @@
     setPage(page);
   }
 
-  function toggleTheme(): void {
-    const currentThemeId = services.themeManager.getCurrentThemeId();
-    services.themeManager.setTheme(
-      currentThemeId === 'wpi-dark' ? 'wpi-light' : 'wpi-dark',
-    );
-  }
-
   function handleKeydown(e: KeyboardEvent): void {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    // Undo would change the schedule hidden behind the modal or the wizard, or
+    // the one a tutorial step is built on.
+    if (uiState.openModals.length > 0 || historyFrozen()) return;
     // Leave text fields their own native undo.
     const target = e.target as Element | null;
     if (target?.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -133,16 +164,46 @@
   // Swiping sideways between pages on a phone. Its callbacks read the page
   // when a swipe happens, so the effect itself tracks nothing and runs once.
   $effect(() => installPageSwipe(() => uiState.currentPage, switchToPageView));
+
+  // Open at the course title unless a section badge requested a specific card.
+  let descriptionEl = $state<HTMLElement | null>(null);
+  $effect(() => {
+    courseListState.selectedCourseId;
+    const card =
+      courseListState.sectionTarget &&
+      descriptionEl?.querySelector('.planner-card[aria-current="true"]');
+    if (card) card.scrollIntoView({ block: 'center' });
+    else descriptionEl?.scrollTo({ top: 0 });
+  });
+
+  const catalog = untrack(() => createCatalogResults(services.filterService));
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
+<svelte:body
+  use:fileDropTarget={takesFiles
+    ? {
+        onActiveChange: active => (fileDropActive = active),
+        onFile: importFile,
+      }
+    : undefined}
+/>
+
+{#if fileDropActive}
+  <div class="file-drop-overlay" transition:fade={{ duration: dur(150) }}>
+    <span>Drop to import</span>
+    <small>Workday progress (.xlsx) or a calendar (.ics)</small>
+  </div>
+{/if}
+
+<a class="skip-link" href="#main" onclick={skipToMain}>Skip to main content</a>
 
 <ErrorBanner />
 
 <header class="app-header">
   <div class="header-content">
     <div class="header-left">
-      <h1>WPI Course Planner</h1>
+      <h1><span>WPI</span> Course Planner</h1>
       <div class="header-subtitle">
         <div class="timestamps-container">
           <span id="client-timestamp">{timestampState.clientLabel}</span>
@@ -162,8 +223,6 @@
           icon="list"
           count={appState.selectedCourses.length}
         />
-      {:else if currentPage === 'degree' && degreeState.record}
-        <ToPlaceButton />
       {/if}
     </div>
     <nav class="header-navigation" aria-label="Main navigation">
@@ -172,39 +231,28 @@
       </div>
     </nav>
     <div class="header-controls">
-      <SettingsMenu
-        onSchedules={openSchedulePicker}
-        onToggleTheme={toggleTheme}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-      />
       <div class="undo-redo-controls">
         <UndoRedoButtons onUndo={handleUndo} onRedo={handleRedo} />
       </div>
       <button
         id="schedule-picker-btn"
-        class="btn btn-icon"
+        class="btn header-control"
         title="Select Schedule"
         onclick={openSchedulePicker}
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-          <line x1="16" y1="2" x2="16" y2="6" />
-          <line x1="8" y1="2" x2="8" y2="6" />
-          <line x1="3" y1="10" x2="21" y2="10" />
-        </svg>
+        {@html getInlineSVG('CALENDAR')}
         <span id="schedule-picker-label">{scheduleName}</span>
       </button>
       <div class="theme-selector">
         <ThemeSelector />
       </div>
+      <SettingsMenu
+        scheduleManagementService={services.scheduleManagementService}
+        getTutorial={() => services.tutorial}
+        onSchedules={openSchedulePicker}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+      />
     </div>
   </div>
 </header>
@@ -227,24 +275,28 @@
     </div>
   </SidePanel>
 
-  <main class="main-content">
+  <main class="main-content" tabindex="-1">
     <div class="content-header">
       <div class="content-controls">
-        <div class="search-input-wrapper">
-          <SearchBar filterService={services.filterService} {debouncedSearch} />
-        </div>
+        <!-- Source order is Tab order, so it follows the screen: filters, search,
+             details, left to right at every width. -->
         <div id="filter-buttons-host" class="content-controls-filter-host">
           <FilterButtons
             filterService={services.filterService}
             onFilter={openFilterModal}
           />
         </div>
-        <ViewToggle />
+        <div class="search-input-wrapper">
+          <SearchBar filterService={services.filterService} {debouncedSearch} />
+        </div>
         <DrawerToggle drawer="details" label="Details" side="right" />
       </div>
     </div>
     <div class="course-container" id="course-container">
+      <DegreeFilterBanner filterService={services.filterService} />
+      <DegreeProjectNote filterService={services.filterService} />
       <CourseList
+        filtered={catalog.courses}
         filterService={services.filterService}
         courseSelectionService={services.courseSelectionService}
         profileStateManager={services.profileStateManager}
@@ -264,11 +316,20 @@
     <section class={styles['selected-courses-section']}>
       <SelectedCoursesPanel
         courseSelectionService={services.courseSelectionService}
+        onPickSections={() => switchToPageView('schedule')}
       />
     </section>
     <section class={styles['course-description-section']}>
-      <div class={styles['course-description-content']} id="course-description">
-        <CourseDescription courseDataService={services.courseDataService} />
+      <div
+        class={styles['course-description-content']}
+        id="course-description"
+        bind:this={descriptionEl}
+      >
+        {#if courseListState.selectedCourse}
+          <CourseDescription course={courseListState.selectedCourse} />
+        {:else}
+          <CatalogOverview courses={catalog.courses} />
+        {/if}
       </div>
     </section>
   </SidePanel>
@@ -294,21 +355,12 @@
       resizeLabel="Resize schedule sidebar"
     >
       <div class="schedule-sidebar-header">
-        <div class="schedule-filter-controls">
-          <div
-            id="calendar-events-header-slot"
-            class="calendar-events-header-slot"
-          >
-            <CalendarEventsButton
-              onClick={() => localEventService.openAddModal()}
-            />
-          </div>
-          <ScheduleFilterButton
-            filterService={services.filterService}
-            onFilter={openFilterModal}
-          />
-          <ClearAllSectionsButton
-            courseSelectionService={services.courseSelectionService}
+        <div
+          id="calendar-events-header-slot"
+          class="calendar-events-header-slot"
+        >
+          <CalendarEventsButton
+            onClick={() => localEventService.openManager()}
           />
         </div>
       </div>
@@ -319,13 +371,12 @@
         use:wizardScrollLock={wizardState.isOpen}
       >
         <ScheduleSidebar
+          onBrowse={() => switchToPageView('planner')}
           courseSelectionService={services.courseSelectionService}
           getIncompleteInfo={(sc: SelectedCourse) =>
             componentWizardService.getIncompleteSelectionInfo(sc)}
-          onOpenWizard={(
-            course: Course,
-            existing: SelectedCourse | undefined,
-          ) => componentWizardService.openComponentWizard(course, existing)}
+          onOpenWizard={(course: Course) =>
+            componentWizardService.openComponentWizard(course)}
         />
         <WizardHost />
       </div>
@@ -337,23 +388,23 @@
       </div>
     </SidePanel>
 
-    <main class="schedule-main">
+    <main class="schedule-main" tabindex="-1">
       <ScheduleGrids
         colorService={services.colorService}
-        conflictEngine={services.conflictDetector}
         onOpenSectionInfo={(courseId: string, sectionNumber: string) =>
           sectionInfoService.show(courseId, sectionNumber)}
-        onOpenDeleteEvent={(eventId: string) =>
-          localEventService.openDeleteModal(eventId)}
+        onOpenEvent={(eventId: string) =>
+          localEventService.openEditModal(eventId)}
       />
     </main>
   </div>
 </div>
 
-<div
+<main
   class="app-body degree-page"
   id="degree-page"
+  tabindex="-1"
   style:display={currentPage === 'degree' ? 'flex' : 'none'}
 >
   <DegreePage degreeImportService={services.degreeImportService} />
-</div>
+</main>

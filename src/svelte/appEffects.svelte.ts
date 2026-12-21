@@ -1,9 +1,12 @@
 import { untrack } from 'svelte';
 import type { PageId } from '../types/uiState';
-import type { ConflictCriteria } from '../types/filters';
 import type { ServiceContainer } from '../bootstrap/ServiceContainer';
-import { uiState } from '../services/ui/uiState.svelte';
+import { uiState, closeModal } from '../services/ui/uiState.svelte';
 import { appState } from '../core/state/appState.svelte';
+import { degreeState } from './degree/degreeState.svelte';
+import { degreePlanService } from '../services/degree/degreePlanService';
+import { headerCollapsed, tutorialsAvailable } from './phoneLayout.svelte';
+import { tutorialOverlayState } from './tutorial/tutorialOverlayState.svelte';
 import { updateClientTimestamp } from './timestampState.svelte';
 import { wizardState } from './wizardState.svelte';
 import {
@@ -34,7 +37,7 @@ export function installAppEffects(services: ServiceContainer): void {
         activationInit = true;
         return;
       }
-      if (appState.activation.source === 'calendar-event-exclusion') return;
+      if (appState.activation.source === 'calendar-event') return;
 
       const activeSchedule =
         services.scheduleManagementService.getActiveSchedule();
@@ -92,10 +95,39 @@ export function installAppEffects(services: ServiceContainer): void {
     });
   });
 
+  // Window narrows to a phone -> no tutorials there. A running one ends the
+  // way "Skip tutorial" does (exit: restores the user's schedules and leaves
+  // the tutorial system without chaining into the next one), and the
+  // Tutorials list closes, since its buttons could no longer start anything.
+  $effect(() => {
+    const available = tutorialsAvailable();
+    untrack(() => {
+      if (available) return;
+      if (tutorialOverlayState.step) services.tutorial?.service.exit();
+      closeModal('tutorials');
+    });
+  });
+
+  // Window crosses a breakpoint that moves what a tutorial step points at (the
+  // gear menu taking over the header's buttons, a side panel becoming a drawer)
+  // -> re-apply the running step for the new layout.
+  let layoutInit = false;
+  $effect(() => {
+    headerCollapsed.current; // track
+    drawerMode.schedule.current; // track
+    drawerMode.departments.current; // track
+    drawerMode.details.current; // track
+    untrack(() => {
+      if (!layoutInit) {
+        layoutInit = true;
+        return;
+      }
+      services.tutorial?.service.relocate(true);
+    });
+  });
+
   // Selection change -> release colors for deselected courses + invalidate any
-  // generated auto-schedules + refresh the sections "avoid conflicts" blocks
-  // against (it stores them, and would otherwise keep the selection from when
-  // it was switched on). The initial run (mount, empty selection) is skipped.
+  // generated auto-schedules. The initial run (mount, empty selection) is skipped.
   let selectionInit = false;
   $effect(() => {
     appState.selectedById; // track selection identity changes
@@ -105,16 +137,22 @@ export function installAppEffects(services: ServiceContainer): void {
         return;
       }
       services.colorService.releaseUnselectedColors();
-      services.autoScheduleOrchestrator.invalidateOnSelectionChange();
+      services.autoScheduleOrchestrator.invalidate();
+    });
+  });
 
-      const conflict =
-        services.filterService.getCriteria<ConflictCriteria>('periodConflict');
-      if (conflict?.avoidConflicts) {
-        services.filterService.addFilter('periodConflict', {
-          ...conflict,
-          selectedCourses: services.courseSelectionService.getSelectedCourses(),
-        });
+  // Calendar event added, moved or deleted -> the generated auto-schedules kept
+  // clear of the old ones.
+  let eventsInit = false;
+  $effect(() => {
+    appState.activeSchedule?.localEvents; // track the events' identity
+    untrack(() => {
+      if (!eventsInit) {
+        eventsInit = true;
+        return;
       }
+      if (appState.preferences.avoidCalendarEvents !== false)
+        services.autoScheduleOrchestrator.invalidate();
     });
   });
 
@@ -179,6 +217,28 @@ export function installAppEffects(services: ServiceContainer): void {
     appState.activeScheduleId; // track active-schedule changes
     untrack(() => {
       services.tutorial?.onActiveScheduleChange();
+    });
+  });
+
+  // Degree record, sheet or active schedule changed -> rebuild the degree
+  // filter. Its exclusion list (courses on the record or in the schedule) was
+  // computed when the user clicked Browse, so a different schedule or a
+  // re-imported record leaves it hiding the wrong courses; a cleared record or
+  // another sheet removes it outright (refreshBrowse does both, and waits out
+  // a sheet that is still downloading). Course selection changes are deliberately NOT
+  // tracked: a course the user just added from the filtered list should not
+  // vanish from under them. The initial run is skipped (nothing is filtered yet).
+  let degreeFilterInit = false;
+  $effect(() => {
+    degreeState.record; // track the record
+    degreeState.view; // track the sheet, and its download finishing
+    appState.activeScheduleId; // track the active schedule
+    untrack(() => {
+      if (!degreeFilterInit) {
+        degreeFilterInit = true;
+        return;
+      }
+      degreePlanService.refreshBrowse();
     });
   });
 }

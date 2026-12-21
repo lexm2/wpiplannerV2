@@ -1,34 +1,31 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from 'svelte';
+  import ModalFooter from './ModalFooter.svelte';
+  import Button from '../ui/Button.svelte';
+  import { tick } from 'svelte';
   import Modal from './Modal.svelte';
-  import { modalState, showConfirm } from './modalState.svelte';
+  import { showConfirm, showNotice } from './modalState.svelte';
   import { appState } from '../../core/state/appState.svelte';
-  import { getInlineSVG } from '../../utils/iconPaths';
+  import IconButton from '../ui/IconButton.svelte';
   import { triggerFileDownload } from '../../utils/download';
   import { logger } from '../../utils/logger';
-  import { ThemeManager } from '../../themes/ThemeManager';
+  import { showAppError, uiState } from '../../services/ui/uiState.svelte';
   import {
-    openModal,
-    showAppError,
-    uiState,
-  } from '../../services/ui/uiState.svelte';
+    isWorkbook,
+    type DegreeImportService,
+  } from '../../services/degree/degreeImportService';
   import type { ScheduleManagementService } from '../../services/selection/ScheduleManagementService';
-  import type { ProfileStateManager } from '../../core/state/ProfileStateManager';
-  import type { TutorialSetup } from '../../services/tutorial/setupTutorial';
   import type { Schedule } from '../../types/schedule';
   import styles from '../../styles/components/schedule-picker-modal.module.css';
-  import TextField from '../ui/TextField.svelte';
   import { clickOutside } from '../clickOutside';
+  import { menuKeys, focusMenuItem, openingKey } from '../menuKeys';
 
   let {
     scheduleManagementService,
-    profileStateManager,
-    getTutorial,
+    degreeImportService,
     onRequestClose,
   }: {
     scheduleManagementService: ScheduleManagementService;
-    profileStateManager: ProfileStateManager;
-    getTutorial: () => TutorialSetup | undefined;
+    degreeImportService: DegreeImportService;
     onRequestClose: () => void;
   } = $props();
 
@@ -36,72 +33,10 @@
   const MENU_OFFSET = 4;
   const VIEWPORT_PADDING = 8;
 
-  // Bumped after any list-mutating action (rename/duplicate/delete/import/
-  // create/clear) to re-derive the list. Schedule (re)activation + selection
-  // changes are already covered by reading the appState runes below.
-  let refreshTick = $state(0);
+  const schedules = $derived(appState.schedules);
+  const activeScheduleId = $derived(appState.activeSchedule?.id ?? null);
 
-  const schedules = $derived.by<Schedule[]>(() => {
-    appState.activeScheduleId; // dep: re-read on schedule switch
-    appState.selectedById; // dep: re-read on selection change
-    refreshTick; // dep: manual mutations
-    return scheduleManagementService.getAllSchedules();
-  });
-  const activeScheduleId = $derived.by<string | null>(() => {
-    appState.activeScheduleId;
-    refreshTick;
-    return scheduleManagementService.getActiveScheduleId();
-  });
-
-  function courseCount(schedule: Schedule): number {
-    // Active schedule's live count comes from the selection service (which
-    // appState.selectedById tracks); inactive schedules use their stored list.
-    appState.selectedById; // keep the active count reactive
-    return schedule.id === activeScheduleId
-      ? scheduleManagementService
-          .getCourseSelectionService()
-          .getSelectedCourses().length
-      : schedule.selectedCourses.length;
-  }
-
-  onMount(() => {
-    scheduleManagementService.initialize().then(
-      () => {
-        refreshTick++;
-      },
-      (error: unknown) => {
-        // Without this the modal just renders an empty list and never says why.
-        logger.error('Failed to initialize schedules:', error);
-        showAppError('Failed to load schedules. Please try again.');
-      },
-    );
-  });
-
-  // Tab navigation (horizontal page slide)
-  let pagesContainer = $state<HTMLElement>();
-  let activeTab = $state<'schedules' | 'settings'>('schedules');
-
-  // Tutorial-driven tab navigation channel. Apply then clear so a later
-  // tutorial run can push the same value again.
-  $effect(() => {
-    const tab = modalState.schedulePickerTab;
-    if (!tab) return;
-    untrack(() => {
-      activeTab = tab;
-    });
-    modalState.schedulePickerTab = null;
-  });
-
-  // Drive the container scroll position from the active tab (CSS scroll-behavior
-  // animates it). offsetWidth is one page wide.
-  $effect(() => {
-    const tab = activeTab;
-    // Copy mode belongs to the schedule list; leaving it ends the mode.
-    if (tab !== 'schedules') untrack(() => (copySourceId = null));
-    const c = pagesContainer;
-    if (!c) return;
-    c.scrollLeft = tab === 'settings' ? c.offsetWidth : 0;
-  });
+  let listEl = $state<HTMLElement>();
 
   // Per-item ⋮ menu
   let openMenuId = $state<string | null>(null);
@@ -109,23 +44,25 @@
   let menuTrigger = $state<HTMLElement | null>(null);
   let menuPos = $state<{ left: number; top: number }>({ left: 0, top: 0 });
 
-  async function toggleMenu(e: MouseEvent, scheduleId: string): Promise<void> {
-    e.stopPropagation();
-    if (openMenuId === scheduleId) {
-      openMenuId = null;
-      return;
-    }
-
-    menuTrigger = e.currentTarget as HTMLElement;
-    const btnRect = menuTrigger.getBoundingClientRect();
+  // `focus` puts the keyboard on an item as the menu opens: Enter or Space on
+  // the button (a click with detail 0) or an arrow key. A mouse click leaves
+  // focus on the button.
+  async function openMenu(
+    trigger: HTMLElement,
+    scheduleId: string,
+    focus: 'first' | 'last' | null,
+  ): Promise<void> {
+    menuTrigger = trigger;
+    const btnRect = trigger.getBoundingClientRect();
     openMenuId = scheduleId;
     // Position from the menu's real size once it renders: its height depends
     // on how many actions the row offers.
     await tick();
-    const menu = pagesContainer?.querySelector<HTMLElement>(
+    const menu = listEl?.querySelector<HTMLElement>(
       `[data-schedule-id="${CSS.escape(scheduleId)}"] [data-visible="true"]`,
     );
     if (!menu) return;
+    if (focus) focusMenuItem(menu, focus);
     const { width, height } = menu.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -144,50 +81,72 @@
     menuPos = { left, top };
   }
 
+  function toggleMenu(e: MouseEvent, scheduleId: string): void {
+    if (openMenuId === scheduleId) closeMenus();
+    else
+      void openMenu(
+        e.currentTarget as HTMLElement,
+        scheduleId,
+        e.detail === 0 ? 'first' : null,
+      );
+  }
+
+  function onMenuButtonKeydown(e: KeyboardEvent, scheduleId: string): void {
+    const which = openingKey(e);
+    if (!which) return;
+    e.preventDefault();
+    if (openMenuId === scheduleId) {
+      const menu = listEl?.querySelector<HTMLElement>(
+        `[data-schedule-id="${CSS.escape(scheduleId)}"] [data-visible="true"]`,
+      );
+      focusMenuItem(menu, which);
+    } else void openMenu(e.currentTarget as HTMLElement, scheduleId, which);
+  }
+
   function closeMenus(): void {
     openMenuId = null;
   }
 
-  // Inline rename
+  // A click on the dimmed page closes only the menu; Modal would otherwise
+  // take the same click as a dismissal of the whole window.
+  function onMenuOutside(e: MouseEvent): void {
+    closeMenus();
+    if (!(e.target as Element).closest('.modal-dialog')) e.stopPropagation();
+  }
+
+  // Inline rename: the name itself turns editable, so its letters stay where
+  // they are and wrap as they did, which a field swapped in can't do.
   let editingId = $state<string | null>(null);
   let editValue = $state('');
 
   async function startEdit(schedule: Schedule): Promise<void> {
     editingId = schedule.id;
     editValue = schedule.name;
-    // The field's autofocus only applies when nothing else has focus, and the
-    // Rename button that was just clicked does.
     await tick();
-    pagesContainer
-      ?.querySelector<HTMLInputElement>(
-        `[data-schedule-id="${CSS.escape(schedule.id)}"] input`,
-      )
-      ?.focus();
+    const name = listEl?.querySelector<HTMLElement>(
+      `[data-schedule-id="${CSS.escape(schedule.id)}"] [role="textbox"]`,
+    );
+    if (!name) return;
+    name.focus();
+    getSelection()?.selectAllChildren(name);
   }
   async function commitEdit(schedule: Schedule): Promise<void> {
     // Escape clears editingId first; removing the field then blurs it, and
     // that blur must not save.
     if (editingId !== schedule.id) return;
-    const newName = editValue.trim();
+    // A paste can bring line breaks along.
+    const newName = editValue.replace(/\s+/g, ' ').trim();
     if (newName && newName !== schedule.name) {
-      try {
-        const result = await scheduleManagementService.renameSchedule(
-          schedule.id,
-          newName,
-        );
-        if (result.success) refreshTick++;
-        else showAppError(`Rename failed: ${result.error || 'Unknown error'}`);
-      } catch (error) {
-        logger.error('Failed to rename schedule:', error);
-        showAppError('Failed to rename schedule. Please try again.');
-      }
+      await attempt('rename', () =>
+        scheduleManagementService.renameSchedule(schedule.id, newName),
+      );
     }
     editingId = null;
   }
   function onEditKeydown(e: KeyboardEvent): void {
     if (e.key === 'Enter') {
       e.preventDefault();
-      (e.currentTarget as HTMLInputElement).blur();
+      (e.currentTarget as HTMLElement).blur();
     } else if (e.key === 'Escape') {
       // preventDefault tells Modal the key was used, so the picker stays open.
       e.preventDefault();
@@ -208,27 +167,19 @@
     // The Copy Into button is replaced by the copy-mode row content, so move
     // focus to the first target instead of letting it fall to <body>.
     await tick();
-    pagesContainer?.querySelector<HTMLElement>('.copy-target-btn')?.focus();
+    listEl?.querySelector<HTMLElement>('.copy-target-btn')?.focus();
   }
 
   async function copyInto(targetId: string): Promise<void> {
     const source = copySource;
     copySourceId = null;
     if (!source) return;
-    try {
-      const result = await scheduleManagementService.copyScheduleInto(
-        source.id,
-        targetId,
-      );
-      if (result.success) refreshTick++;
-      else showAppError(`Copy failed: ${result.error}`);
-    } catch (error) {
-      logger.error('Failed to copy schedule:', error);
-      showAppError('Failed to copy schedule. Please try again.');
-    }
+    await attempt('copy', () =>
+      scheduleManagementService.copyScheduleInto(source.id, targetId),
+    );
   }
 
-  function onRowClick(schedule: Schedule): void {
+  function onNameClick(schedule: Schedule): void {
     if (copySource) {
       if (schedule.id !== copySource.id) void copyInto(schedule.id);
       return;
@@ -245,6 +196,7 @@
     if (uiState.openModals.at(-1) !== 'schedule-picker') return;
     if (openMenuId) {
       e.preventDefault();
+      menuTrigger?.focus();
       closeMenus();
     } else if (copySource) {
       e.preventDefault();
@@ -256,6 +208,23 @@
   //
   // The service methods report failure by returning {success:false, error}
   // rather than throwing, so the result needs checking as well as the catch.
+  async function attempt(
+    verb: string,
+    op: () => Promise<{ success: boolean; error?: string }>,
+  ): Promise<void> {
+    try {
+      const result = await op();
+      if (!result.success) {
+        showAppError(
+          `${verb[0].toUpperCase()}${verb.slice(1)} failed: ${result.error || 'Unknown error'}`,
+        );
+      }
+    } catch (error) {
+      logger.error(`Failed to ${verb} schedule:`, error);
+      showAppError(`Failed to ${verb} schedule. Please try again.`);
+    }
+  }
+
   async function switchToSchedule(scheduleId: string): Promise<void> {
     try {
       const result =
@@ -270,64 +239,35 @@
     }
   }
 
-  async function handleAction(
-    action: string,
-    schedule: Schedule,
-  ): Promise<void> {
+  async function menuAction(verb: string, run: () => unknown): Promise<void> {
+    // The menu item is about to hide; the button that opened it keeps the
+    // keyboard's place (rename moves on to its field).
+    if (openMenuId) menuTrigger?.focus();
     closeMenus();
     try {
-      switch (action) {
-        case 'rename':
-          await startEdit(schedule);
-          break;
-        case 'duplicate':
-          await duplicateSchedule(schedule);
-          break;
-        case 'copy-into':
-          await startCopy(schedule);
-          break;
-        case 'export':
-          await exportSchedule(schedule.id);
-          break;
-        case 'export-ics':
-          await exportScheduleICS(schedule.id);
-          break;
-        case 'import':
-          importSchedule(schedule.id);
-          break;
-        case 'delete':
-          deleteSchedule(schedule);
-          break;
-      }
+      await run();
     } catch (error) {
-      logger.error(`Failed to ${action} schedule:`, error);
-      showAppError(`Failed to ${action} schedule. Please try again.`);
+      logger.error(`Failed to ${verb} schedule:`, error);
+      showAppError(`Failed to ${verb} schedule. Please try again.`);
     }
   }
 
   async function duplicateSchedule(schedule: Schedule): Promise<void> {
-    const result = await scheduleManagementService.duplicateSchedule(
-      schedule.id,
-      `${schedule.name} (Copy)`,
+    await attempt('duplicate', () =>
+      scheduleManagementService.duplicateSchedule(
+        schedule.id,
+        `${schedule.name} (Copy)`,
+      ),
     );
-    if (result.success) refreshTick++;
-    else showAppError(`Duplicate failed: ${result.error || 'Unknown error'}`);
   }
 
   // showConfirm fires onConfirm later, from the modal, by which point
-  // handleAction's try/catch is off the stack -- so each confirm handler has to
-  // surface its own failure.
+  // menuAction's try/catch is off the stack, so each confirm handler surfaces
+  // its own failure (attempt does).
   async function confirmDelete(schedule: Schedule): Promise<void> {
-    try {
-      const result = await scheduleManagementService.deleteSchedule(
-        schedule.id,
-      );
-      if (result.success) refreshTick++;
-      else showAppError(`Delete failed: ${result.error || 'Unknown error'}`);
-    } catch (error) {
-      logger.error('Failed to delete schedule:', error);
-      showAppError('Failed to delete schedule. Please try again.');
-    }
+    await attempt('delete', () =>
+      scheduleManagementService.deleteSchedule(schedule.id),
+    );
   }
 
   function deleteSchedule(schedule: Schedule): void {
@@ -344,14 +284,9 @@
 
   async function confirmCreate(name?: string): Promise<void> {
     if (!name) return;
-    try {
-      const result = await scheduleManagementService.createNewSchedule(name);
-      if (result.success) refreshTick++;
-      else showAppError(`Create failed: ${result.error || 'Unknown error'}`);
-    } catch (error) {
-      logger.error('Failed to create schedule:', error);
-      showAppError('Failed to create schedule. Please try again.');
-    }
+    await attempt('create', () =>
+      scheduleManagementService.createNewSchedule(name),
+    );
   }
 
   function createNewSchedule(): void {
@@ -401,15 +336,22 @@
   let fileInput = $state<HTMLInputElement | null>(null);
   let pendingImport = $state<string | null>(null);
 
-  function importSchedule(scheduleId: string): void {
-    pendingImport = scheduleId;
-    fileInput?.click();
+  function chooseFile(target: string, accept: string): void {
+    pendingImport = target;
+    if (!fileInput) return;
+    // Set here, not bound: the dialog opens before Svelte would update it.
+    fileInput.accept = accept;
+    fileInput.click();
   }
 
-  // Settings-page "Import" - creates a NEW schedule from the chosen file.
-  function importNewFromSettings(): void {
-    pendingImport = 'new';
-    fileInput?.click();
+  function importSchedule(scheduleId: string): void {
+    chooseFile(scheduleId, '.json');
+  }
+
+  // Creates a NEW schedule from the chosen file: a planner export, or the
+  // progress export from Workday.
+  function importNew(): void {
+    chooseFile('new', '.json,.xlsx');
   }
 
   async function onFileChosen(): Promise<void> {
@@ -417,56 +359,44 @@
     const target = pendingImport;
     pendingImport = null;
     if (fileInput) fileInput.value = ''; // allow re-picking the same file
-    if (!file || !target) return;
+    if (file && target) await importInto(target, file);
+  }
 
+  async function importInto(target: string, file: File): Promise<void> {
+    if (target === 'new' && isWorkbook(file)) {
+      await degreeImportService.importFromFile(file);
+      return;
+    }
     try {
       const text = await file.text();
-      if (target === 'new') {
-        const name = file.name.replace(/\.json$/i, '');
-        // Created inactive and only switched to once the import succeeds, so a
-        // bad file leaves neither an empty schedule nor a changed selection.
-        const created = await scheduleManagementService.createNewSchedule(
-          name,
-          { autoActivate: false },
-        );
-        const id = created.schedule?.id;
-        if (created.success && id) {
-          const imported = await scheduleManagementService.importScheduleInto(
-            id,
-            text,
-          );
-          if (imported.success) {
-            await switchToSchedule(id);
-          } else {
-            await scheduleManagementService.deleteSchedule(id);
-            showAppError(`Import failed: ${imported.error}`);
-          }
-          refreshTick++;
-        } else {
-          showAppError(`Import failed: ${created.error || 'Unknown error'}`);
-        }
-      } else {
-        const result = await scheduleManagementService.importScheduleInto(
-          target,
-          text,
-        );
-        if (result.success) refreshTick++;
-        else showAppError(`Import failed: ${result.error}`);
+      const result =
+        target === 'new'
+          ? await scheduleManagementService.importSchedulesFromFile(
+              text,
+              file.name.replace(/\.json$/i, ''),
+            )
+          : await scheduleManagementService.importScheduleInto(target, text);
+      if (!result.success) {
+        showAppError(`Import failed: ${result.error}`);
+        return;
+      }
+      // Only switched to once the import succeeded, so a bad file leaves the
+      // selection alone.
+      if (target === 'new' && result.schedule) {
+        await switchToSchedule(result.schedule.id);
+      }
+      const notes = [result.message, ...(result.warnings ?? [])].filter(
+        (note): note is string => !!note,
+      );
+      if (notes.length > 0) {
+        showNotice({
+          title: 'Import finished',
+          message: notes.join('\n'),
+        });
       }
     } catch (error) {
       logger.error('Failed to import schedule:', error);
       showAppError('Failed to import schedule. Please check the file format.');
-    }
-  }
-
-  function exportActiveICS(): void {
-    const activeId = scheduleManagementService.getActiveScheduleId();
-    // Not reached through handleAction, so this path has no catch above it.
-    if (activeId) {
-      exportScheduleICS(activeId).catch((error: unknown) => {
-        logger.error('Failed to export calendar:', error);
-        showAppError('Failed to export calendar. Please try again.');
-      });
     }
   }
 
@@ -483,60 +413,6 @@
       showAppError(`Export failed: ${result.error || 'Unknown error'}`);
     }
   }
-
-  async function confirmClearAllData(): Promise<void> {
-    try {
-      await scheduleManagementService.clearAllSchedules();
-      refreshTick++;
-    } catch (error) {
-      logger.error('Failed to clear all data:', error);
-      showAppError('Failed to clear all data. Please try again.');
-    }
-  }
-
-  function clearAllData(): void {
-    showConfirm({
-      title: 'Clear all data',
-      message:
-        'Are you sure you want to clear ALL schedules and data?\n' +
-        'This will delete all schedules, clear all selected courses and reset all preferences.\n' +
-        'This action CANNOT be undone.',
-      confirmLabel: 'Clear everything',
-      variant: 'danger',
-      onConfirm: () => {
-        void confirmClearAllData();
-      },
-    });
-  }
-
-  // Settings actions - call the real services directly (mirrors App.svelte's
-  // header handlers) instead of synthesizing clicks on app-shell buttons.
-  function toggleTheme(): void {
-    const tm = ThemeManager.getInstance();
-    tm.setTheme(
-      tm.getCurrentThemeId() === 'wpi-dark' ? 'wpi-light' : 'wpi-dark',
-    );
-  }
-  function undo(): void {
-    profileStateManager.undo().catch(error => {
-      logger.error('Undo failed:', error);
-      showAppError('Failed to undo. Please try again.');
-    });
-  }
-  function redo(): void {
-    profileStateManager.redo().catch(error => {
-      logger.error('Redo failed:', error);
-      showAppError('Failed to redo. Please try again.');
-    });
-  }
-
-  function openChangelog(): void {
-    openModal('changelog');
-  }
-  function openTutorials(close: () => void): void {
-    close();
-    if (getTutorial()) openModal('tutorials');
-  }
 </script>
 
 <svelte:window onkeydowncapture={onWindowKeydownCapture} />
@@ -545,367 +421,222 @@
   typeId="schedule-picker"
   title="Schedules"
   showHeader
-  dialogClass="schedule-picker-modal-dialog no-transform"
+  dialogClass="schedule-picker-modal-dialog"
+  noTransform
+  onFileDrop={file => void importInto('new', file)}
+  fileDropLabel="Drop to import as a schedule"
   {onRequestClose}
 >
-  {#snippet children(close)}
-    <div class="modal-body schedule-picker-body">
-      <div class="modal-pages-container" bind:this={pagesContainer}>
-        <div
-          class="modal-page schedules-page"
-          inert={activeTab !== 'schedules'}
-        >
-          <div class="schedule-list">
-            {#if copySource}
-              <div class="schedule-copy-banner" role="status">
+  <div class="modal-body schedule-picker-body">
+    <div class="schedule-list" bind:this={listEl}>
+      {#if copySource}
+        <div class="schedule-copy-banner" role="status">
+          <span
+            >Click a schedule to copy the courses from <strong
+              >{copySource.name}</strong
+            > into it.</span
+          >
+          <Button variant="secondary" onclick={() => (copySourceId = null)}
+            >Cancel</Button
+          >
+        </div>
+      {/if}
+      {#if schedules.length === 0}
+        <div class="schedule-list-empty">No schedules found</div>
+      {:else}
+        {#each schedules as schedule (schedule.id)}
+          {@const isActive = schedule.id === activeScheduleId}
+          <div
+            class="schedule-item"
+            class:active={isActive}
+            class:copy-source={copySource?.id === schedule.id}
+            class:copy-target={copySource !== null &&
+              copySource.id !== schedule.id}
+            data-schedule-id={schedule.id}
+          >
+            <div class="schedule-item-info">
+              {#if editingId === schedule.id}
                 <span
-                  >Click a schedule to copy the courses from <strong
-                    >{copySource.name}</strong
-                  > into it.</span
-                >
+                  class="schedule-name-edit"
+                  role="textbox"
+                  tabindex="0"
+                  aria-label="Schedule name"
+                  contenteditable="plaintext-only"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  bind:innerText={editValue}
+                  onblur={() => commitEdit(schedule)}
+                  onkeydown={onEditKeydown}
+                ></span>
+              {:else}
+                <!-- The name is the row's switch; its ::after stretches over the
+                     row so a click anywhere on it works too. -->
                 <button
-                  class="btn btn-secondary"
-                  onclick={() => (copySourceId = null)}>Cancel</button
+                  type="button"
+                  class="schedule-item-name"
+                  aria-current={isActive ? 'true' : undefined}
+                  aria-describedby="schedule-details-{schedule.id}"
+                  tabindex={copySource ? -1 : 0}
+                  onclick={() => onNameClick(schedule)}
+                  ondblclick={() => {
+                    if (!copySource) void startEdit(schedule);
+                  }}
+                >
+                  {schedule.name}
+                </button>
+              {/if}
+              <div
+                class="schedule-item-details"
+                id="schedule-details-{schedule.id}"
+              >
+                {schedule.selectedCourses.length} course{schedule
+                  .selectedCourses.length === 1
+                  ? ''
+                  : 's'}
+              </div>
+            </div>
+
+            {#if copySource?.id === schedule.id}
+              <div class="schedule-item-actions copy-hint">Copying from</div>
+            {:else if copySource}
+              <div class="schedule-item-actions">
+                <Button
+                  variant="quiet"
+                  class="copy-hint copy-target-btn"
+                  aria-label="Copy here: {schedule.name}"
+                  onclick={() => void copyInto(schedule.id)}>Copy here</Button
                 >
               </div>
-            {/if}
-            {#if schedules.length === 0}
-              <div class="schedule-list-empty">No schedules found</div>
             {:else}
-              {#each schedules as schedule (schedule.id)}
-                {@const isActive = schedule.id === activeScheduleId}
-                <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (row is a click-to-activate surface; actions stop propagation) -->
-                <div
-                  class="schedule-item"
-                  class:active={isActive}
-                  class:copy-source={copySource?.id === schedule.id}
-                  class:copy-target={copySource !== null &&
-                    copySource.id !== schedule.id}
-                  data-schedule-id={schedule.id}
-                  onclick={() => onRowClick(schedule)}
+              <div class="schedule-item-actions">
+                <Button
+                  variant="quiet"
+                  class="inline-action-btn"
+                  aria-label="Rename {schedule.name}"
+                  onclick={() =>
+                    void menuAction('rename', () => startEdit(schedule))}
+                  >Rename</Button
                 >
-                  <div class="schedule-item-info">
-                    {#if editingId === schedule.id}
-                      <TextField
-                        fieldClass="schedule-name-field"
-                        ariaLabel="Schedule name"
-                        autofocus
-                        bind:value={editValue}
-                        onfocus={e =>
-                          (e.currentTarget as HTMLInputElement).select()}
-                        onclick={e => e.stopPropagation()}
-                        onblur={() => commitEdit(schedule)}
-                        onkeydown={onEditKeydown}
-                      />
-                    {:else}
-                      <div
-                        class="schedule-item-name"
-                        ondblclick={e => {
-                          e.stopPropagation();
-                          if (!copySource) void startEdit(schedule);
-                        }}
-                      >
-                        {schedule.name}
-                      </div>
-                    {/if}
-                    <div class="schedule-item-details">
-                      {courseCount(schedule)} course{courseCount(schedule) === 1
-                        ? ''
-                        : 's'}
-                    </div>
-                  </div>
-
-                  {#if copySource?.id === schedule.id}
-                    <div class="schedule-item-actions copy-hint">
-                      Copying from
-                    </div>
-                  {:else if copySource}
-                    <div class="schedule-item-actions">
-                      <button
-                        class="btn-link copy-hint copy-target-btn"
-                        aria-label="Copy here: {schedule.name}"
-                        onclick={e => {
-                          e.stopPropagation();
-                          void copyInto(schedule.id);
-                        }}>Copy here</button
-                      >
-                    </div>
-                  {:else}
-                    <div class="schedule-item-actions">
-                      <button
-                        class="btn-link inline-action-btn"
-                        onclick={e => {
-                          e.stopPropagation();
-                          void handleAction('rename', schedule);
-                        }}>Rename</button
-                      >
-                      <button
-                        class="btn-link inline-action-btn"
-                        onclick={e => {
-                          e.stopPropagation();
-                          void handleAction('duplicate', schedule);
-                        }}>Duplicate</button
-                      >
-                      {#if schedules.length > 1}
-                        <button
-                          class="btn-link inline-action-btn"
-                          onclick={e => {
-                            e.stopPropagation();
-                            void handleAction('copy-into', schedule);
-                          }}>Copy Into</button
-                        >
-                      {/if}
-                      <button
-                        class="btn-link inline-action-btn"
-                        onclick={e => {
-                          e.stopPropagation();
-                          void handleAction('export', schedule);
-                        }}>Export</button
-                      >
-                      <button
-                        class="btn-link inline-action-btn"
-                        onclick={e => {
-                          e.stopPropagation();
-                          void handleAction('export-ics', schedule);
-                        }}>Export ICS</button
-                      >
-                      <button
-                        class="btn-link inline-action-btn"
-                        onclick={e => {
-                          e.stopPropagation();
-                          void handleAction('import', schedule);
-                        }}>Import</button
-                      >
-                      {#if schedules.length > 1}
-                        <button
-                          class="btn-link inline-action-btn danger"
-                          onclick={e => {
-                            e.stopPropagation();
-                            void handleAction('delete', schedule);
-                          }}>Delete</button
-                        >
-                      {/if}
-                      <button
-                        class="btn-link {styles['menuBtn']}"
-                        title="More options"
-                        onclick={e => toggleMenu(e, schedule.id)}>⋮</button
-                      >
-                    </div>
-                  {/if}
-
-                  <div
-                    class={styles['scheduleItemMenu']}
-                    data-visible={openMenuId === schedule.id}
-                    use:clickOutside={{
-                      enabled: openMenuId === schedule.id,
-                      ignore: menuTrigger,
-                      onOutside: closeMenus,
-                    }}
-                    style:left={`${menuPos.left}px`}
-                    style:top={`${menuPos.top}px`}
-                  >
-                    <button
-                      class={styles['menuAction']}
-                      onclick={e => {
-                        e.stopPropagation();
-                        void handleAction('rename', schedule);
-                      }}>Rename</button
-                    >
-                    <button
-                      class={styles['menuAction']}
-                      onclick={e => {
-                        e.stopPropagation();
-                        void handleAction('duplicate', schedule);
-                      }}>Duplicate</button
-                    >
-                    {#if schedules.length > 1}
-                      <button
-                        class={styles['menuAction']}
-                        onclick={e => {
-                          e.stopPropagation();
-                          void handleAction('copy-into', schedule);
-                        }}>Copy Into</button
-                      >
-                    {/if}
-                    <button
-                      class={styles['menuAction']}
-                      onclick={e => {
-                        e.stopPropagation();
-                        void handleAction('export', schedule);
-                      }}>Export</button
-                    >
-                    <button
-                      class={styles['menuAction']}
-                      onclick={e => {
-                        e.stopPropagation();
-                        void handleAction('export-ics', schedule);
-                      }}>Export ICS</button
-                    >
-                    <button
-                      class={styles['menuAction']}
-                      onclick={e => {
-                        e.stopPropagation();
-                        void handleAction('import', schedule);
-                      }}>Import</button
-                    >
-                    {#if schedules.length > 1}
-                      <button
-                        class="{styles['menuAction']} {styles['danger']}"
-                        onclick={e => {
-                          e.stopPropagation();
-                          void handleAction('delete', schedule);
-                        }}>Delete</button
-                      >
-                    {/if}
-                  </div>
-                </div>
-              {/each}
+                <Button
+                  variant="quiet"
+                  class="inline-action-btn"
+                  aria-label="Duplicate {schedule.name}"
+                  onclick={() =>
+                    void menuAction('duplicate', () =>
+                      duplicateSchedule(schedule),
+                    )}>Duplicate</Button
+                >
+                <IconButton
+                  icon="DOTS_VERTICAL"
+                  class={styles.menuBtn}
+                  title="More options"
+                  label="More options for {schedule.name}"
+                  aria-haspopup="menu"
+                  aria-expanded={openMenuId === schedule.id}
+                  onkeydown={e => onMenuButtonKeydown(e, schedule.id)}
+                  onclick={e => toggleMenu(e, schedule.id)}
+                />
+              </div>
             {/if}
-            <button
-              class="btn btn-primary schedule-list-add-btn"
-              onclick={createNewSchedule}
+
+            <div
+              class={styles['scheduleItemMenu']}
+              data-visible={openMenuId === schedule.id}
+              role="menu"
+              aria-label="Actions for {schedule.name}"
+              use:clickOutside={{
+                enabled: openMenuId === schedule.id,
+                ignore: menuTrigger,
+                onOutside: onMenuOutside,
+              }}
+              use:menuKeys={{ trigger: menuTrigger, onClose: closeMenus }}
+              style:left={`${menuPos.left}px`}
+              style:top={`${menuPos.top}px`}
             >
-              {@html getInlineSVG('CALENDAR_PLUS', 'modal-footer-icon')}<span
-                class="btn-text"
+              <button
+                class="{styles['menuAction']} {styles['inlineAbove']}"
+                role="menuitem"
+                onclick={() =>
+                  void menuAction('rename', () => startEdit(schedule))}
+                >Rename</button
               >
-                New Schedule</span
+              <button
+                class="{styles['menuAction']} {styles['inlineAbove']}"
+                role="menuitem"
+                onclick={() =>
+                  void menuAction('duplicate', () =>
+                    duplicateSchedule(schedule),
+                  )}>Duplicate</button
               >
-            </button>
+              {#if schedules.length > 1}
+                <button
+                  class={styles['menuAction']}
+                  role="menuitem"
+                  onclick={() =>
+                    void menuAction('copy-into', () => startCopy(schedule))}
+                  >Copy Into</button
+                >
+              {/if}
+              <button
+                class={styles['menuAction']}
+                role="menuitem"
+                onclick={() =>
+                  void menuAction('export', () => exportSchedule(schedule.id))}
+                >Export</button
+              >
+              <button
+                class={styles['menuAction']}
+                role="menuitem"
+                onclick={() =>
+                  void menuAction('export-ics', () =>
+                    exportScheduleICS(schedule.id),
+                  )}>Export ICS</button
+              >
+              <button
+                class={styles['menuAction']}
+                role="menuitem"
+                onclick={() =>
+                  void menuAction('import', () => importSchedule(schedule.id))}
+                >Import</button
+              >
+              {#if schedules.length > 1}
+                <button
+                  class="{styles['menuAction']} {styles['danger']}"
+                  role="menuitem"
+                  onclick={() =>
+                    void menuAction('delete', () => deleteSchedule(schedule))}
+                  >Delete</button
+                >
+              {/if}
+            </div>
           </div>
-        </div>
-
-        <div class="modal-page settings-page" inert={activeTab !== 'settings'}>
-          <button
-            class="btn btn-primary"
-            id="new-schedule-btn-settings"
-            onclick={createNewSchedule}
-            >{@html getInlineSVG('CALENDAR_PLUS', 'modal-footer-icon')}<span
-              class="btn-text"
-            >
-              New Schedule</span
-            ></button
-          >
-          <button
-            class="btn btn-secondary"
-            id="import-schedule-btn-settings"
-            onclick={importNewFromSettings}
-            >{@html getInlineSVG('CALENDAR_DOWN', 'modal-footer-icon')}<span
-              class="btn-text"
-            >
-              Import</span
-            ></button
-          >
-          <button
-            class="btn btn-secondary"
-            id="export-ics-btn-settings"
-            onclick={exportActiveICS}
-            >{@html getInlineSVG('CALENDAR_SHARE', 'modal-footer-icon')}<span
-              class="btn-text"
-            >
-              Export Current Schedule to Calendar</span
-            ></button
-          >
-          <button
-            class="btn btn-secondary"
-            id="export-schedule-btn-settings"
-            onclick={exportAllSchedules}
-            >{@html getInlineSVG('CALENDAR_UP', 'modal-footer-icon')}<span
-              class="btn-text"
-            >
-              Export All</span
-            ></button
-          >
-          <button
-            class="btn btn-secondary"
-            id="toggle-theme-btn-settings"
-            onclick={toggleTheme}
-            >{@html getInlineSVG('BRIGHTNESS', 'modal-footer-icon')}<span
-              class="btn-text"
-            >
-              Toggle Theme</span
-            ></button
-          >
-          <div class="settings-btn-row">
-            <button
-              class="btn btn-secondary"
-              id="undo-btn-settings"
-              onclick={undo}
-              >{@html getInlineSVG('ARROW_BACK_UP', 'modal-footer-icon')}<span
-                class="btn-text"
-              >
-                Undo</span
-              ></button
-            >
-            <button
-              class="btn btn-secondary"
-              id="redo-btn-settings"
-              onclick={redo}
-              >{@html getInlineSVG(
-                'ARROW_FORWARD_UP',
-                'modal-footer-icon',
-              )}<span class="btn-text"> Redo</span></button
-            >
-          </div>
-          <button
-            class="btn btn-secondary"
-            id="changelog-btn-settings"
-            onclick={openChangelog}
-            >{@html getInlineSVG('CLOCK', 'modal-footer-icon')}<span
-              class="btn-text"
-            >
-              What's New</span
-            ></button
-          >
-          {#if getTutorial()}
-            <button
-              class="btn btn-secondary"
-              id="tutorials-btn-settings"
-              onclick={() => openTutorials(close)}
-              >{@html getInlineSVG('CALENDAR_REPEAT', 'modal-footer-icon')}<span
-                class="btn-text"
-              >
-                Tutorials</span
-              ></button
-            >
-          {/if}
-          <button
-            class="btn btn-danger"
-            id="clear-all-data-btn-settings"
-            onclick={clearAllData}
-            >{@html getInlineSVG('TRASH', 'modal-footer-icon')}<span
-              class="btn-text"
-            >
-              Clear All Data</span
-            ></button
-          >
-        </div>
-      </div>
+        {/each}
+      {/if}
     </div>
+    <!-- Outside the scrolling list, so they stay in reach however many
+         schedules there are. -->
+  </div>
+  <ModalFooter class="schedule-list-actions">
+    <Button
+      icon="CALENDAR_PLUS"
+      variant="primary"
+      id="new-schedule-btn"
+      onclick={createNewSchedule}>New Schedule</Button
+    >
+    <Button
+      icon="CALENDAR_DOWN"
+      variant="secondary"
+      id="import-schedule-btn"
+      onclick={importNew}>Import</Button
+    >
+    <Button
+      icon="CALENDAR_UP"
+      variant="secondary"
+      id="export-all-schedules-btn"
+      onclick={exportAllSchedules}>Export All</Button
+    >
+  </ModalFooter>
 
-    <div class="modal-footer schedule-picker-footer">
-      <div class="nav-tabs-pill">
-        <button
-          class="nav-tab"
-          class:active={activeTab === 'schedules'}
-          data-tab="schedules"
-          onclick={() => (activeTab = 'schedules')}>Schedules</button
-        >
-        <button
-          class="nav-tab"
-          class:active={activeTab === 'settings'}
-          data-tab="settings"
-          onclick={() => (activeTab = 'settings')}>Settings</button
-        >
-      </div>
-    </div>
-
-    <!-- Hidden but real file input, following DegreeImport's pattern. -->
-    <input
-      bind:this={fileInput}
-      type="file"
-      accept=".json"
-      hidden
-      onchange={onFileChosen}
-    />
-  {/snippet}
+  <!-- Hidden but real, so a button can open it and tests can fill it. -->
+  <input bind:this={fileInput} type="file" hidden onchange={onFileChosen} />
 </Modal>

@@ -57,6 +57,11 @@ export function getSelectedSections(course: SelectedCourse): Section[] {
   return sectionsOf(course.selected);
 }
 
+/** Whether any section has been picked for the course. */
+export function hasPickedSections(course: SelectedCourse): boolean {
+  return sectionsOf(course.selected).length > 0;
+}
+
 /**
  * Encodes a selection for export as [courseId, lectureCRN, discussionCRN, labCRN].
  *
@@ -99,4 +104,50 @@ export function decodeCourseSelection(
 function findSectionByCRN(course: Course, crn: string): Section | null {
   const allSections = getAllSections(course);
   return allSections.find(s => s.crn.toString() === crn) || null;
+}
+
+const codeKey = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/**
+ * A course in `others` that is this course under its other listing: they name
+ * each other and run the same sections (same CRNs), so taking both would count
+ * one class twice.
+ */
+export function crossListedTwin(
+  course: Course,
+  others: readonly Course[],
+): Course | undefined {
+  if (course.crossListedWith.length === 0) return undefined;
+  const listings = new Set(course.crossListedWith.map(codeKey));
+  const crns = new Set(getAllSections(course).map(s => s.crn));
+  return others.find(
+    other =>
+      other.id !== course.id &&
+      listings.has(codeKey(`${other.departmentAbbr}${other.number}`)) &&
+      getAllSections(other).some(s => crns.has(s.crn)),
+  );
+}
+
+/** The numeric part's first digit: 1-4 undergraduate, 5 and up graduate. */
+export function courseLevel(course: Course): number | null {
+  const digits = /\d+/.exec(course.number)?.[0];
+  return digits ? Number(digits[0]) : null;
+}
+
+/**
+ * Unique instructor names across all course sections, sorted.
+ */
+export function getAvailableProfessors(courses: Course[]): string[] {
+  const professors = new Set<string>();
+
+  courses.forEach(course => {
+    const sections = getAllSections(course);
+    sections.forEach(section => {
+      section.periods.forEach(period => {
+        for (const name of period.instructors) professors.add(name);
+      });
+    });
+  });
+
+  return Array.from(professors).sort();
 }

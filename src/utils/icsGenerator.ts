@@ -7,10 +7,16 @@ import { Schedule, SelectedCourse, EventType } from '../types/schedule';
 import { Section, Period, DayOfWeek } from '../types/types';
 import type { DateRange } from '../types/common';
 import { TermBoundsService } from './termBounds';
+import { estimatedQuarter } from './estimatedTerms';
+import type { Quarter } from './typeGuards';
 import { getSelectedSections } from './courseUtils';
 import { parseLocalDate } from './localDate';
-
-type Quarter = 'A' | 'B' | 'C' | 'D';
+import { zonedWallToUtcMs } from './timezone';
+import {
+  PLANNER_KIND_COURSE,
+  PLANNER_KIND_PROPERTY,
+  PLANNER_NOTE,
+} from './plannerExportMarker';
 
 /**
  * The quarters a term runs across, first to last. Semester sections (F/S) and
@@ -26,31 +32,6 @@ const TERM_SPANS: Record<string, [Quarter, Quarter]> = {
   S: ['C', 'D'],
   ALL: ['A', 'D'],
 };
-
-/** Milliseconds `timezone`'s wall clock runs ahead of UTC at `utcMs`. */
-function timezoneOffsetMs(utcMs: number, timezone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(new Date(utcMs));
-  const get = (type: Intl.DateTimeFormatPartTypes): number =>
-    Number(parts.find(p => p.type === type)?.value);
-  const wallAsUtc = Date.UTC(
-    get('year'),
-    get('month') - 1,
-    get('day'),
-    get('hour'),
-    get('minute'),
-    get('second'),
-  );
-  return wallAsUtc - utcMs;
-}
 
 /**
  * The last second of `day` in `timezone`, formatted as an RRULE UNTIL in UTC.
@@ -68,11 +49,7 @@ function untilEndOfDay(day: Date, timezone: string): string {
   );
   let utcMs: number;
   try {
-    const offset = timezoneOffsetMs(wall, timezone);
-    utcMs = wall - offset;
-    // Re-check at the corrected instant in case a DST change lies between.
-    const corrected = timezoneOffsetMs(utcMs, timezone);
-    if (corrected !== offset) utcMs = wall - corrected;
+    utcMs = zonedWallToUtcMs(wall, timezone);
   } catch {
     // Unknown timezone: fall back to the browser's own.
     utcMs = new Date(
@@ -85,6 +62,46 @@ function untilEndOfDay(day: Date, timezone: string): string {
     ).getTime();
   }
   return new Date(utcMs).toISOString().replace(/[-:]|\.\d{3}/g, '');
+}
+
+/**
+ * RFC 5545 wants a VTIMEZONE for every TZID an event uses, and Outlook and
+ * some CalDAV servers drop or shift events without one. ical-generator only
+ * writes one from a generator, so the zones the planner exports in live here.
+ */
+const VTIMEZONES: Record<string, string> = {
+  'America/New_York': [
+    'BEGIN:VTIMEZONE',
+    'TZID:America/New_York',
+    'BEGIN:DAYLIGHT',
+    'TZOFFSETFROM:-0500',
+    'TZOFFSETTO:-0400',
+    'TZNAME:EDT',
+    'DTSTART:19700308T020000',
+    'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU',
+    'END:DAYLIGHT',
+    'BEGIN:STANDARD',
+    'TZOFFSETFROM:-0400',
+    'TZOFFSETTO:-0500',
+    'TZNAME:EST',
+    'DTSTART:19701101T020000',
+    'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU',
+    'END:STANDARD',
+    'END:VTIMEZONE',
+  ].join('\r\n'),
+};
+
+/** A section's own meeting dates, kept inside the term it belongs to. */
+function sectionDates(section: Section, term: DateRange): DateRange {
+  if (!section.startDate || !section.endDate) return term;
+  const start = parseLocalDate(section.startDate);
+  const end = parseLocalDate(section.endDate);
+  const clamped = {
+    start: start > term.start ? start : term.start,
+    end: end < term.end ? end : term.end,
+  };
+  // Dates that miss the term entirely are catalog noise; the term still holds.
+  return clamped.start <= clamped.end ? clamped : term;
 }
 
 export interface ICSExportOptions {
@@ -132,47 +149,14 @@ export class ICSGenerator {
 
     const first = this.getQuarterDates(span[0], year);
     const last = this.getQuarterDates(span[1], year);
-    if (!first || !last) {
-      return null;
-    }
     return { start: first.start, end: last.end };
   }
 
-  private static getQuarterDates(
-    quarter: Quarter,
-    year: number,
-  ): DateRange | null {
-    const termBoundsService = TermBoundsService.getInstance();
-    const boundsFromService = termBoundsService.getTermDates(quarter, year);
-
-    if (boundsFromService) {
-      return boundsFromService;
-    }
-
-    switch (quarter) {
-      case 'A':
-        return {
-          start: new Date(year, 7, 21),
-          end: new Date(year, 9, 10),
-        };
-      case 'B':
-        return {
-          start: new Date(year, 9, 20),
-          end: new Date(year, 11, 12),
-        };
-      case 'C':
-        return {
-          start: new Date(year + 1, 0, 14),
-          end: new Date(year + 1, 2, 6),
-        };
-      case 'D':
-        return {
-          start: new Date(year + 1, 2, 16),
-          end: new Date(year + 1, 4, 6),
-        };
-      default:
-        return null;
-    }
+  private static getQuarterDates(quarter: Quarter, year: number): DateRange {
+    const known = TermBoundsService.getInstance().getTermDates(quarter, year);
+    if (known) return known;
+    const { startDate, endDate } = estimatedQuarter(quarter, year);
+    return { start: parseLocalDate(startDate), end: parseLocalDate(endDate) };
   }
 
   private static createDateTime(
@@ -250,8 +234,9 @@ export class ICSGenerator {
 
     const calendar = ical({
       name: schedule.name,
-      timezone: timezone,
-      prodId: '-//WPI Course Planner V2//EN',
+      timezone: { name: timezone, generator: zone => VTIMEZONES[zone] ?? null },
+      // ical-generator prefixes the leading "-".
+      prodId: '//WPI Course Planner V2//EN',
       method: ICalCalendarMethod.PUBLISH,
     });
 
@@ -268,10 +253,11 @@ export class ICSGenerator {
 
       for (const section of componentsToExport) {
         const courseYear = selectedCourse.course.academicYear ?? academicYear;
-        const termDates = this.getTermDates(section.computedTerm, courseYear);
-        if (!termDates) {
+        const term = this.getTermDates(section.computedTerm, courseYear);
+        if (!term) {
           continue;
         }
+        const termDates = sectionDates(section, term);
 
         for (const [periodIndex, period] of section.periods.entries()) {
           const firstMeetingDate = this.findFirstMeetingDate(
@@ -306,12 +292,17 @@ export class ICSGenerator {
             period.type.charAt(0).toUpperCase() + period.type.slice(1);
           const summary = `${periodTypePrefix}: ${courseId} ${selectedCourse.course.name}`;
 
-          let description: string | undefined;
-          if (options.includeDescription !== false) {
+          let description: string;
+          if (options.includeDescription === false) {
+            description = PLANNER_NOTE;
+          } else {
             const descParts: string[] = [];
 
-            if (options.includeProfessor !== false && period.professor) {
-              descParts.push(`Professor: ${period.professor}`);
+            if (
+              options.includeProfessor !== false &&
+              period.instructors.length > 0
+            ) {
+              descParts.push(`Professor: ${period.instructors.join('; ')}`);
             }
 
             descParts.push(`CRN: ${section.crn}`);
@@ -322,6 +313,8 @@ export class ICSGenerator {
               descParts.push(selectedCourse.course.description);
             }
 
+            descParts.push('');
+            descParts.push(PLANNER_NOTE);
             description = descParts.join('\n');
           }
 
@@ -340,6 +333,7 @@ export class ICSGenerator {
             location: location,
             timezone: timezone,
             repeating: this.weeklyRule(period.days, termDates.end, timezone),
+            x: [[PLANNER_KIND_PROPERTY, PLANNER_KIND_COURSE]],
           });
         }
       }
@@ -353,20 +347,15 @@ export class ICSGenerator {
           if (!localEvent.date) continue;
 
           const eventDate = parseLocalDate(localEvent.date);
-          const startDateTime = new Date(eventDate);
-          startDateTime.setHours(
+          const startDateTime = this.createDateTime(
+            eventDate,
             localEvent.startTime.hours,
             localEvent.startTime.minutes,
-            0,
-            0,
           );
-
-          const endDateTime = new Date(eventDate);
-          endDateTime.setHours(
+          const endDateTime = this.createDateTime(
+            eventDate,
             localEvent.endTime.hours,
             localEvent.endTime.minutes,
-            0,
-            0,
           );
 
           const uid = `local-${localEvent.id}@wpiplannerv2`;
@@ -392,27 +381,23 @@ export class ICSGenerator {
             );
             if (!firstOccurrence) continue;
 
-            firstOccurrence.setHours(
+            const start = this.createDateTime(
+              firstOccurrence,
               localEvent.startTime.hours,
               localEvent.startTime.minutes,
-              0,
-              0,
             );
-
-            const endTime = new Date(firstOccurrence);
-            endTime.setHours(
+            const end = this.createDateTime(
+              firstOccurrence,
               localEvent.endTime.hours,
               localEvent.endTime.minutes,
-              0,
-              0,
             );
 
             const uid = `local-${localEvent.id}-${term}@wpiplannerv2`;
 
             calendar.createEvent({
               id: uid,
-              start: firstOccurrence,
-              end: endTime,
+              start,
+              end,
               summary: localEvent.title,
               description: localEvent.description || undefined,
               timezone: timezone,
@@ -437,7 +422,9 @@ export class ICSGenerator {
 
     return {
       success: true,
-      data: calendar.toString(),
+      // TIMEZONE-ID is no iCalendar property; X-WR-TIMEZONE is the one
+      // clients read. Both are written whenever the calendar has a zone.
+      data: calendar.toString().replace(/^TIMEZONE-ID:.*\r\n/m, ''),
       skippedCourses,
       totalCourses,
     };

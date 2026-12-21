@@ -3,6 +3,7 @@ import {
   type Department,
   type Period,
   type Section,
+  type SimpleTime,
 } from '../types/types';
 import type { TimeGridMode, TimeWindow } from '../types/filters';
 import { TimeUtils } from './timeUtils';
@@ -123,6 +124,31 @@ export function cellsFromWindows(
   return cells;
 }
 
+/**
+ * Windows from any source (e.g. an API caller) in the canonical form
+ * TimesFilter needs: sorted by weekday then start, with overlapping or
+ * touching bands on the same day merged into one.
+ */
+export function canonicalWindows(windows: readonly TimeWindow[]): TimeWindow[] {
+  const dayOrder = TimeUtils.DAYS_ORDER;
+  const sorted = [...windows].sort(
+    (a, b) =>
+      dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) ||
+      a.startMin - b.startMin,
+  );
+
+  const merged: TimeWindow[] = [];
+  for (const w of sorted) {
+    const last = merged.at(-1);
+    if (last && last.day === w.day && w.startMin <= last.endMin) {
+      last.endMin = Math.max(last.endMin, w.endMin);
+    } else {
+      merged.push({ ...w });
+    }
+  }
+  return merged;
+}
+
 type DayWindows = Map<DayOfWeek, { startMin: number; endMin: number }[]>;
 
 export function windowsByDay(windows: readonly TimeWindow[]): DayWindows {
@@ -215,15 +241,10 @@ export function periodOverlapsWindows(
   return false;
 }
 
-function asTime(minutes: number): {
-  hours: number;
-  minutes: number;
-  displayTime: string;
-} {
+function asTime(minutes: number): SimpleTime {
   return {
     hours: Math.floor(minutes / 60),
     minutes: minutes % 60,
-    displayTime: '',
   };
 }
 

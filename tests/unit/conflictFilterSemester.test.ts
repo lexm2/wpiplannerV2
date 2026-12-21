@@ -3,8 +3,11 @@
  * section (F/S) conflicts with the quarters it runs through (A/B, C/D); off,
  * terms only conflict when they match exactly.
  */
-import { describe, it, expect } from 'vitest';
-import { ConflictFilter } from '../../src/core/filtering/filters/ConflictFilter';
+import { afterEach, describe, it, expect } from 'vitest';
+import {
+  ConflictFilter,
+  setActiveScheduleSource,
+} from '../../src/core/filtering/filters/ConflictFilter';
 import { AutoScheduler } from '../../src/services/scheduling/AutoScheduler';
 import type { FilterService } from '../../src/services/filtering/FilterService';
 import {
@@ -35,7 +38,7 @@ function mondayAt10(number: string, term: AcademicTerm): Section {
     periods: [
       {
         type: PeriodType.LECTURE,
-        professor: 'Prof X',
+        instructors: ['Prof X'],
         startTime: { hours: 10, minutes: 0 },
         endTime: { hours: 10, minutes: 50 },
         location: 'SH',
@@ -59,6 +62,9 @@ function course(id: string, section: Section): Course {
     description: '',
     departmentAbbr: id.replace(/\d+$/, ''),
     departmentName: '',
+    crossListedWith: [],
+    degreeAttributes: [],
+    courseTypes: [],
     minCredits: 3,
     maxCredits: 3,
     lectures: [{ section, compatibleDiscussions: [], compatibleLabs: [] }],
@@ -90,11 +96,16 @@ function candidateShown(
   const criteria: ConflictCriteria = {
     avoidConflicts: true,
     blockedSlots: [],
-    selectedCourses: [selected],
     ...(semesterSpansQuarters === undefined ? {} : { semesterSpansQuarters }),
   };
+  setActiveScheduleSource({
+    calendarSlots: () => [],
+    selectedCourses: () => [selected],
+  });
   return new ConflictFilter().apply(units, criteria).length === 1;
 }
+
+afterEach(() => setActiveScheduleSource(null));
 
 describe('ConflictFilter course list, semester sections spanning quarters', () => {
   it('hides an A section that clashes with a selected F section', () => {
@@ -134,16 +145,7 @@ function fSlot(): WeeklyTimeSlot {
   };
 }
 
-describe('ConflictFilter blocked masks, semester sections spanning quarters', () => {
-  it('keys an F slot by F alone when turned off', () => {
-    const masks = new ConflictFilter().getBlockedMasksByTerm({
-      avoidConflicts: true,
-      blockedSlots: [fSlot()],
-      semesterSpansQuarters: false,
-    });
-    expect([...masks.keys()]).toEqual(['F']);
-  });
-
+describe('scheduler blocked masks, semester sections spanning quarters', () => {
   it('the auto-scheduler always spreads F across A and B', () => {
     // Even with the course-list toggle off, the scheduler books per quarter.
     const filterService = {
@@ -160,5 +162,57 @@ describe('ConflictFilter blocked masks, semester sections spanning quarters', ()
     } as unknown as FilterService;
     const masks = new AutoScheduler(filterService).getBlockedMasksByTerm();
     expect([...masks.keys()].sort()).toEqual(['A', 'B']);
+  });
+});
+
+describe('ConflictFilter course list, sections running part of a term', () => {
+  /** Whether a same-time B section dated `candidate` survives one dated `picked`. */
+  function datedShown(
+    picked: [string, string] | null,
+    candidate: [string, string] | null,
+  ): boolean {
+    const pickedSection = mondayAt10('BX01', AcademicTerm.B);
+    const candidateSection = mondayAt10('BX02', AcademicTerm.B);
+    if (picked) [pickedSection.startDate, pickedSection.endDate] = picked;
+    if (candidate)
+      [candidateSection.startDate, candidateSection.endDate] = candidate;
+    const criteria: ConflictCriteria = {
+      avoidConflicts: true,
+      blockedSlots: [],
+    };
+    setActiveScheduleSource({
+      calendarSlots: () => [],
+      selectedCourses: () => [
+        {
+          course: course('BB3813', pickedSection),
+          selected: { lecture: pickedSection },
+          isRequired: false,
+          lockedSections: new Set(),
+        },
+      ],
+    });
+    const other = course('BB3814', candidateSection);
+    const units: FilterableSection[] = [
+      {
+        course: other,
+        section: candidateSection,
+        sectionType: SectionType.LECTURE,
+      },
+    ];
+    return new ConflictFilter().apply(units, criteria).length === 1;
+  }
+
+  it('keeps a section whose dates never meet the picked one', () => {
+    // BB 3813 BX01 runs to Nov 12, BX02 from Nov 16: same times, no clash.
+    expect(
+      datedShown(['2026-10-19', '2026-11-12'], ['2026-11-16', '2026-12-11']),
+    ).toBe(true);
+  });
+
+  it('hides one whose dates overlap, or when either has no dates', () => {
+    expect(
+      datedShown(['2026-10-19', '2026-11-16'], ['2026-11-16', '2026-12-11']),
+    ).toBe(false);
+    expect(datedShown(null, ['2026-11-16', '2026-12-11'])).toBe(false);
   });
 });

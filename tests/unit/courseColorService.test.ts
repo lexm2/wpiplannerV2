@@ -33,7 +33,8 @@ const ids = (prefix: string, n: number) =>
   Array.from({ length: n }, (_, i) => `${prefix}${i}`);
 
 afterEach(() => {
-  appState.selectedCourses = [];
+  appState.schedules = [];
+  appState.activeScheduleId = null;
 });
 
 describe('CourseColorService assignment', () => {
@@ -109,7 +110,15 @@ describe('CourseColorService release', () => {
   it('releases colors of courses no longer selected', () => {
     const { service } = makeService();
     const [a, b] = assign(service, ['a', 'b']);
-    appState.selectedCourses = [sc('b')];
+    appState.schedules = [
+      {
+        id: 's',
+        name: 's',
+        selectedCourses: [sc('b')],
+        generatedSchedules: [],
+      },
+    ];
+    appState.activeScheduleId = 's';
     service.releaseUnselectedColors();
 
     expect(service.getCourseColor('a')).toBe('#6B7280');

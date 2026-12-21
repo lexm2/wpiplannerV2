@@ -32,11 +32,12 @@ import type { Schedule } from '../../types/schedule';
  * 1 - a single `selectedSection`, whatever component the course had.
  * 2 - component selections split into three parallel selected* fields.
  * 3 - those three collapsed into one keyed `selected` map.
+ * 4 - a period's instructors as a list, not one "A; B" string.
  *
  * `tests/fixtures/legacy-schedules.json` covers the version this migration
  * currently reads from (`v2-*`); add a `v3-*` row alongside each new rung.
  */
-export const SCHEDULE_SCHEMA_VERSION = 3;
+export const SCHEDULE_SCHEMA_VERSION = 4;
 
 type StoredCourse = Record<string, unknown> & { course?: Course };
 
@@ -86,9 +87,104 @@ function collapseToSelectedMap(stored: StoredCourse): StoredCourse {
   return { ...rest, selected };
 }
 
+/**
+ * What the catalog wrote for a period with no instructor: "Not Assigned", or
+ * "N/A" on an interest list.
+ */
+const NO_INSTRUCTOR = new Set(['', 'Not Assigned', 'N/A']);
+
+/** v3 -> v4 for one period: `professor` "A; B" becomes `instructors`. */
+function periodWithInstructors(period: unknown): unknown {
+  if (!period || typeof period !== 'object' || !('professor' in period)) {
+    return period;
+  }
+  const {
+    professor,
+    professorEmail: _email,
+    ...rest
+  } = period as Record<string, unknown>;
+  const instructors =
+    typeof professor === 'string'
+      ? professor
+          .split(';')
+          .map(name => name.trim())
+          .filter(name => !NO_INSTRUCTOR.has(name))
+      : [];
+  return { ...rest, instructors };
+}
+
+/** `items` mapped by `f`, or `items` itself when `f` changed none of them. */
+function mapChanged(
+  items: unknown[],
+  f: (item: unknown) => unknown,
+): unknown[] {
+  const mapped = items.map(f);
+  return mapped.some((item, i) => item !== items[i]) ? mapped : items;
+}
+
+/** What v4 requires of a course that the v3 catalog did not have. */
+const COURSE_ADDITIONS = {
+  degreeAttributes: [],
+  courseTypes: [],
+  crossListedWith: [],
+} satisfies Partial<Course>;
+
+/** The same for a section. */
+const SECTION_ADDITIONS = {
+  isOnlineGrad: false,
+  meetsWith: [],
+  deliveryMode: '',
+  status: '',
+  startDate: '',
+  endDate: '',
+} satisfies Partial<Section>;
+
+/** `value` with the `additions` it lacks, or itself when it has them all. */
+function withAdditions(value: object, additions: object): object {
+  return Object.keys(additions).every(key => key in value)
+    ? value
+    : { ...additions, ...value };
+}
+
+/**
+ * v3 -> v4: every section under the stored course and its selections, which
+ * are whole catalog sections; an object with periods is one. Walks plain
+ * objects and arrays only (days are Sets), and returns the value itself when
+ * nothing under it changed.
+ */
+function upgradeSections(value: unknown): unknown {
+  if (Array.isArray(value)) return mapChanged(value, upgradeSections);
+  if (!value || typeof value !== 'object' || value instanceof Set) return value;
+  if ('periods' in value && Array.isArray(value.periods)) {
+    const section = withAdditions(value, SECTION_ADDITIONS);
+    const periods = mapChanged(value.periods, periodWithInstructors);
+    return periods === value.periods ? section : { ...section, periods };
+  }
+  let changed = false;
+  const next: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    next[key] = upgradeSections(child);
+    if (next[key] !== child) changed = true;
+  }
+  return changed ? next : value;
+}
+
+/**
+ * v3 -> v4. The catalog replaces most stored courses once it loads, but one
+ * it no longer lists stays as stored, so the stored copy has to be whole.
+ */
+function upgradeCatalogCopy(stored: StoredCourse): StoredCourse {
+  const upgraded = upgradeSections(stored) as StoredCourse;
+  if (!upgraded.course || typeof upgraded.course !== 'object') return upgraded;
+  const course = withAdditions(upgraded.course, COURSE_ADDITIONS) as Course;
+  return course === upgraded.course ? upgraded : { ...upgraded, course };
+}
+
 /** Upgrades one stored course, returning a new object only when it changed. */
 function migrateSelectedCourse(stored: StoredCourse): StoredCourse {
-  return collapseToSelectedMap(upgradeSelectedSection(stored));
+  return upgradeCatalogCopy(
+    collapseToSelectedMap(upgradeSelectedSection(stored)),
+  );
 }
 
 /**

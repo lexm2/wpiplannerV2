@@ -1,0 +1,47 @@
+<script lang="ts">
+  import TermToggle from '../ui/TermToggle.svelte';
+  import ModalSection from '../modals/ModalSection.svelte';
+  import type { FilterService } from '../../services/filtering/FilterService';
+  import type { Course } from '../../types/types';
+  import { getAllSections } from '../../utils/courseUtils';
+  import type { AcademicTerm } from '../../types/schedule';
+  import type { TermFilterCriteria } from '../../types/filters';
+
+  let {
+    filterService,
+    allCourses,
+  }: { filterService: FilterService; allCourses: Course[] } = $props();
+
+  const terms = $derived(
+    [
+      ...new Set(
+        allCourses.flatMap(c => getAllSections(c).map(s => s.computedTerm)),
+      ),
+    ]
+      .filter(t => !!t)
+      .sort(),
+  );
+
+  const activeTerms = $derived<AcademicTerm[]>(
+    filterService.getCriteria<TermFilterCriteria>('term')?.terms ?? [],
+  );
+
+  function toggleTerm(term: AcademicTerm, checked: boolean): void {
+    const others = activeTerms.filter(t => t !== term);
+    const next = checked ? [...others, term] : others;
+    if (next.length > 0) filterService.addFilter('term', { terms: next });
+    else filterService.removeFilter('term');
+  }
+</script>
+
+<ModalSection title="Terms">
+  <div class="term-row">
+    {#each terms as term (term)}
+      <TermToggle
+        {term}
+        checked={activeTerms.includes(term)}
+        onchange={checked => toggleTerm(term, checked)}
+      />
+    {/each}
+  </div>
+</ModalSection>

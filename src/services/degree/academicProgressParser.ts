@@ -6,13 +6,13 @@
 import type {
   AcademicPeriod,
   AppliedCourse,
-  CreditTotals,
   Requirement,
   RequirementCategory,
   RequirementStatus,
   StudentRecord,
 } from '../../types/degree';
 import { DEGREE_SCHEMA_VERSION } from '../../types/degree';
+import { isCourseCode } from './catalogLookup';
 
 // Column order in the export.
 const COL = {
@@ -80,7 +80,8 @@ export function parseRemaining(raw: string): {
 /**
  * "CS 3041 - Human-Computer Interaction (In Progress)" /
  * "MA 1021 - Calculus I (Transfer Credit)" /
- * "CS 2022/ MA 2201 - Discrete Mathematics" (cross-listed).
+ * "CS 2022/ MA 2201 - Discrete Mathematics" (cross-listed). Null for a line
+ * that names no course.
  */
 export function parseCourseString(
   raw: string,
@@ -99,6 +100,7 @@ export function parseCourseString(
 
   const sep = s.indexOf(' - ');
   const codePart = (sep >= 0 ? s.slice(0, sep) : s).trim();
+  if (!isCourseCode(codePart)) return null;
   const title = (sep >= 0 ? s.slice(sep + 3) : '').trim();
 
   // department/number from the first listed code (handles cross-listed codes).
@@ -203,13 +205,18 @@ function toCredits(raw: string): number {
 
 export function parseAcademicProgress(rows: string[][]): StudentRecord {
   // Locate the header row by its first cell rather than hardcoding an index.
-  let headerRow = rows.findIndex(
+  const headerRow = rows.findIndex(
     r => (r[COL.requirement] ?? '').trim() === 'Requirement',
   );
-  if (headerRow < 0) headerRow = 0;
+  if (headerRow < 0) {
+    throw new Error(
+      'Missing the Requirement column. Upload the "View My Academic Progress" export from Workday.',
+    );
+  }
 
   const byName = new Map<string, Requirement>();
-  const order: string[] = [];
+  // A course has a row under every requirement it counts for.
+  const byCourse = new Map<string, AppliedCourse>();
 
   for (let i = headerRow + 1; i < rows.length; i++) {
     const row = rows[i] ?? [];
@@ -229,10 +236,8 @@ export function parseAcademicProgress(rows: string[][]): StudentRecord {
         creditsRequired: parsed.creditsRequired,
         creditsRemaining: remaining.creditsRemaining,
         coursesRemaining: remaining.coursesRemaining,
-        appliedCourses: [],
       };
       byName.set(rawName, req);
-      order.push(rawName);
     }
 
     const courseStr = (row[COL.course] ?? '').trim();
@@ -246,32 +251,16 @@ export function parseAcademicProgress(rows: string[][]): StudentRecord {
         credits,
         grade && grade.toLowerCase() !== 'none' ? grade : null,
       );
-      if (course) req.appliedCourses.push(course);
+      if (!course) continue;
+      const key = `${course.department} ${course.number}|${period?.raw ?? 'transfer'}`;
+      const seen = byCourse.get(key) ?? course;
+      byCourse.set(key, seen);
+      if (!seen.satisfies.includes(rawName)) seen.satisfies.push(rawName);
     }
   }
 
-  const requirements = order.map(n => byName.get(n)!);
-
-  // Deduplicate courses across requirements into a master list, aggregating
-  // the set of requirements each course satisfies. Requirement.appliedCourses
-  // is rewritten to reference the shared (deduped) course objects.
-  const master = new Map<string, AppliedCourse>();
-  for (const req of requirements) {
-    const deduped: AppliedCourse[] = [];
-    for (const c of req.appliedCourses) {
-      const key = `${c.department} ${c.number}|${c.period?.raw ?? 'transfer'}`;
-      let m = master.get(key);
-      if (!m) {
-        m = c;
-        m.satisfies = [];
-        master.set(key, m);
-      }
-      if (!m.satisfies.includes(req.rawName)) m.satisfies.push(req.rawName);
-      deduped.push(m);
-    }
-    req.appliedCourses = deduped;
-  }
-  const courses = [...master.values()];
+  const requirements = [...byName.values()];
+  const courses = [...byCourse.values()];
 
   const { major, degree } = deriveMajorDegree(requirements);
 
@@ -279,22 +268,6 @@ export function parseAcademicProgress(rows: string[][]): StudentRecord {
     .filter(c => !c.isTransfer && c.period && Number.isFinite(c.period.year))
     .map(c => c.period!.year);
   const startYear = wpiCourseYears.length ? Math.min(...wpiCourseYears) : null;
-
-  const required =
-    requirements.find(r => r.category === 'total_credits')?.creditsRequired ??
-    null;
-  const credits: CreditTotals = {
-    earned: round2(
-      courses.filter(c => !c.isInProgress).reduce((s, c) => s + c.credits, 0),
-    ),
-    inProgress: round2(
-      courses.filter(c => c.isInProgress).reduce((s, c) => s + c.credits, 0),
-    ),
-    transfer: round2(
-      courses.filter(c => c.isTransfer).reduce((s, c) => s + c.credits, 0),
-    ),
-    required,
-  };
 
   return {
     schemaVersion: DEGREE_SCHEMA_VERSION,
@@ -304,31 +277,5 @@ export function parseAcademicProgress(rows: string[][]): StudentRecord {
     importedAt: new Date().toISOString(),
     requirements,
     courses,
-    credits,
   };
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-// --- Validation (used to guard persisted records on load) ------------------
-
-/**
- * Lightweight structural guard for a persisted record. Keeps the module
- * dependency-free; the stored blob is our own output, so a shape + version
- * check is enough to reject stale/incompatible data on load.
- */
-export function isValidStudentRecord(data: unknown): data is StudentRecord {
-  if (!data || typeof data !== 'object') return false;
-  const r = data as Record<string, unknown>;
-  return (
-    r.schemaVersion === DEGREE_SCHEMA_VERSION &&
-    typeof r.major === 'string' &&
-    typeof r.degree === 'string' &&
-    Array.isArray(r.requirements) &&
-    Array.isArray(r.courses) &&
-    typeof r.credits === 'object' &&
-    r.credits !== null
-  );
 }

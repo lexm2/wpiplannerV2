@@ -38,11 +38,8 @@
     "headerHeight": "64px"
   },
   "effects": {
-    "borderRadius": "8px",
-    "borderRadiusLarge": "12px",
     "shadow": "0 1px 4px rgba(0,0,0,0.08)",
     "shadowHover": "0 3px 12px rgba(184, 57, 74, 0.15)",
-    "shadowLarge": "0 8px 32px rgba(0,0,0,0.16)",
-    "transition": "all 0.2s ease"
+    "shadowLarge": "0 8px 32px rgba(0,0,0,0.16)"
   }
 }
