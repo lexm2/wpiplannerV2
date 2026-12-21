@@ -125,11 +125,15 @@
   const courseViews = $derived(displayed.map(buildCourseView));
 
   function selectCourse(course: Course, event: MouseEvent): void {
-    const crn = (event.target as Element).closest<HTMLElement>(
+    const badge = (event.target as Element).closest<HTMLElement>(
       '[data-section-badge][data-crn]',
-    )?.dataset.crn;
+    );
     courseListState.selectedCourse = course;
-    if (crn) courseListState.sectionTarget = { crn: Number(crn) };
+    if (badge) {
+      // The whole badge opens the section, but only its number is a button.
+      badge.querySelector('button')?.focus({ preventScroll: true });
+      courseListState.sectionTarget = { crn: Number(badge.dataset.crn) };
+    }
     // Where the details panel is hidden, bring it in to show the course.
     openDrawer('details');
   }

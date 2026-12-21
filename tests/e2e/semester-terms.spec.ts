@@ -182,14 +182,17 @@ test('a section badge reveals its card even after switching component tabs', asy
   await page.fill('#search-input', code);
   const row = page.locator(`[data-course-item][data-course-id="${id}"]`);
   await row.locator(`button[data-term="${term}"]`).click();
-  const badge = row.locator(`[data-crn="${crn}"] button`).first();
+  const badge = row.locator(`[data-section-badge][data-crn="${crn}"]`).first();
+  const number = badge.getByRole('button');
   const details = page.locator('#course-description');
   const card = details.locator('[data-panel="labs"] [aria-current="true"]');
-  await badge.click();
+  // Hit the padding beside the number, outside the button's text.
+  await badge.click({ position: { x: 3, y: 10 } });
   await expect(card).toContainText(`CRN: ${crn}`);
   await expect(card).toBeInViewport();
+  await expect(number).toBeFocused();
   await details.locator('[data-tab="lectures"]').click();
-  await badge.press('Enter');
+  await number.press('Enter');
   await expect(card).toBeInViewport();
   await row.locator('[data-open-btn]').click();
   await expect(details.locator('[aria-current="true"]')).toHaveCount(0);

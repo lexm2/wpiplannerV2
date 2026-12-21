@@ -55,8 +55,10 @@ export function slideFade(
       `padding-bottom: ${t * paddingBottom}px;` +
       `margin-top: ${t * marginTop}px;` +
       `margin-bottom: ${t * marginBottom}px;` +
-      `border-top-width: ${t * borderTop}px;` +
-      `border-bottom-width: ${t * borderBottom}px;`,
+      // Firefox keeps even a tiny positive border at one pixel. Round it
+      // before it can hold a collapsing row taller than its animated height.
+      `border-top-width: ${Math.round(t * borderTop)}px;` +
+      `border-bottom-width: ${Math.round(t * borderBottom)}px;`,
   };
 }
 

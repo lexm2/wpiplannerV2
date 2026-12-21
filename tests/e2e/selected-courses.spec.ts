@@ -44,3 +44,47 @@ test('the dropdown shrinks without clipping the bottom row or bouncing on empty'
   }
   await expect(list).toHaveText('No courses selected yet');
 });
+
+test('the last row shrinks smoothly between display frames', async ({
+  app,
+  page,
+}) => {
+  await app.open();
+  await app.select(['CS 3733']);
+  await page.locator('#selected-courses-header').click();
+  await app.settled();
+  const list = page.locator('#selected-courses-list');
+  const rebound = await list.evaluate(async panel => {
+    panel
+      .querySelector<HTMLButtonElement>(
+        'button[title="Remove from selection"]',
+      )!
+      .click();
+    // Sample the simultaneous exit and entry on the same clock. At 60 Hz
+    // Firefox can skip the frame where the borders stop shrinking.
+    await new Promise(requestAnimationFrame);
+    const slides = panel
+      .getAnimations({ subtree: true })
+      .filter(
+        a =>
+          a.effect instanceof KeyframeEffect &&
+          a.effect.getKeyframes().some(k => 'height' in k),
+      );
+    const duration = Math.max(
+      ...slides.map(slide => Number(slide.effect!.getComputedTiming().endTime)),
+    );
+    if (!(duration > 0)) throw new Error('No height transitions started');
+    for (const slide of slides) slide.pause();
+    let lowest = Infinity;
+    let rebound = 0;
+    for (let step = 0; step <= 100; step++) {
+      for (const slide of slides) slide.currentTime = (duration * step) / 100;
+      const height = panel.getBoundingClientRect().height;
+      lowest = Math.min(lowest, height);
+      rebound = Math.max(rebound, height - lowest);
+    }
+    for (const slide of slides) slide.finish();
+    return rebound;
+  });
+  expect(rebound).toBeLessThanOrEqual(1);
+});
