@@ -203588,7 +203588,7 @@
                 "number": "C01",
                 "seats": 20,
                 "seatsAvailable": 0,
-                "actualWaitlist": 5,
+                "actualWaitlist": 4,
                 "maxWaitlist": 10,
                 "cluster": null,
                 "computedTerm": "C",
@@ -203613,7 +203613,7 @@
                     "room": "Recreation Center Courts 1-2",
                     "seats": 20,
                     "seatsAvailable": 0,
-                    "actualWaitlist": 5,
+                    "actualWaitlist": 4,
                     "maxWaitlist": 10,
                     "specificSection": "C01",
                     "days": [
